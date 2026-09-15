@@ -1,0 +1,7 @@
+/.agents/
+/.autohand/
+/.claude/
+/.codegraph/
+/.hermes/
+/plan.md
+/skills-lock.json
