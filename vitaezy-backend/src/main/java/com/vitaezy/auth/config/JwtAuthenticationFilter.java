@@ -1,8 +1,7 @@
 package com.vitaezy.auth.config;
 
-import com.vitaezy.auth.entity.User;
+import com.vitaezy.auth.entity.Role;
 import com.vitaezy.auth.service.JwtTokenProvider;
-import com.vitaezy.auth.service.UserService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,25 +20,29 @@ import java.util.UUID;
 
 /**
  * Filter that validates JWT tokens and sets authentication in context.
+ * Extracts role from JWT claims to avoid a database query on every request.
  */
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
-    private final UserService userService;
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+            throws ServletException, IOException {
         try {
             String jwt = getJwtFromRequest(request);
 
             if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
                 UUID userId = tokenProvider.getUserIdFromToken(jwt);
+                String email = tokenProvider.getEmailFromToken(jwt);
+                Role role = tokenProvider.getRoleFromToken(jwt);
 
-                User user = userService.getUserById(userId);
-                UserDetails userDetails = UserPrincipal.create(user);
-                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                // Create UserPrincipal directly from JWT claims — no DB query needed
+                UserDetails userDetails = UserPrincipal.create(userId, email, role, true);
+                UsernamePasswordAuthenticationToken authentication =
+                        new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);

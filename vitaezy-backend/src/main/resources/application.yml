@@ -43,6 +43,8 @@ app:
     expiration: 86400000
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+  admin:
+    emails: ${VITAEZY_ADMIN_EMAILS:}
 
 management:
   endpoints:

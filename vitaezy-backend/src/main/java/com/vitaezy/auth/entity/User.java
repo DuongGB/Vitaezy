@@ -30,4 +30,11 @@ public class User extends BaseAuditEntity {
 
     @Column(name = "provider_id", nullable = false)
     private String providerId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Role role = Role.USER;
+
+    @Column(nullable = false)
+    private boolean enabled = true;
 }

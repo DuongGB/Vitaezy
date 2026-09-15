@@ -1,5 +1,6 @@
 package com.vitaezy.auth.config;
 
+import com.vitaezy.auth.entity.Role;
 import com.vitaezy.auth.service.JwtTokenProvider;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,7 +41,16 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     @Override
     protected String determineTargetUrl(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
-        String token = tokenProvider.generateToken(userPrincipal.getId(), userPrincipal.getUsername());
+
+        // Extract role from authorities to embed in JWT
+        Role role = userPrincipal.getAuthorities().stream()
+                .map(Object::toString)
+                .filter(a -> a.equals("ROLE_ADMIN"))
+                .findFirst()
+                .map(a -> Role.ADMIN)
+                .orElse(Role.USER);
+
+        String token = tokenProvider.generateToken(userPrincipal.getId(), userPrincipal.getUsername(), role);
 
         String frontendUrl = "http://localhost:5173"; // fallback
         if (appProperties.cors() != null && appProperties.cors().allowedOrigins() != null && !appProperties.cors().allowedOrigins().isEmpty()) {

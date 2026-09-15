@@ -2,6 +2,7 @@ package com.vitaezy.auth.service;
 
 import com.vitaezy.auth.dto.UserDto;
 import com.vitaezy.auth.entity.AuthProvider;
+import com.vitaezy.auth.entity.Role;
 import com.vitaezy.auth.entity.User;
 import com.vitaezy.auth.repository.UserRepository;
 import com.vitaezy.common.exception.ResourceNotFoundException;
@@ -59,7 +60,30 @@ public class UserService {
     }
 
     /**
-     * Creates a new user.
+     * Creates a new user with the specified role.
+     *
+     * @param email      the email
+     * @param name       the name
+     * @param avatarUrl  the avatar URL
+     * @param provider   the auth provider
+     * @param providerId the provider ID
+     * @param role       the user role
+     * @return the created User
+     */
+    @Transactional
+    public User createUser(String email, String name, String avatarUrl, AuthProvider provider, String providerId, Role role) {
+        User user = new User();
+        user.setEmail(email);
+        user.setName(name);
+        user.setAvatarUrl(avatarUrl);
+        user.setProvider(provider);
+        user.setProviderId(providerId);
+        user.setRole(role);
+        return userRepository.save(user);
+    }
+
+    /**
+     * Creates a new user with default USER role (backward compatibility).
      *
      * @param email      the email
      * @param name       the name
@@ -70,13 +94,7 @@ public class UserService {
      */
     @Transactional
     public User createUser(String email, String name, String avatarUrl, AuthProvider provider, String providerId) {
-        User user = new User();
-        user.setEmail(email);
-        user.setName(name);
-        user.setAvatarUrl(avatarUrl);
-        user.setProvider(provider);
-        user.setProviderId(providerId);
-        return userRepository.save(user);
+        return createUser(email, name, avatarUrl, provider, providerId, Role.USER);
     }
 
     /**
