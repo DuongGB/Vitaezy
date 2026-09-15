@@ -9,7 +9,7 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().token;
+  const token = localStorage.getItem('vitaezy_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }

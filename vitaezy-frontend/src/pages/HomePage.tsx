@@ -1,35 +1,59 @@
-import { useAuthStore } from '../features/auth/stores/authStore';
+import { useAuth } from '../features/auth/hooks/useAuth';
 import { Button } from '../shared/ui/Button';
 
 export const HomePage = () => {
-  const { user, logout } = useAuthStore();
+  const { user, logout } = useAuth();
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+      {/* Welcome Section */}
       <div className="bg-white rounded-lg shadow px-5 py-6 sm:px-6">
-        <div className="flex items-center space-x-5">
-          {user?.avatarUrl ? (
-            <img className="h-16 w-16 rounded-full" src={user.avatarUrl} alt="" />
-          ) : (
-            <div className="h-16 w-16 rounded-full bg-primary-100 flex items-center justify-center">
-              <span className="text-xl font-medium text-primary-700">
-                {user?.name?.[0]?.toUpperCase() || 'U'}
-              </span>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-5">
+            {user?.avatarUrl ? (
+              <img className="h-16 w-16 rounded-full" src={user.avatarUrl} alt="User Avatar" />
+            ) : (
+              <div className="h-16 w-16 rounded-full bg-primary-100 flex items-center justify-center">
+                <span className="text-xl font-medium text-primary-700">
+                  {user?.name?.[0]?.toUpperCase() || 'U'}
+                </span>
+              </div>
+            )}
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">
+                Welcome back, {user?.name || 'User'}!
+              </h1>
+              <p className="text-sm font-medium text-gray-500">
+                {user?.email} • {user?.provider}
+              </p>
             </div>
-          )}
+          </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              Welcome back, {user?.name || 'User'}!
-            </h1>
-            <p className="text-sm font-medium text-gray-500">
-              {user?.email}
-            </p>
+            <Button onClick={() => logout()} variant="outline">
+              Logout
+            </Button>
           </div>
         </div>
-        <div className="mt-6">
-          <Button onClick={() => logout()} variant="outline">
-            Logout
-          </Button>
+      </div>
+
+      {/* Dashboard Cards Section */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-white rounded-lg shadow p-6 border-t-4 border-blue-500 hover:shadow-lg transition-shadow">
+          <h2 className="text-lg font-bold text-gray-800 mb-2">My CVs</h2>
+          <p className="text-gray-600 mb-4 text-sm">Create, edit and manage your resumes with ease.</p>
+          <Button className="w-full">Go to CV Builder</Button>
+        </div>
+
+        <div className="bg-white rounded-lg shadow p-6 border-t-4 border-green-500 hover:shadow-lg transition-shadow">
+          <h2 className="text-lg font-bold text-gray-800 mb-2">My Portfolio</h2>
+          <p className="text-gray-600 mb-4 text-sm">Showcase your projects and experiences to the world.</p>
+          <Button className="w-full" variant="outline">Manage Portfolio</Button>
+        </div>
+
+        <div className="bg-white rounded-lg shadow p-6 border-t-4 border-purple-500 hover:shadow-lg transition-shadow">
+          <h2 className="text-lg font-bold text-gray-800 mb-2">Import Data</h2>
+          <p className="text-gray-600 mb-4 text-sm">Import your LinkedIn profile or existing resume quickly.</p>
+          <Button className="w-full" variant="outline">Import Now</Button>
         </div>
       </div>
     </div>

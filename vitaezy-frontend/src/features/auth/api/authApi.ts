@@ -1,5 +1,5 @@
 import { apiClient } from '../../../shared/api/apiClient';
-import { User } from '../stores/authStore';
+import { User } from '../../../types';
 
 export const authApi = {
   getCurrentUser: async (): Promise<User> => {

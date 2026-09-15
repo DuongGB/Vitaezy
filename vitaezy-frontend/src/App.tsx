@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
 import router from './router';
+import { useAuthStore } from './features/auth/stores/authStore';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -10,6 +11,9 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Initialize auth store on app start
+useAuthStore.getState().initialize();
 
 function App() {
   return (

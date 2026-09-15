@@ -1,19 +1,14 @@
 import { create } from 'zustand';
-
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  avatarUrl?: string;
-}
+import { User } from '../../../types';
 
 interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
   setAuth: (user: User, token: string) => void;
+  setUser: (user: User) => void;
   logout: () => void;
-  loadFromStorage: () => void;
+  initialize: () => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -25,13 +20,17 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.setItem('vitaezy_token', token);
     set({ user, token, isAuthenticated: true });
   },
+
+  setUser: (user) => {
+    set({ user });
+  },
   
   logout: () => {
     localStorage.removeItem('vitaezy_token');
     set({ user: null, token: null, isAuthenticated: false });
   },
   
-  loadFromStorage: () => {
+  initialize: () => {
     const token = localStorage.getItem('vitaezy_token');
     if (token) {
       set({ token, isAuthenticated: true });

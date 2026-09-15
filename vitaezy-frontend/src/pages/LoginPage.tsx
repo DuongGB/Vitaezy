@@ -1,6 +1,14 @@
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../features/auth/hooks/useAuth';
 import { Button } from '../shared/ui/Button';
 
 export const LoginPage = () => {
+  const { isAuthenticated } = useAuth();
+
+  if (isAuthenticated) {
+    return <Navigate to="/" replace />;
+  }
+
   const handleGithubLogin = () => {
     window.location.href = 'http://localhost:8080/oauth2/authorization/github';
   };
@@ -13,10 +21,10 @@ export const LoginPage = () => {
     <div className="space-y-6">
       <div className="text-center">
         <h3 className="text-lg leading-6 font-medium text-gray-900">
-          Sign in to continue
+          Sign in to Vitaezy
         </h3>
         <p className="mt-1 text-sm text-gray-500">
-          Choose your preferred login method
+          Build your CV & Portfolio in minutes
         </p>
       </div>
 

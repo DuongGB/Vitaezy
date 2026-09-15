@@ -4,31 +4,32 @@ import { useAuthStore } from '../stores/authStore';
 import { authApi } from '../api/authApi';
 
 export const useAuth = () => {
-  const { user, token, isAuthenticated, loadFromStorage, logout, setAuth } = useAuthStore();
+  const { user, token, isAuthenticated, initialize, logout, setUser } = useAuthStore();
 
   useEffect(() => {
-    loadFromStorage();
-  }, [loadFromStorage]);
+    initialize();
+  }, [initialize]);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['currentUser'],
     queryFn: authApi.getCurrentUser,
-    enabled: isAuthenticated && !user,
+    enabled: !!token && !user,
     retry: false,
   });
 
   useEffect(() => {
-    if (data && token) {
-      setAuth(data, token);
+    if (data) {
+      setUser(data);
     }
-    if (error) {
+    if (isError) {
       logout();
     }
-  }, [data, error, token, setAuth, logout]);
+  }, [data, isError, setUser, logout]);
 
   return {
     user,
     isAuthenticated,
-    isLoading: isLoading && isAuthenticated && !user,
+    isLoading: isLoading && !!token && !user,
+    logout,
   };
 };
