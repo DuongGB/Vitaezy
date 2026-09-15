@@ -4,7 +4,7 @@ import com.vitaezy.auth.dto.UserDto;
 import com.vitaezy.auth.entity.AuthProvider;
 import com.vitaezy.auth.entity.User;
 import com.vitaezy.auth.repository.UserRepository;
-import com.vitaezy.exception.ResourceNotFoundException;
+import com.vitaezy.common.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
