@@ -13,3 +13,34 @@ export interface ApiResponse<T> {
   data: T;
   timestamp: string;
 }
+
+export type SectionType = 'EXPERIENCE' | 'PROJECT' | 'SKILL' | 'EDUCATION' | 'CERTIFICATION' | 'GALLERY' | 'CUSTOM';
+export type CvStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+
+export interface CvSummary {
+  id: string;
+  title: string;
+  targetPosition: string | null;
+  status: CvStatus;
+  sectionCount: number;
+  updatedAt: string;
+}
+
+export interface CvDetail {
+  id: string;
+  title: string;
+  targetPosition: string | null;
+  status: CvStatus;
+  sections: Section[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Section {
+  id: string;
+  type: SectionType;
+  title: string;
+  content: Record<string, unknown>;
+  orderIndex: number;
+  visible: boolean;
+}

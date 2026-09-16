@@ -1,8 +1,10 @@
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { Button } from '../shared/ui/Button';
+import { useNavigate } from 'react-router-dom';
 
 export const HomePage = () => {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
@@ -41,7 +43,7 @@ export const HomePage = () => {
         <div className="bg-white rounded-lg shadow p-6 border-t-4 border-blue-500 hover:shadow-lg transition-shadow">
           <h2 className="text-lg font-bold text-gray-800 mb-2">My CVs</h2>
           <p className="text-gray-600 mb-4 text-sm">Create, edit and manage your resumes with ease.</p>
-          <Button className="w-full">Go to CV Builder</Button>
+          <Button className="w-full" onClick={() => navigate('/cvs')}>Go to CV Builder</Button>
         </div>
 
         <div className="bg-white rounded-lg shadow p-6 border-t-4 border-green-500 hover:shadow-lg transition-shadow">

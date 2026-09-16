@@ -6,6 +6,8 @@ import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
 import { CallbackPage } from '../pages/CallbackPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { CvListPage } from '../pages/CvListPage';
+import { CvEditorPage } from '../pages/CvEditorPage';
 
 const router = createBrowserRouter([
   {
@@ -18,6 +20,14 @@ const router = createBrowserRouter([
           {
             index: true,
             element: <HomePage />,
+          },
+          {
+            path: 'cvs',
+            element: <CvListPage />,
+          },
+          {
+            path: 'cvs/:cvId/edit',
+            element: <CvEditorPage />,
           },
         ],
       },
