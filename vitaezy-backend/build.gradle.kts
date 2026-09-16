@@ -27,6 +27,7 @@ repositories {
 dependencyManagement {
     imports {
         mavenBom("org.springframework.ai:spring-ai-bom:1.0.0-M2")
+        mavenBom("software.amazon.awssdk:bom:2.25.16")
     }
 }
 
@@ -61,6 +62,9 @@ dependencies {
 
     // Spring AI for CV Parser and AI Assistant
     implementation("org.springframework.ai:spring-ai-openai-spring-boot-starter")
+
+    // Cloudflare R2 / AWS S3 Object Storage SDK
+    implementation("software.amazon.awssdk:s3")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("com.h2database:h2")

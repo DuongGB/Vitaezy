@@ -13,14 +13,16 @@ import com.vitaezy.export.entity.ExportStatus;
 import com.vitaezy.export.repository.ExportRepository;
 import com.vitaezy.auth.entity.User;
 import com.vitaezy.auth.repository.UserRepository;
+import com.vitaezy.storage.dto.PresignedUrlResponse;
+import com.vitaezy.storage.dto.UploadResult;
+import com.vitaezy.storage.service.StorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -36,6 +38,7 @@ public class ExportService {
     private final UserRepository userRepository;
     private final JsonResumeMapper jsonResumeMapper;
     private final ObjectMapper objectMapper;
+    private final StorageService storageService;
 
     @Transactional
     public ExportDto requestExport(UUID userId, CreateExportRequest request) {
@@ -64,18 +67,23 @@ public class ExportService {
             exportRepository.save(export);
 
             JsonResumeDto jsonResume = jsonResumeMapper.mapToJsonResume(export.getCv(), export.getUser());
-            String jsonContent = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(jsonResume);
+            byte[] jsonBytes = objectMapper.writerWithDefaultPrettyPrinter()
+                    .writeValueAsString(jsonResume)
+                    .getBytes(StandardCharsets.UTF_8);
 
-            // In a real app, save to S3/Cloud Storage. Here we'll simulate it by returning a mock URL or local path.
-            // Creating a temp file for demo purposes.
-            Path tempFile = Files.createTempFile("export-" + export.getId(), ".json");
-            Files.writeString(tempFile, jsonContent);
+            String objectKey = String.format("exports/%s/%s_%s.json",
+                    export.getUser().getId(),
+                    export.getId(),
+                    System.currentTimeMillis());
 
-            export.setFileUrl(tempFile.toUri().toString());
-            export.setFileSizeBytes(Files.size(tempFile));
+            UploadResult uploadResult = storageService.upload(objectKey, jsonBytes, "application/json");
+            PresignedUrlResponse presigned = storageService.generatePresignedDownloadUrl(objectKey, Duration.ofHours(2));
+
+            export.setFileUrl(presigned.url());
+            export.setFileSizeBytes(uploadResult.sizeBytes());
             export.setStatus(ExportStatus.COMPLETED);
             export.setCompletedAt(LocalDateTime.now());
-            
+
         } catch (Exception e) {
             log.error("Failed to process JSON export {}", exportId, e);
             export.setStatus(ExportStatus.FAILED);
@@ -95,17 +103,25 @@ public class ExportService {
             export.setStatus(ExportStatus.PROCESSING);
             exportRepository.save(export);
 
-            // Placeholder for HTML generation logic
-            String htmlContent = "<html><body><h1>CV Export: " + export.getCv().getTitle() + "</h1></body></html>";
-            
-            Path tempFile = Files.createTempFile("export-" + export.getId(), ".html");
-            Files.writeString(tempFile, htmlContent);
+            String htmlContent = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>CV Export: "
+                    + export.getCv().getTitle() + "</title></head><body><h1>CV Export: "
+                    + export.getCv().getTitle() + "</h1><p>Exported from Vitaezy</p></body></html>";
 
-            export.setFileUrl(tempFile.toUri().toString());
-            export.setFileSizeBytes(Files.size(tempFile));
+            byte[] htmlBytes = htmlContent.getBytes(StandardCharsets.UTF_8);
+
+            String objectKey = String.format("exports/%s/%s_%s.html",
+                    export.getUser().getId(),
+                    export.getId(),
+                    System.currentTimeMillis());
+
+            UploadResult uploadResult = storageService.upload(objectKey, htmlBytes, "text/html; charset=UTF-8");
+            PresignedUrlResponse presigned = storageService.generatePresignedDownloadUrl(objectKey, Duration.ofHours(2));
+
+            export.setFileUrl(presigned.url());
+            export.setFileSizeBytes(uploadResult.sizeBytes());
             export.setStatus(ExportStatus.COMPLETED);
             export.setCompletedAt(LocalDateTime.now());
-            
+
         } catch (Exception e) {
             log.error("Failed to process HTML export {}", exportId, e);
             export.setStatus(ExportStatus.FAILED);
@@ -120,10 +136,34 @@ public class ExportService {
     public ExportDto processPdfExport(UUID exportId) {
         Export export = exportRepository.findById(exportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Export", "id", exportId));
-        // Placeholder for PDF export
-        export.setStatus(ExportStatus.COMPLETED);
-        export.setFileUrl("mock-pdf-url.pdf");
-        export.setCompletedAt(LocalDateTime.now());
+
+        try {
+            export.setStatus(ExportStatus.PROCESSING);
+            exportRepository.save(export);
+
+            // Minimal valid PDF binary placeholder until Playwright worker renders full layout
+            byte[] pdfBytes = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R>>endobj\nxref\n0 4\n0000000000 65535 f \n0000000009 00000 n \n0000000052 00000 n \n0000000101 00000 n \ntrailer<</Size 4/Root 1 0 R>>\nstartxref\n178\n%%EOF".getBytes(StandardCharsets.US_ASCII);
+
+            String objectKey = String.format("exports/%s/%s_%s.pdf",
+                    export.getUser().getId(),
+                    export.getId(),
+                    System.currentTimeMillis());
+
+            UploadResult uploadResult = storageService.upload(objectKey, pdfBytes, "application/pdf");
+            PresignedUrlResponse presigned = storageService.generatePresignedDownloadUrl(objectKey, Duration.ofHours(2));
+
+            export.setFileUrl(presigned.url());
+            export.setFileSizeBytes(uploadResult.sizeBytes());
+            export.setStatus(ExportStatus.COMPLETED);
+            export.setCompletedAt(LocalDateTime.now());
+
+        } catch (Exception e) {
+            log.error("Failed to process PDF export {}", exportId, e);
+            export.setStatus(ExportStatus.FAILED);
+            export.setErrorMessage(e.getMessage());
+            export.setCompletedAt(LocalDateTime.now());
+        }
+
         return ExportDto.from(exportRepository.save(export));
     }
 
