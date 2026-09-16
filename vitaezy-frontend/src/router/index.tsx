@@ -8,6 +8,10 @@ import { CallbackPage } from '../pages/CallbackPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { CvListPage } from '../pages/CvListPage';
 import { CvEditorPage } from '../pages/CvEditorPage';
+import { TemplateGalleryPage } from '../pages/TemplateGalleryPage';
+import { PortfolioManagerPage } from '../pages/PortfolioManagerPage';
+import { PublicPortfolioPage } from '../pages/PublicPortfolioPage';
+import { ExportHistoryPage } from '../pages/ExportHistoryPage';
 
 const router = createBrowserRouter([
   {
@@ -29,6 +33,18 @@ const router = createBrowserRouter([
             path: 'cvs/:cvId/edit',
             element: <CvEditorPage />,
           },
+          {
+            path: 'templates',
+            element: <TemplateGalleryPage />,
+          },
+          {
+            path: 'portfolios',
+            element: <PortfolioManagerPage />,
+          },
+          {
+            path: 'exports',
+            element: <ExportHistoryPage />,
+          },
         ],
       },
     ],
@@ -45,6 +61,10 @@ const router = createBrowserRouter([
   {
     path: '/auth/callback',
     element: <CallbackPage />,
+  },
+  {
+    path: '/p/:slug',
+    element: <PublicPortfolioPage />,
   },
   {
     path: '*',

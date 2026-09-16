@@ -46,16 +46,22 @@ export const HomePage = () => {
           <Button className="w-full" onClick={() => navigate('/cvs')}>Go to CV Builder</Button>
         </div>
 
-        <div className="bg-white rounded-lg shadow p-6 border-t-4 border-green-500 hover:shadow-lg transition-shadow">
-          <h2 className="text-lg font-bold text-gray-800 mb-2">My Portfolio</h2>
-          <p className="text-gray-600 mb-4 text-sm">Showcase your projects and experiences to the world.</p>
-          <Button className="w-full" variant="outline">Manage Portfolio</Button>
+        <div className="bg-white rounded-lg shadow p-6 border-t-4 border-green-500 hover:shadow-lg transition-shadow flex flex-col">
+          <h2 className="text-lg font-bold text-gray-800 mb-2">My Portfolios</h2>
+          <p className="text-gray-600 mb-4 text-sm flex-grow">Publish your CV with beautiful templates and custom themes.</p>
+          <div className="space-y-2">
+            <Button className="w-full" onClick={() => navigate('/portfolios')}>Manage Portfolios</Button>
+            <Button className="w-full" variant="outline" onClick={() => navigate('/templates')}>Template Gallery</Button>
+          </div>
         </div>
 
         <div className="bg-white rounded-lg shadow p-6 border-t-4 border-purple-500 hover:shadow-lg transition-shadow">
           <h2 className="text-lg font-bold text-gray-800 mb-2">Import Data</h2>
-          <p className="text-gray-600 mb-4 text-sm">Import your LinkedIn profile or existing resume quickly.</p>
-          <Button className="w-full" variant="outline">Import Now</Button>
+          <p className="text-gray-600 mb-4 text-sm">Import your LinkedIn profile, existing resume, or view your export history.</p>
+          <div className="space-y-2">
+            <Button className="w-full" variant="outline">Import Now</Button>
+            <Button className="w-full" variant="outline" onClick={() => navigate('/exports')}>Export History</Button>
+          </div>
         </div>
       </div>
     </div>

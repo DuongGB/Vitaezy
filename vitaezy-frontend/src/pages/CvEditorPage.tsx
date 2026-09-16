@@ -6,8 +6,13 @@ import { SortableSectionList } from '../features/cv/components/SortableSectionLi
 import { AddSectionModal } from '../features/cv/components/AddSectionModal';
 import { SaveIndicator } from '../features/cv/components/SaveIndicator';
 import { Button } from '../shared/ui/Button';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft, Plus, History, Download } from 'lucide-react';
 import { SectionType } from '../types';
+import { VersionHistoryPanel } from '../features/export/components/VersionHistoryPanel';
+import { ExportDialog } from '../features/export/components/ExportDialog';
+import { Sparkles, Brain } from 'lucide-react';
+import { JdMatchPanel } from '../features/ai/components/JdMatchPanel';
+import { SkillSuggestModal } from '../features/ai/components/SkillSuggestModal';
 
 export const CvEditorPage: React.FC = () => {
   const { cvId } = useParams<{ cvId: string }>();
@@ -27,6 +32,11 @@ export const CvEditorPage: React.FC = () => {
   const [localTarget, setLocalTarget] = useState('');
   const [localStatus, setLocalStatus] = useState('');
   const [isAddSectionOpen, setIsAddSectionOpen] = useState(false);
+  const [isVersionPanelOpen, setIsVersionPanelOpen] = useState(false);
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+  const [isJdMatchOpen, setIsJdMatchOpen] = useState(false);
+  const [isSkillSuggestOpen, setIsSkillSuggestOpen] = useState(false);
+  const [aiMenuOpen, setAiMenuOpen] = useState(false);
 
   useEffect(() => {
     if (cv) {
@@ -94,6 +104,40 @@ export const CvEditorPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-6">
+          <div className="relative">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setAiMenuOpen(!aiMenuOpen)} 
+              className="flex items-center gap-2 text-purple-600 border-purple-200 hover:bg-purple-50"
+            >
+              <Sparkles size={16} /> AI Tools
+            </Button>
+            
+            {aiMenuOpen && (
+              <div className="absolute right-0 mt-2 w-56 bg-white rounded-md shadow-lg border border-gray-100 py-1 z-50">
+                <button 
+                  onClick={() => { setIsJdMatchOpen(true); setAiMenuOpen(false); }}
+                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 flex items-center gap-2"
+                >
+                  <Brain size={16} className="text-purple-500" /> Match Job Description
+                </button>
+                <button 
+                  onClick={() => { setIsSkillSuggestOpen(true); setAiMenuOpen(false); }}
+                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 flex items-center gap-2"
+                >
+                  <Sparkles size={16} className="text-purple-500" /> Suggest Skills
+                </button>
+              </div>
+            )}
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setIsVersionPanelOpen(true)} className="flex items-center gap-2">
+            <History size={16} /> History
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setIsExportDialogOpen(true)} className="flex items-center gap-2">
+            <Download size={16} /> Export
+          </Button>
+
           <SaveIndicator isSaving={isSaving} isDirty={isDirty} lastSaved={lastSaved} />
           
           <select 
@@ -147,6 +191,55 @@ export const CvEditorPage: React.FC = () => {
         onClose={() => setIsAddSectionOpen(false)} 
         onSelect={handleAddSection} 
       />
+
+      <VersionHistoryPanel
+        cvId={cvId!}
+        isOpen={isVersionPanelOpen}
+        onClose={() => setIsVersionPanelOpen(false)}
+      />
+
+      <ExportDialog
+        cvId={cvId!}
+        isOpen={isExportDialogOpen}
+        onClose={() => setIsExportDialogOpen(false)}
+      />
+
+      {isJdMatchOpen && (
+        <JdMatchPanel
+          cvId={cvId!}
+          onClose={() => setIsJdMatchOpen(false)}
+        />
+      )}
+
+      {isSkillSuggestOpen && (
+        <SkillSuggestModal
+          existingSkills={cv.sections.filter(s => s.type === 'SKILL').flatMap(s => (s.content as any).items?.map((i: any) => i.name) || [])}
+          onAddSkill={(skill) => {
+            // Very simple addition logic to find first SKILL section and append
+            const skillSection = cv.sections.find(s => s.type === 'SKILL');
+            if (skillSection) {
+              const currentItems = (skillSection.content as any).items || [];
+              updateSection({
+                sectionId: skillSection.id,
+                data: {
+                  content: {
+                    ...skillSection.content,
+                    items: [...currentItems, { id: crypto.randomUUID(), name: skill, level: 'Beginner' }]
+                  }
+                }
+              });
+            } else {
+              addSection({
+                type: 'SKILL',
+                title: 'Skills',
+                content: { items: [{ id: crypto.randomUUID(), name: skill, level: 'Beginner' }] }
+              });
+            }
+            setIsSkillSuggestOpen(false);
+          }}
+          onClose={() => setIsSkillSuggestOpen(false)}
+        />
+      )}
     </div>
   );
 };

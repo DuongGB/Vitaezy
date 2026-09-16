@@ -44,3 +44,96 @@ export interface Section {
   orderIndex: number;
   visible: boolean;
 }
+
+export type TemplateCategory = 'TECH' | 'CREATIVE' | 'BUSINESS' | 'ACADEMIC';
+
+export interface Template {
+  id: string;
+  name: string;
+  category: TemplateCategory;
+  description: string;
+  thumbnailUrl: string | null;
+  layoutConfig: Record<string, unknown>;
+  isDefault: boolean;
+}
+
+export interface Portfolio {
+  id: string;
+  cvId: string;
+  cvTitle: string;
+  templateId: string;
+  templateName: string;
+  slug: string;
+  themeConfig: ThemeConfig;
+  isPublic: boolean;
+  viewCount: number;
+  createdAt: string;
+}
+
+export interface ThemeConfig {
+  primaryColor: string;
+  secondaryColor: string;
+  backgroundColor: string;
+  textColor: string;
+  fontFamily: string;
+  headingFontFamily: string;
+  fontSize: string;
+  customProperties?: Record<string, unknown>;
+}
+
+export interface PublicPortfolio {
+  slug: string;
+  userName: string;
+  userAvatar: string | null;
+  cv: CvDetail;
+  template: Template;
+  themeConfig: ThemeConfig;
+}
+
+export type ExportFormat = 'PDF' | 'JSON' | 'HTML';
+export type ExportStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+
+export interface CvVersion {
+  id: string;
+  cvId: string;
+  versionNumber: number;
+  label: string | null;
+  createdAt: string;
+}
+
+export interface CvVersionDetail extends CvVersion {
+  snapshot: Record<string, unknown>;
+}
+
+export interface Export {
+  id: string;
+  cvId: string;
+  format: ExportFormat;
+  status: ExportStatus;
+  fileUrl: string | null;
+  fileSizeBytes: number | null;
+  createdAt: string;
+  completedAt: string | null;
+}
+
+export type RewriteTone = 'PROFESSIONAL' | 'CONCISE' | 'IMPACTFUL' | 'FRIENDLY' | 'TECHNICAL';
+
+export interface RewriteResult {
+  rewrittenText: string;
+  tone: string;
+  wordCount: number;
+}
+
+export interface JdMatchResult {
+  overallScore: number;
+  matchedSkills: string[];
+  missingSkills: string[];
+  suggestions: string[];
+  summary: string;
+}
+
+export interface SkillSuggestions {
+  technicalSkills: string[];
+  softSkills: string[];
+  trendingSkills: string[];
+}

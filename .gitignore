@@ -1,7 +1,43 @@
-/.agents/
-/.autohand/
-/.claude/
-/.codegraph/
-/.hermes/
-/plan.md
-/skills-lock.json
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+.env.local
+*.env
+
+# Gradle / Java
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+*.jar
+*.war
+*.ear
+
+# Node / Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Docker
+.docker/
+
+# Agent configs
+.agents/
+.autohand/
+.claude/
+.codegraph/
+.github/
+.hermes/
+plan.md
