@@ -4,11 +4,54 @@
 
 @layer base {
   body {
-    @apply antialiased text-gray-900 bg-gray-50;
-    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    @apply antialiased text-[#111111] bg-[#FBFBFA];
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   
   html {
     scroll-behavior: smooth;
+  }
+}
+
+/* Word Document Canvas Styles */
+.word-ruler-tick {
+  background-image: repeating-linear-gradient(
+    to right,
+    #CBD5E1 0px,
+    #CBD5E1 1px,
+    transparent 1px,
+    transparent 10px
+  );
+}
+
+.word-ruler-major {
+  background-image: repeating-linear-gradient(
+    to right,
+    #94A3B8 0px,
+    #94A3B8 1.5px,
+    transparent 1.5px,
+    transparent 50px
+  );
+}
+
+/* A4 Print Layout rules */
+@media print {
+  body {
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  header, footer, nav, .no-print, .word-toolbar, .word-ruler {
+    display: none !important;
+  }
+  .word-page-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 15mm 20mm !important;
+    width: 100% !important;
+    max-width: 100% !important;
   }
 }

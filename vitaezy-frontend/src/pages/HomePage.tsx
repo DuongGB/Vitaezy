@@ -1,18 +1,13 @@
 import React from 'react';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { GuestCvStudio } from '../features/cv/components/GuestCvStudio';
-import { Button } from '../shared/ui/Button';
 import { useNavigate } from 'react-router-dom';
 import { 
-  Sparkles, 
-  ArrowRight, 
+  ArrowUpRight, 
   UploadCloud, 
-  Share2, 
+  Sparkles, 
   ShieldCheck,
-  Code2,
-  Palette,
-  Briefcase,
-  GraduationCap
+  FileText
 } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
@@ -27,142 +22,164 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50">
-      {/* HERO SECTION */}
-      <section className="relative overflow-hidden pt-12 pb-16 lg:pt-20 lg:pb-24 border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center max-w-3xl mx-auto space-y-6">
-            {/* Announcement pill */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/80 shadow-sm animate-fadeIn">
-              <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-              <span>Nền tảng CV & Portfolio Đa Ngành Tích hợp AI</span>
-            </div>
+    <div className="min-h-screen bg-[#FBFBFA] text-[#111111]">
+      {/* HERO SECTION (Editorial Luxury & Macro-Whitespace) */}
+      <section className="relative pt-24 pb-16 lg:pt-32 lg:pb-24 border-b border-[#EAEAEA]">
+        <div className="max-w-5xl mx-auto px-6 sm:px-8 text-center space-y-8">
+          {/* Eyebrow badge */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[10px] uppercase tracking-[0.2em] font-mono text-[#787774] bg-[#F7F6F3] border border-[#EAEAEA]">
+            <span>Editorial Workspace & Document Architect</span>
+          </div>
 
-            {/* Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-gray-900 tracking-tight leading-tight">
-              Tạo CV & Portfolio chuyên nghiệp{' '}
-              <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
-                cho mọi ngành nghề
+          {/* Editorial Headline */}
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-serif tracking-tight text-[#111111] leading-[1.08] max-w-4xl mx-auto">
+            Hồ sơ CV & Portfolio tinh tế, <br />
+            <span className="italic font-normal text-[#555555]">tự do tùy biến như Word.</span>
+          </h1>
+
+          {/* Subtitle */}
+          <p className="text-sm sm:text-base text-[#787774] max-w-2xl mx-auto font-sans leading-relaxed font-normal">
+            Trải nghiệm soạn thảo trực tiếp trên khổ giấy A4 chuẩn Microsoft Word. 
+            Đồng bộ từ GitHub, tệp CV cũ, tinh chỉnh theo 4 ngành nghề và vượt qua bộ lọc ATS bằng trợ lý AI.
+          </p>
+
+          {/* Nested CTA Buttons */}
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              onClick={scrollToStudio}
+              className="group pl-5 pr-2 py-2 rounded-full bg-[#111111] text-white text-xs font-medium hover:bg-[#2C2C2C] transition-all flex items-center gap-3"
+            >
+              <span>Soạn thảo ngay trên khổ A4</span>
+              <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <ArrowUpRight className="w-3.5 h-3.5 text-white" />
               </span>
-            </h1>
+            </button>
 
-            {/* Sub-headline */}
-            <p className="text-base sm:text-lg text-gray-600 leading-relaxed font-normal">
-              Trải nghiệm ngay không cần đăng nhập. Tự động đồng bộ từ GitHub, LinkedIn hoặc tải lên CV cũ; 
-              tối ưu hóa theo chuẩn ATS bằng trí tuệ nhân tạo và xuất bản Portfolio công khai chỉ trong vài phút.
-            </p>
-
-            {/* CTA Buttons */}
-            <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-              <Button
-                size="lg"
-                onClick={scrollToStudio}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 py-3 rounded-xl shadow-lg shadow-blue-500/25 flex items-center gap-2"
+            {isAuthenticated ? (
+              <button
+                onClick={() => navigate('/dashboard')}
+                className="px-5 py-2.5 rounded-full border border-[#EAEAEA] bg-white text-xs font-medium text-[#111111] hover:bg-[#F7F6F3] transition-colors"
               >
-                Bắt đầu Tạo Miễn Phí <ArrowRight className="w-4 h-4" />
-              </Button>
+                Bảng điều khiển của tôi
+              </button>
+            ) : (
+              <button
+                onClick={() => navigate('/login')}
+                className="px-5 py-2.5 rounded-full border border-[#EAEAEA] bg-white text-xs font-medium text-[#111111] hover:bg-[#F7F6F3] transition-colors"
+              >
+                Đăng nhập tài khoản
+              </button>
+            )}
+          </div>
 
-              {isAuthenticated ? (
-                <Button
-                  size="lg"
-                  variant="outline"
-                  onClick={() => navigate('/dashboard')}
-                  className="rounded-xl px-6 py-3 border-gray-300 font-semibold"
-                >
-                  Vào Dashboard của tôi
-                </Button>
-              ) : (
-                <Button
-                  size="lg"
-                  variant="outline"
-                  onClick={() => navigate('/login')}
-                  className="rounded-xl px-6 py-3 border-gray-300 font-semibold"
-                >
-                  Đăng nhập / Đăng ký
-                </Button>
-              )}
-            </div>
-
-            {/* 4 Professions Badge Row */}
-            <div className="pt-8 border-t border-gray-100 flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-xs text-gray-600">
-              <span className="flex items-center gap-1.5 font-medium">
-                <Code2 className="w-4 h-4 text-blue-600" /> Tech & Engineering
-              </span>
-              <span className="flex items-center gap-1.5 font-medium">
-                <Palette className="w-4 h-4 text-pink-600" /> Creative & Design
-              </span>
-              <span className="flex items-center gap-1.5 font-medium">
-                <Briefcase className="w-4 h-4 text-teal-600" /> Business & Management
-              </span>
-              <span className="flex items-center gap-1.5 font-medium">
-                <GraduationCap className="w-4 h-4 text-indigo-600" /> Academic & Research
-              </span>
-            </div>
+          {/* Sector Archetypes Bar */}
+          <div className="pt-10 flex flex-wrap items-center justify-center gap-6 text-xs font-mono text-[#787774] border-t border-[#EAEAEA]">
+            <span>[ 01. Tech & Systems ]</span>
+            <span>[ 02. Creative & Visual ]</span>
+            <span>[ 03. Business & Strategy ]</span>
+            <span>[ 04. Academic & Research ]</span>
           </div>
         </div>
-
-        {/* Decorative background gradients */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-gradient-to-tr from-blue-400/10 to-purple-400/10 blur-3xl -z-10 rounded-full pointer-events-none" />
       </section>
 
-      {/* INSTANT CV BUILDER STUDIO (GUEST & INTERACTIVE) */}
-      <GuestCvStudio />
+      {/* WORD DOCUMENT STUDIO SECTION */}
+      <section className="py-12">
+        <div className="max-w-6xl mx-auto px-4 text-center mb-6">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider text-[#787774] bg-[#F7F6F3] border border-[#EAEAEA] mb-2">
+            <FileText className="w-3 h-3 text-[#111111]" /> Trình soạn thảo văn bản Khổ A4
+          </div>
+          <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#111111]">
+            Chỉnh sửa trực tiếp trên mặt giấy — Không rào cản
+          </h2>
+          <p className="text-xs text-[#787774] mt-1">
+            Nhấp chuột vào bất kỳ đoạn chữ nào để gõ sửa đổi • Thêm bớt khối thành phần theo ý muốn
+          </p>
+        </div>
 
-      {/* CORE CAPABILITIES HIGHLIGHT SECTION */}
-      <section className="py-16 bg-white border-t border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">
-              Tất cả những gì bạn cần để chinh phục nhà tuyển dụng
+        {/* Word Canvas Studio */}
+        <GuestCvStudio />
+      </section>
+
+      {/* ARCHITECTURAL CAPABILITIES (Double-Bezel Nested Cards) */}
+      <section className="py-24 border-t border-[#EAEAEA] bg-white">
+        <div className="max-w-5xl mx-auto px-6">
+          <div className="text-center max-w-2xl mx-auto mb-16 space-y-2">
+            <span className="text-[10px] uppercase font-mono tracking-[0.2em] text-[#787774]">
+              Thiết kế dành cho sự chuẩn mực
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#111111]">
+              Trải nghiệm tài liệu chuyên nghiệp & tối giản
             </h2>
-            <p className="text-sm text-gray-500 mt-2">
-              Thiết kế chuyên nghiệp, công nghệ AI thông minh và linh hoạt tuyệt đối.
-            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Feature 1 */}
-            <div className="p-6 rounded-2xl bg-gray-50/70 border border-gray-100 hover:shadow-md transition-all">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center mb-4">
-                <UploadCloud className="w-5 h-5" />
+          {/* Double-Bezel Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Feature 1: Word-Like Flexibility */}
+            <div className="p-1.5 rounded-[1.5rem] bg-[#F7F6F3] border border-[#EAEAEA]">
+              <div className="bg-white rounded-[calc(1.5rem-0.375rem)] p-8 h-full flex flex-col justify-between space-y-4">
+                <div className="w-9 h-9 rounded-lg bg-[#F7F6F3] border border-[#EAEAEA] flex items-center justify-center text-[#111111]">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-serif font-bold text-lg text-[#111111] mb-1.5">
+                    Thao tác chuẩn mực như Microsoft Word
+                  </h3>
+                  <p className="text-xs text-[#787774] leading-relaxed">
+                    Trang giấy A4 hiển thị trực quan cùng thước kẻ căn lề. Người dùng thoải mái chèn thêm các khối kỹ năng, kinh nghiệm hoặc tùy biến bố cục 1 cột / 2 cột theo nhu cầu.
+                  </p>
+                </div>
               </div>
-              <h3 className="font-bold text-base text-gray-900 mb-2">Import Đa Nguồn</h3>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                Tự động trích xuất từ GitHub Repositories, LinkedIn tóm tắt hoặc tải lên CV cũ dạng PDF/Word không mất thời gian gõ lại.
-              </p>
             </div>
 
-            {/* Feature 2 */}
-            <div className="p-6 rounded-2xl bg-gray-50/70 border border-gray-100 hover:shadow-md transition-all">
-              <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center mb-4">
-                <Sparkles className="w-5 h-5" />
+            {/* Feature 2: Multi-Source Import */}
+            <div className="p-1.5 rounded-[1.5rem] bg-[#F7F6F3] border border-[#EAEAEA]">
+              <div className="bg-white rounded-[calc(1.5rem-0.375rem)] p-8 h-full flex flex-col justify-between space-y-4">
+                <div className="w-9 h-9 rounded-lg bg-[#F7F6F3] border border-[#EAEAEA] flex items-center justify-center text-[#111111]">
+                  <UploadCloud className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-serif font-bold text-lg text-[#111111] mb-1.5">
+                    Đồng bộ đa nguồn tự động
+                  </h3>
+                  <p className="text-xs text-[#787774] leading-relaxed">
+                    Trích xuất repositories và tech stack từ GitHub, tóm tắt profile LinkedIn hoặc phân tích tài liệu PDF/Word cũ mà không cần nhập liệu thủ công.
+                  </p>
+                </div>
               </div>
-              <h3 className="font-bold text-base text-gray-900 mb-2">Trợ lý AI Thông minh</h3>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                Viết lại mô tả công việc theo phương pháp STAR định lượng và so khớp tức thì với Job Description (JD) vượt qua bộ lọc ATS.
-              </p>
             </div>
 
-            {/* Feature 3 */}
-            <div className="p-6 rounded-2xl bg-gray-50/70 border border-gray-100 hover:shadow-md transition-all">
-              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
-                <Share2 className="w-5 h-5" />
+            {/* Feature 3: AI Assistant */}
+            <div className="p-1.5 rounded-[1.5rem] bg-[#F7F6F3] border border-[#EAEAEA]">
+              <div className="bg-white rounded-[calc(1.5rem-0.375rem)] p-8 h-full flex flex-col justify-between space-y-4">
+                <div className="w-9 h-9 rounded-lg bg-[#F7F6F3] border border-[#EAEAEA] flex items-center justify-center text-[#111111]">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-serif font-bold text-lg text-[#111111] mb-1.5">
+                    Trợ lý AI & Chuẩn hóa STAR
+                  </h3>
+                  <p className="text-xs text-[#787774] leading-relaxed">
+                    Tái cấu trúc các gạch đầu dòng theo phương pháp STAR định lượng và phân tích so khớp độ tương thích với mô tả công việc (Job Description) để vượt qua bộ lọc ATS.
+                  </p>
+                </div>
               </div>
-              <h3 className="font-bold text-base text-gray-900 mb-2">Xuất PDF & Public Link</h3>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                Xuất file PDF chuẩn in ấn A4, file JSON Resume quốc tế hoặc kích hoạt liên kết Portfolio công khai chỉ bằng 1 cú click.
-              </p>
             </div>
 
-            {/* Feature 4 */}
-            <div className="p-6 rounded-2xl bg-gray-50/70 border border-gray-100 hover:shadow-md transition-all">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
-                <ShieldCheck className="w-5 h-5" />
+            {/* Feature 4: Strict Save & Persistence */}
+            <div className="p-1.5 rounded-[1.5rem] bg-[#F7F6F3] border border-[#EAEAEA]">
+              <div className="bg-white rounded-[calc(1.5rem-0.375rem)] p-8 h-full flex flex-col justify-between space-y-4">
+                <div className="w-9 h-9 rounded-lg bg-[#F7F6F3] border border-[#EAEAEA] flex items-center justify-center text-[#111111]">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-serif font-bold text-lg text-[#111111] mb-1.5">
+                    Lưu trữ & Bảo mật Tài khoản
+                  </h3>
+                  <p className="text-xs text-[#787774] leading-relaxed">
+                    Khách vãng lai thỏa sức sáng tạo và xem trước. Khi lưu bản nháp, hệ thống tự động yêu cầu xác thực và đồng bộ an toàn dữ liệu vào cơ sở dữ liệu tài khoản của bạn.
+                  </p>
+                </div>
               </div>
-              <h3 className="font-bold text-base text-gray-900 mb-2">Quản lý Đa Phiên bản</h3>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                Nhân bản và cá nhân hóa các phiên bản CV riêng biệt cho từng công ty và vị trí ứng tuyển mục tiêu dễ dàng.
-              </p>
             </div>
           </div>
         </div>

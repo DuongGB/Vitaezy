@@ -14,6 +14,12 @@ export interface PersonalInfo {
   linkedin?: string;
 }
 
+export type WordFont = 'serif' | 'sans' | 'mono';
+export type WordFontSize = '10pt' | '11pt' | '12pt';
+export type WordMargins = 'normal' | 'narrow' | 'wide';
+export type WordLayout = 'single' | 'two-column';
+export type WordAlign = 'left' | 'center' | 'justify';
+
 export interface ThemeConfig {
   fontFamily: string;
   primaryColor: string;
@@ -29,6 +35,17 @@ export interface GuestCvState {
   themeConfig: ThemeConfig;
   activeView: 'preview' | 'edit';
   
+  // Word Document Layout & Formatting Settings
+  docFont: WordFont;
+  docFontSize: WordFontSize;
+  docMargins: WordMargins;
+  docLayout: WordLayout;
+  docAlign: WordAlign;
+  docLineHeight: string;
+  zoomLevel: number;
+  showRuler: boolean;
+  hiddenSections: Record<number, boolean>;
+
   // Actions
   setProfession: (profession: ProfessionType) => void;
   updateTitle: (title: string) => void;
@@ -37,20 +54,39 @@ export interface GuestCvState {
   addSection: (type: SectionType, title: string, content?: Record<string, any>) => void;
   updateSection: (index: number, patch: Partial<PresetSection>) => void;
   deleteSection: (index: number) => void;
+  moveSection: (fromIndex: number, toIndex: number) => void;
   reorderSections: (newSections: PresetSection[]) => void;
   importDraftSections: (drafts: any[], replace?: boolean) => void;
   updateThemeConfig: (config: Partial<ThemeConfig>) => void;
   setActiveView: (view: 'preview' | 'edit') => void;
   resetToPreset: (profession?: ProfessionType) => void;
+
+  // Word Formatter Actions
+  setDocFont: (font: WordFont) => void;
+  setDocFontSize: (size: WordFontSize) => void;
+  setDocMargins: (margins: WordMargins) => void;
+  setDocLayout: (layout: WordLayout) => void;
+  setDocAlign: (align: WordAlign) => void;
+  setDocLineHeight: (lh: string) => void;
+  setZoomLevel: (zoom: number) => void;
+  setShowRuler: (show: boolean) => void;
+  toggleSectionVisibility: (index: number) => void;
 }
 
 const getDefaultPreset = (type: ProfessionType = 'TECH') => {
   const preset = INDUSTRY_PRESETS[type];
   const themeMap: Record<ProfessionType, ThemeConfig> = {
-    TECH: { fontFamily: 'font-sans', primaryColor: '#2563eb', layoutStyle: 'modern' },
-    CREATIVE: { fontFamily: 'font-sans', primaryColor: '#db2777', layoutStyle: 'minimal' },
-    BUSINESS: { fontFamily: 'font-sans', primaryColor: '#0f766e', layoutStyle: 'classic' },
-    ACADEMIC: { fontFamily: 'font-serif', primaryColor: '#4338ca', layoutStyle: 'classic' },
+    TECH: { fontFamily: 'font-sans', primaryColor: '#111111', layoutStyle: 'modern' },
+    CREATIVE: { fontFamily: 'font-serif', primaryColor: '#111111', layoutStyle: 'minimal' },
+    BUSINESS: { fontFamily: 'font-sans', primaryColor: '#111111', layoutStyle: 'classic' },
+    ACADEMIC: { fontFamily: 'font-serif', primaryColor: '#111111', layoutStyle: 'classic' },
+  };
+
+  const fontMap: Record<ProfessionType, WordFont> = {
+    TECH: 'sans',
+    CREATIVE: 'serif',
+    BUSINESS: 'sans',
+    ACADEMIC: 'serif',
   };
 
   return {
@@ -61,6 +97,15 @@ const getDefaultPreset = (type: ProfessionType = 'TECH') => {
     sections: JSON.parse(JSON.stringify(preset.sections)),
     themeConfig: themeMap[type],
     activeView: 'edit' as const,
+    docFont: fontMap[type],
+    docFontSize: '11pt' as WordFontSize,
+    docMargins: 'normal' as WordMargins,
+    docLayout: 'single' as WordLayout,
+    docAlign: 'left' as WordAlign,
+    docLineHeight: '1.5',
+    zoomLevel: 100,
+    showRuler: true,
+    hiddenSections: {},
   };
 };
 
@@ -78,6 +123,7 @@ export const useGuestCvStore = create<GuestCvState>()(
           personalInfo: defaultData.personalInfo,
           sections: defaultData.sections,
           themeConfig: defaultData.themeConfig,
+          docFont: defaultData.docFont,
         });
       },
 
@@ -121,6 +167,20 @@ export const useGuestCvStore = create<GuestCvState>()(
         }));
       },
 
+      moveSection: (fromIndex: number, toIndex: number) => {
+        set((state) => {
+          if (toIndex < 0 || toIndex >= state.sections.length) return state;
+          const updated = [...state.sections];
+          const [moved] = updated.splice(fromIndex, 1);
+          if (moved) {
+            updated.splice(toIndex, 0, moved);
+          }
+          return {
+            sections: updated.map((s, idx) => ({ ...s, orderIndex: idx })),
+          };
+        });
+      },
+
       reorderSections: (newSections: PresetSection[]) => {
         const indexed = newSections.map((sec, idx) => ({ ...sec, orderIndex: idx }));
         set({ sections: indexed });
@@ -151,6 +211,24 @@ export const useGuestCvStore = create<GuestCvState>()(
       resetToPreset: (profession?: ProfessionType) => {
         const targetProf = profession || get().profession;
         set(getDefaultPreset(targetProf));
+      },
+
+      // Word formatting actions
+      setDocFont: (docFont: WordFont) => set({ docFont }),
+      setDocFontSize: (docFontSize: WordFontSize) => set({ docFontSize }),
+      setDocMargins: (docMargins: WordMargins) => set({ docMargins }),
+      setDocLayout: (docLayout: WordLayout) => set({ docLayout }),
+      setDocAlign: (docAlign: WordAlign) => set({ docAlign }),
+      setDocLineHeight: (docLineHeight: string) => set({ docLineHeight }),
+      setZoomLevel: (zoomLevel: number) => set({ zoomLevel }),
+      setShowRuler: (showRuler: boolean) => set({ showRuler }),
+      toggleSectionVisibility: (index: number) => {
+        set((state) => ({
+          hiddenSections: {
+            ...state.hiddenSections,
+            [index]: !state.hiddenSections[index],
+          },
+        }));
       },
     }),
     {

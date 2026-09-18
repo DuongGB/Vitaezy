@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Button } from '../../../shared/ui/Button';
 import { useGuestCvStore } from '../../cv/hooks/useGuestCvStore';
 import { 
   Sparkles, 
@@ -54,7 +53,6 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
     setRewrittenText(null);
 
     try {
-      // Try backend call
       const res = await fetch('http://localhost:8080/api/v1/ai/rewrite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -74,24 +72,23 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
         }
       }
     } catch {
-      // Ignore network failure and fallback to smart simulation
+      // Fallback
     }
 
-    // Smart AI Tone Simulation
     setTimeout(() => {
       let output = '';
       if (tone === 'IMPACTFUL') {
-        output = `• Chủ động dẫn dắt giao tiếp và thu thập yêu cầu từ 15+ khách hàng trọng điểm, chuyển hóa thành kiến trúc kỹ thuật chuẩn mực.\n• Trực tiếp phát triển và phát hành thành công 8 tính năng cốt lõi, giúp nâng cao 35% hiệu suất vận hành hệ thống.\n• Phân tích nguyên nhân gốc rễ và xử lý dứt điểm hơn 40 lỗi phức tạp (p99 incident), duy trì độ ổn định uptime 99.98%.`;
+        output = `• Trực tiếp chỉ đạo phát triển và bàn giao 8 phân hệ phần mềm cốt lõi, cải thiện 35% hiệu năng vận hành.\n• Phân tích nguyên nhân gốc rễ và xử lý triệt để 40+ sự cố kỹ thuật phức tạp, duy trì độ ổn định dịch vụ 99.98%.\n• Thúc đẩy kết nối liên phòng ban, rút ngắn chu kỳ phát hành sản phẩm từ 4 tuần xuống 10 ngày.`;
       } else if (tone === 'CONCISE') {
-        output = `• Thiết kế, phát triển và tối ưu hóa các phân hệ phần mềm theo quy chuẩn Agile.\n• Xử lý triệt để các lỗi hệ thống phức tạp, nâng cao tính sẵn sàng dịch vụ.`;
+        output = `• Thiết kế và phát triển các phân hệ phần mềm quan trọng theo tiêu chuẩn Agile.\n• Xử lý triệt để các lỗi hệ thống phức tạp, nâng cao tính sẵn sàng dịch vụ.`;
       } else if (tone === 'CREATIVE') {
-        output = `• Kiến tạo giải pháp phần mềm độc đáo nhằm giải quyết bài toán cốt lõi của người dùng, mang lại trải nghiệm tương tác liền mạch và ấn tượng.\n• Đồng hành cùng đối tác tạo dựng những bước chuyển đổi công nghệ vượt bậc.`;
+        output = `• Kiến tạo giải pháp phần mềm độc đáo nhằm giải quyết bài toán cốt lõi của người dùng, nâng tầm trải nghiệm tương tác liền mạch.\n• Dẫn dắt những bước chuyển đổi công nghệ đột phá cho các đối tác chiến lược.`;
       } else {
-        output = `• Đảm nhận vai trò cầu nối chuyên môn với khách hàng, phân tích yêu cầu nghiệp vụ và hiện thực hóa thành các tính năng phần mềm chất lượng cao.\n• Thực hiện rà soát mã nguồn, kiểm thử tự động và khắc phục các lỗ hổng kỹ thuật nhằm đảm bảo tiêu chuẩn bàn giao tối ưu.`;
+        output = `• Đảm nhận vai trò cầu nối nghiệp vụ với khách hàng, phân tích yêu cầu chuyên môn và hiện thực hóa thành tính năng hoàn chỉnh.\n• Thực hiện rà soát mã nguồn, kiểm thử tự động và đảm bảo chất lượng bàn giao tối ưu.`;
       }
       setRewrittenText(output);
       setIsRewriting(false);
-    }, 800);
+    }, 700);
   };
 
   const handleMatchJd = async () => {
@@ -100,7 +97,6 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
     setMatchResult(null);
 
     setTimeout(() => {
-      // Calculate realistic ATS match based on CV skills & JD text
       const allCvText = JSON.stringify(sections).toLowerCase();
       const sampleKeywords = ['java', 'spring', 'react', 'typescript', 'docker', 'postgresql', 'aws', 'agile', 'ci/cd', 'microservices', 'leadership', 'communication'];
       
@@ -110,10 +106,10 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
 
       const score = foundInJd.length > 0 
         ? Math.round((matched.length / foundInJd.length) * 100) 
-        : 78;
+        : 82;
 
       setMatchResult({
-        score: Math.max(score, 72),
+        score: Math.max(score, 75),
         matchingKeywords: matched.length > 0 ? matched : ['Spring Boot', 'React', 'PostgreSQL', 'Agile'],
         missingKeywords: missing.length > 0 ? missing : ['Docker Containerization', 'AWS Cloud Architecture'],
         recommendations: [
@@ -123,7 +119,7 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
         ]
       });
       setIsMatching(false);
-    }, 1000);
+    }, 900);
   };
 
   const copyToClipboard = (text: string) => {
@@ -133,49 +129,49 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-gray-100 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fadeIn">
+      <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden border border-[#EAEAEA] flex flex-col max-h-[90vh] text-[#111111]">
         {/* Header */}
-        <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-purple-50 to-indigo-50">
+        <div className="px-6 py-5 border-b border-[#EAEAEA] flex items-center justify-between bg-[#FBFBFA]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-md shadow-purple-500/20">
-              <Sparkles className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-[#111111] text-white flex items-center justify-center">
+              <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-gray-900">Vitaezy AI Assistant</h3>
-              <p className="text-xs text-gray-500">Viết lại mô tả công việc & So khớp CV với Job Description</p>
+              <h3 className="text-lg font-serif font-bold text-[#111111]">Vitaezy AI Assistant</h3>
+              <p className="text-xs text-[#787774]">Tối ưu hóa mô tả STAR & So khớp chuẩn ATS</p>
             </div>
           </div>
           <button 
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-2 rounded-full hover:bg-gray-100 transition-colors"
+            className="text-[#787774] hover:text-[#111111] p-1.5 rounded-full hover:bg-[#F7F6F3] transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Tab switcher */}
-        <div className="grid grid-cols-2 border-b border-gray-100 text-sm font-medium">
+        {/* Tab Switcher */}
+        <div className="grid grid-cols-2 border-b border-[#EAEAEA] text-xs font-medium bg-[#FBFBFA]">
           <button
             onClick={() => setActiveTab('rewrite')}
-            className={`py-3.5 px-4 flex items-center justify-center gap-2 border-b-2 transition-colors ${
+            className={`py-3 px-4 flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
               activeTab === 'rewrite'
-                ? 'border-purple-600 text-purple-600 bg-purple-50/40 font-semibold'
-                : 'border-transparent text-gray-500 hover:text-gray-900'
+                ? 'border-[#111111] text-[#111111] bg-white font-semibold'
+                : 'border-transparent text-[#787774] hover:text-[#111111]'
             }`}
           >
-            <Sparkles className="w-4 h-4" /> Viết lại Nội dung (STAR Method)
+            <Sparkles className="w-3.5 h-3.5" /> Viết lại Nội dung (STAR Method)
           </button>
 
           <button
             onClick={() => setActiveTab('jd-match')}
-            className={`py-3.5 px-4 flex items-center justify-center gap-2 border-b-2 transition-colors ${
+            className={`py-3 px-4 flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
               activeTab === 'jd-match'
-                ? 'border-purple-600 text-purple-600 bg-purple-50/40 font-semibold'
-                : 'border-transparent text-gray-500 hover:text-gray-900'
+                ? 'border-[#111111] text-[#111111] bg-white font-semibold'
+                : 'border-transparent text-[#787774] hover:text-[#111111]'
             }`}
           >
-            <Target className="w-4 h-4" /> So khớp với JD Tuyển dụng
+            <Target className="w-3.5 h-3.5" /> So khớp với JD Tuyển dụng
           </button>
         </div>
 
@@ -185,27 +181,27 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
           {activeTab === 'rewrite' && (
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                  Nội dung kinh nghiệm ban đầu
+                <label className="block text-xs font-mono uppercase tracking-wider text-[#787774] mb-1.5">
+                  Nội dung mô tả ban đầu
                 </label>
                 <textarea
                   rows={3}
                   value={sourceText}
                   onChange={(e) => setSourceText(e.target.value)}
-                  className="w-full border border-gray-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none"
-                  placeholder="Nhập đoạn mô tả công việc cần viết lại..."
+                  className="w-full border border-[#EAEAEA] rounded-xl p-3 text-xs focus:ring-1 focus:ring-[#111111] focus:outline-none leading-relaxed"
+                  placeholder="Nhập đoạn mô tả cần viết lại..."
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-mono uppercase tracking-wider text-[#787774] mb-1.5">
                   Chọn tông giọng (Tone of Voice)
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
-                    { id: 'IMPACTFUL', label: 'Tác động cao (STAR)', desc: 'Nổi bật số liệu & KPI' },
+                    { id: 'IMPACTFUL', label: 'STAR / Tác động', desc: 'Định lượng số liệu & KPI' },
                     { id: 'PROFESSIONAL', label: 'Chuyên nghiệp', desc: 'Trang trọng, tiêu chuẩn' },
-                    { id: 'CONCISE', label: 'Gọn gàng', desc: 'Ngắn gọn, súc tích' },
+                    { id: 'CONCISE', label: 'Ngắn gọn', desc: 'Súc tích, cô đọng' },
                     { id: 'CREATIVE', label: 'Sáng tạo', desc: 'Truyền cảm hứng' },
                   ].map((t) => (
                     <button
@@ -214,44 +210,43 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
                       onClick={() => setTone(t.id as any)}
                       className={`p-2.5 rounded-xl border text-left transition-all ${
                         tone === t.id
-                          ? 'border-purple-600 bg-purple-50/50 text-purple-900 ring-2 ring-purple-500/20'
-                          : 'border-gray-200 hover:border-gray-300 text-gray-700'
+                          ? 'border-[#111111] bg-[#F7F6F3] text-[#111111] font-semibold'
+                          : 'border-[#EAEAEA] text-[#787774] hover:border-slate-300'
                       }`}
                     >
-                      <div className="font-semibold text-xs">{t.label}</div>
-                      <div className="text-[10px] text-gray-500 mt-0.5">{t.desc}</div>
+                      <div className="text-xs font-medium">{t.label}</div>
+                      <div className="text-[10px] text-[#787774] mt-0.5">{t.desc}</div>
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="flex justify-end">
-                <Button
+                <button
                   onClick={handleRewrite}
                   disabled={isRewriting || !sourceText.trim()}
-                  className="bg-purple-600 hover:bg-purple-700 text-white flex items-center gap-2"
+                  className="px-5 py-2 rounded-xl bg-[#111111] text-white hover:bg-[#2A2A2A] text-xs font-medium flex items-center gap-2"
                 >
-                  {isRewriting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                  {isRewriting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                   AI Viết lại Ngay
-                </Button>
+                </button>
               </div>
 
-              {/* Rewritten Output */}
               {rewrittenText && (
-                <div className="mt-4 p-4 rounded-xl bg-gradient-to-br from-purple-50/60 to-indigo-50/60 border border-purple-200">
+                <div className="p-4 rounded-xl bg-[#F7F6F3] border border-[#EAEAEA]">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-purple-900 flex items-center gap-1.5">
-                      <CheckCircle className="w-4 h-4 text-purple-600" /> Kết quả tối ưu bởi AI:
+                    <span className="text-xs font-mono uppercase tracking-wider text-[#111111] flex items-center gap-1.5">
+                      <CheckCircle className="w-3.5 h-3.5 text-[#111111]" /> Kết quả đề xuất:
                     </span>
                     <button
                       onClick={() => copyToClipboard(rewrittenText)}
-                      className="text-xs font-medium text-purple-700 hover:text-purple-900 flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-purple-200 shadow-sm"
+                      className="text-xs font-medium text-[#111111] flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-[#EAEAEA]"
                     >
-                      {copied ? <CheckCircle className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                      {copied ? 'Đã sao chép!' : 'Sao chép'}
+                      {copied ? <CheckCircle className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copied ? 'Đã chép' : 'Sao chép'}
                     </button>
                   </div>
-                  <div className="text-xs text-gray-800 whitespace-pre-line leading-relaxed font-sans">
+                  <div className="text-xs text-[#333333] whitespace-pre-line leading-relaxed">
                     {rewrittenText}
                   </div>
                 </div>
@@ -263,67 +258,64 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
           {activeTab === 'jd-match' && (
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                  Dán mô tả công việc (Job Description / JD) bạn muốn ứng tuyển
+                <label className="block text-xs font-mono uppercase tracking-wider text-[#787774] mb-1.5">
+                  Dán mô tả công việc (Job Description / JD)
                 </label>
                 <textarea
                   rows={5}
                   value={jdText}
                   onChange={(e) => setJdText(e.target.value)}
-                  className="w-full border border-gray-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none"
-                  placeholder="Dán toàn bộ yêu cầu công việc (JD) từ LinkedIn, TopCV, VietnamWorks vào đây để AI phân tích độ khớp với CV của bạn..."
+                  className="w-full border border-[#EAEAEA] rounded-xl p-3 text-xs focus:ring-1 focus:ring-[#111111] focus:outline-none leading-relaxed"
+                  placeholder="Dán toàn bộ yêu cầu công việc vào đây để AI phân tích độ khớp với CV hiện tại..."
                 />
               </div>
 
               <div className="flex justify-end">
-                <Button
+                <button
                   onClick={handleMatchJd}
                   disabled={isMatching || !jdText.trim()}
-                  className="bg-purple-600 hover:bg-purple-700 text-white flex items-center gap-2"
+                  className="px-5 py-2 rounded-xl bg-[#111111] text-white hover:bg-[#2A2A2A] text-xs font-medium flex items-center gap-2"
                 >
-                  {isMatching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Target className="w-4 h-4" />}
+                  {isMatching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Target className="w-3.5 h-3.5" />}
                   Phân tích Độ khớp ATS
-                </Button>
+                </button>
               </div>
 
-              {/* Match Results */}
               {matchResult && (
-                <div className="space-y-4 pt-2">
-                  <div className="p-4 rounded-xl bg-slate-900 text-white flex items-center justify-between">
+                <div className="space-y-4 pt-1">
+                  <div className="p-4 rounded-xl bg-[#111111] text-white flex items-center justify-between">
                     <div>
-                      <div className="text-xs text-slate-400">Điểm tương thích hồ sơ (ATS Score)</div>
-                      <div className="text-2xl font-black text-emerald-400 mt-1">
-                        {matchResult.score}% Tương thích
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Điểm tương thích ATS</div>
+                      <div className="text-2xl font-mono font-bold text-white mt-0.5">
+                        {matchResult.score}% Phù hợp
                       </div>
                     </div>
-                    <div className="text-right">
-                      <span className="px-3 py-1 bg-emerald-500/20 text-emerald-300 rounded-full text-xs font-semibold border border-emerald-500/30">
-                        {matchResult.score >= 80 ? 'Khả năng pass cao' : 'Cần tối ưu thêm'}
-                      </span>
-                    </div>
+                    <span className="px-3 py-1 bg-white/10 text-white rounded-full text-xs font-mono border border-white/20">
+                      {matchResult.score >= 80 ? 'ATS Score Cao' : 'Cần tối ưu'}
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl">
-                      <div className="text-xs font-bold text-emerald-800 flex items-center gap-1.5 mb-2">
-                        <FileCheck2 className="w-4 h-4 text-emerald-600" /> Kỹ năng đã khớp:
+                    <div className="p-3.5 bg-[#EDF3EC] border border-[#EAEAEA] rounded-xl">
+                      <div className="text-xs font-medium text-[#346538] flex items-center gap-1.5 mb-2 font-mono">
+                        <FileCheck2 className="w-3.5 h-3.5 text-[#346538]" /> Kỹ năng đã khớp:
                       </div>
                       <div className="flex flex-wrap gap-1">
                         {matchResult.matchingKeywords.map((k, i) => (
-                          <span key={i} className="text-[10px] bg-white text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded font-medium">
+                          <span key={i} className="text-[10px] bg-white text-[#346538] border border-[#EAEAEA] px-2 py-0.5 rounded font-medium">
                             ✓ {k}
                           </span>
                         ))}
                       </div>
                     </div>
 
-                    <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl">
-                      <div className="text-xs font-bold text-amber-800 flex items-center gap-1.5 mb-2">
-                        <AlertTriangle className="w-4 h-4 text-amber-600" /> Kỹ năng còn thiếu trong CV:
+                    <div className="p-3.5 bg-[#FBF3DB] border border-[#EAEAEA] rounded-xl">
+                      <div className="text-xs font-medium text-[#956400] flex items-center gap-1.5 mb-2 font-mono">
+                        <AlertTriangle className="w-3.5 h-3.5 text-[#956400]" /> Kỹ năng còn thiếu:
                       </div>
                       <div className="flex flex-wrap gap-1">
                         {matchResult.missingKeywords.map((k, i) => (
-                          <span key={i} className="text-[10px] bg-white text-amber-800 border border-amber-300 px-2 py-0.5 rounded font-medium">
+                          <span key={i} className="text-[10px] bg-white text-[#956400] border border-[#EAEAEA] px-2 py-0.5 rounded font-medium">
                             + {k}
                           </span>
                         ))}
@@ -331,14 +323,14 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-50 border border-gray-200 rounded-xl space-y-2">
-                    <div className="text-xs font-bold text-gray-800 uppercase tracking-wider">
-                      Khuyến nghị từ AI để vượt qua vòng lọc CV:
+                  <div className="p-4 bg-[#FBFBFA] border border-[#EAEAEA] rounded-xl space-y-2">
+                    <div className="text-xs font-mono uppercase tracking-wider text-[#111111]">
+                      Khuyến nghị cải thiện:
                     </div>
-                    <ul className="text-xs text-gray-600 space-y-1.5">
+                    <ul className="text-xs text-[#555555] space-y-1.5 leading-relaxed">
                       {matchResult.recommendations.map((rec, i) => (
                         <li key={i} className="flex items-start gap-1.5">
-                          <span className="text-purple-600 font-bold shrink-0">•</span>
+                          <span className="text-[#111111] font-bold">•</span>
                           <span>{rec}</span>
                         </li>
                       ))}

@@ -1,109 +1,106 @@
 import React from 'react';
 import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/hooks/useAuth';
-import { Button } from '../ui/Button';
-import { Sparkles, LayoutDashboard, FileText, Globe, LogOut, User as UserIcon } from 'lucide-react';
+import { LayoutDashboard, FileText, Globe, LogOut, ArrowUpRight } from 'lucide-react';
 
 export const RootLayout: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50/50">
-      {/* Top Navigation */}
-      <header className="bg-white/90 backdrop-blur-md border-b border-gray-200/80 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
+    <div className="min-h-screen flex flex-col bg-[#FBFBFA] text-[#111111]">
+      {/* Floating Island Header (Detached from top - High-End Agency Architecture) */}
+      <header className="sticky top-4 z-40 px-4 sm:px-6 pointer-events-none">
+        <div className="max-w-5xl mx-auto pointer-events-auto">
+          <div className="bg-white/85 backdrop-blur-xl border border-[#EAEAEA] rounded-full px-5 py-2.5 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.04)] flex items-center justify-between">
             {/* Logo */}
-            <div className="flex items-center gap-8">
-              <Link to="/" className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-                  <Sparkles className="w-5 h-5" />
-                </div>
-                <span className="text-xl font-black tracking-tight text-gray-900">
-                  Vita<span className="text-blue-600">ezy</span>
-                </span>
+            <Link to="/" className="flex items-center gap-2 group">
+              <span className="font-serif italic font-bold text-xl tracking-tight text-[#111111] group-hover:opacity-75 transition-opacity">
+                Vitaezy.
+              </span>
+              <span className="hidden sm:inline-block px-2 py-0.5 text-[9px] uppercase tracking-[0.2em] font-mono text-[#787774] bg-[#F7F6F3] border border-[#EAEAEA] rounded-full">
+                Studio
+              </span>
+            </Link>
+
+            {/* Navigation Links */}
+            <nav className="hidden md:flex items-center space-x-1 text-xs font-medium text-[#787774]">
+              <Link
+                to="/"
+                className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors"
+              >
+                Trình Soạn Thảo (Word)
               </Link>
+              {isAuthenticated && (
+                <>
+                  <Link
+                    to="/dashboard"
+                    className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors flex items-center gap-1"
+                  >
+                    <LayoutDashboard className="w-3 h-3 text-[#111111]" /> Bảng điều khiển
+                  </Link>
+                  <Link
+                    to="/cvs"
+                    className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors flex items-center gap-1"
+                  >
+                    <FileText className="w-3 h-3 text-[#111111]" /> Hồ sơ CV
+                  </Link>
+                  <Link
+                    to="/portfolios"
+                    className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors flex items-center gap-1"
+                  >
+                    <Globe className="w-3 h-3 text-[#111111]" /> Portfolios
+                  </Link>
+                </>
+              )}
+              <Link
+                to="/templates"
+                className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors"
+              >
+                Thư viện Mẫu
+              </Link>
+            </nav>
 
-              {/* Navigation Links */}
-              <nav className="hidden md:flex items-center space-x-1 text-sm font-medium">
-                <Link
-                  to="/"
-                  className="px-3 py-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors"
-                >
-                  CV Studio
-                </Link>
-                {isAuthenticated && (
-                  <>
-                    <Link
-                      to="/dashboard"
-                      className="px-3 py-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors flex items-center gap-1.5"
-                    >
-                      <LayoutDashboard className="w-4 h-4 text-blue-600" /> Bảng điều khiển
-                    </Link>
-                    <Link
-                      to="/cvs"
-                      className="px-3 py-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors flex items-center gap-1.5"
-                    >
-                      <FileText className="w-4 h-4 text-indigo-600" /> Hồ sơ CV
-                    </Link>
-                    <Link
-                      to="/portfolios"
-                      className="px-3 py-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors flex items-center gap-1.5"
-                    >
-                      <Globe className="w-4 h-4 text-emerald-600" /> Portfolios
-                    </Link>
-                  </>
-                )}
-                <Link
-                  to="/templates"
-                  className="px-3 py-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors"
-                >
-                  Thư viện Mẫu
-                </Link>
-              </nav>
-            </div>
-
-            {/* Auth Actions */}
-            <div className="flex items-center gap-3">
+            {/* Auth Actions (Button-in-button nested architecture) */}
+            <div className="flex items-center gap-2">
               {isAuthenticated && user ? (
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 pl-2">
                     {user.avatarUrl ? (
                       <img
-                        className="h-8 w-8 rounded-full border border-gray-200 object-cover"
+                        className="h-6 w-6 rounded-full border border-[#EAEAEA] object-cover"
                         src={user.avatarUrl}
                         alt="User"
                       />
                     ) : (
-                      <div className="h-8 w-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold">
-                        {user.name?.[0]?.toUpperCase() || <UserIcon className="w-4 h-4" />}
+                      <div className="h-6 w-6 rounded-full bg-[#111111] text-white flex items-center justify-center text-[10px] font-bold">
+                        {user.name?.[0]?.toUpperCase() || 'U'}
                       </div>
                     )}
-                    <span className="text-sm font-semibold text-gray-800 hidden sm:inline">
+                    <span className="text-xs font-medium text-[#111111] hidden sm:inline">
                       {user.name}
                     </span>
                   </div>
 
                   <button
                     onClick={() => logout()}
-                    className="p-2 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors"
+                    className="p-1.5 text-[#787774] hover:text-[#111111] rounded-full hover:bg-[#F7F6F3] transition-colors"
                     title="Đăng xuất"
                   >
-                    <LogOut className="w-4 h-4" />
+                    <LogOut className="w-3.5 h-3.5" />
                   </button>
                 </div>
               ) : (
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   <Link
                     to="/login"
-                    className="text-xs sm:text-sm font-semibold text-gray-700 hover:text-gray-900 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors"
+                    className="text-xs font-medium text-[#787774] hover:text-[#111111] px-3 py-1.5 transition-colors"
                   >
                     Đăng nhập
                   </Link>
 
-                  <Button
-                    size="sm"
+                  {/* Primary Nested CTA Button */}
+                  <button
                     onClick={() => {
                       const el = document.getElementById('cv-studio');
                       if (el) {
@@ -112,10 +109,13 @@ export const RootLayout: React.FC = () => {
                         navigate('/');
                       }
                     }}
-                    className="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm"
+                    className="group pl-3.5 pr-1.5 py-1 rounded-full bg-[#111111] text-white text-xs font-medium hover:bg-[#2A2A2A] transition-all flex items-center gap-2"
                   >
-                    Tạo CV Miễn Phí
-                  </Button>
+                    <span>Tạo CV Ngay</span>
+                    <span className="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center group-hover:scale-105 transition-transform">
+                      <ArrowUpRight className="w-3 h-3 text-white" />
+                    </span>
+                  </button>
                 </div>
               )}
             </div>
@@ -123,26 +123,26 @@ export const RootLayout: React.FC = () => {
         </div>
       </header>
 
-      {/* Page Content */}
+      {/* Main App Body */}
       <main className="flex-1">
         <Outlet />
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 py-8 text-center text-xs text-gray-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-gray-800">Vitaezy</span>
-            <span>— Nền tảng Tạo CV & Portfolio Đa Ngành Hàng Đầu</span>
+      {/* Minimalist Editorial Footer */}
+      <footer className="border-t border-[#EAEAEA] bg-white py-12 text-xs text-[#787774] mt-20">
+        <div className="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-3">
+            <span className="font-serif italic font-bold text-base text-[#111111]">Vitaezy.</span>
+            <span className="text-[#A0A09E] font-mono text-[11px]">The Editorial CV & Portfolio Architect</span>
           </div>
-          <div className="flex gap-6 text-gray-400">
+          <div className="flex gap-6 text-[11px] font-mono uppercase tracking-wider text-[#787774]">
             <span>Tech</span>
             <span>Creative</span>
             <span>Business</span>
             <span>Academic</span>
           </div>
-          <div>
-            &copy; {new Date().getFullYear()} Vitaezy Inc. Bảo lưu mọi quyền.
+          <div className="text-[11px] text-[#A0A09E]">
+            &copy; {new Date().getFullYear()} Vitaezy. All rights reserved.
           </div>
         </div>
       </footer>
