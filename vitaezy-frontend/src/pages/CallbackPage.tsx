@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../features/auth/stores/authStore';
 import { authApi } from '../features/auth/api/authApi';
+import { createCv, addSection } from '../features/cv/api/cvApi';
 import { LoadingSpinner } from '../shared/ui/LoadingSpinner';
 
 /**
  * OAuth2 callback page.
  * Receives a short-lived auth code (NOT a JWT token) from the URL,
  * exchanges it for an access token via secure POST request,
- * and stores the token in memory only.
+ * stores token in memory, and auto-migrates guest draft if pending.
  */
 export const CallbackPage = () => {
   const [searchParams] = useSearchParams();
@@ -21,13 +22,12 @@ export const CallbackPage = () => {
       const code = searchParams.get('code');
       
       if (!code) {
-        setError('No authorization code provided in callback URL.');
+        setError('Không tìm thấy mã xác thực (authorization code) trong URL callback.');
         return;
       }
 
       try {
         // Exchange the auth code for an access token
-        // Refresh token is set as HttpOnly cookie automatically
         const tokenResponse = await authApi.exchangeCode(code);
         
         // Store access token in memory (Zustand state)
@@ -36,11 +36,44 @@ export const CallbackPage = () => {
         // Fetch user profile with the new access token
         const user = await authApi.getCurrentUser();
         setAuth(user, tokenResponse.accessToken);
+
+        // CHECK IF THERE IS A PENDING GUEST DRAFT TO MIGRATE
+        const savedDraft = localStorage.getItem('vitaezy_guest_cv_draft');
+        if (savedDraft) {
+          try {
+            const parsed = JSON.parse(savedDraft);
+            const draftState = parsed.state;
+            if (draftState && draftState.title) {
+              const cvRes = await createCv({
+                title: draftState.title || 'Hồ sơ CV Mới',
+                targetPosition: draftState.targetPosition || 'Chuyên viên',
+              });
+              const newCvId = cvRes.data.id;
+
+              if (draftState.sections && draftState.sections.length > 0) {
+                for (const sec of draftState.sections) {
+                  await addSection(newCvId, {
+                    type: sec.type,
+                    title: sec.title,
+                    content: sec.content,
+                  });
+                }
+              }
+
+              // Clear draft after successful migration
+              localStorage.removeItem('vitaezy_guest_cv_draft');
+              navigate(`/cvs/${newCvId}/edit`, { replace: true });
+              return;
+            }
+          } catch (migrateErr) {
+            console.warn('Lỗi khi tự động di chuyển bản nháp:', migrateErr);
+          }
+        }
         
-        navigate('/', { replace: true });
+        navigate('/dashboard', { replace: true });
       } catch (err) {
         console.error('Failed to exchange auth code:', err);
-        setError('Authentication failed. Please try logging in again.');
+        setError('Đăng nhập thất bại. Vui lòng thử đăng nhập lại.');
       }
     };
 
@@ -49,22 +82,24 @@ export const CallbackPage = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col justify-center items-center">
-        <p className="text-red-600 mb-4">{error}</p>
-        <button 
-          onClick={() => navigate('/login', { replace: true })}
-          className="text-primary-600 hover:underline"
-        >
-          Return to Login
-        </button>
+      <div className="min-h-screen bg-gray-50 flex flex-col justify-center items-center p-4">
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 text-center max-w-sm w-full">
+          <p className="text-red-600 mb-4 text-sm font-medium">{error}</p>
+          <button 
+            onClick={() => navigate('/login', { replace: true })}
+            className="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-colors"
+          >
+            Quay lại Đăng nhập
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col justify-center items-center">
-      <LoadingSpinner size="lg" className="text-primary-600 mb-4" />
-      <p className="text-gray-600">Completing login...</p>
+      <LoadingSpinner size="lg" className="text-blue-600 mb-4" />
+      <p className="text-gray-600 text-sm font-medium">Đang hoàn tất đăng nhập và đồng bộ dữ liệu...</p>
     </div>
   );
 };

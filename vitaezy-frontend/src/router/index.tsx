@@ -3,6 +3,7 @@ import { RootLayout } from '../shared/layouts/RootLayout';
 import { AuthLayout } from '../shared/layouts/AuthLayout';
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
 import { HomePage } from '../pages/HomePage';
+import { DashboardPage } from '../pages/DashboardPage';
 import { LoginPage } from '../pages/LoginPage';
 import { CallbackPage } from '../pages/CallbackPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
@@ -19,11 +20,15 @@ const router = createBrowserRouter([
     element: <RootLayout />,
     children: [
       {
+        index: true,
+        element: <HomePage />, // Công khai không cần login
+      },
+      {
         element: <ProtectedRoute />,
         children: [
           {
-            index: true,
-            element: <HomePage />,
+            path: 'dashboard',
+            element: <DashboardPage />,
           },
           {
             path: 'cvs',
