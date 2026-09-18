@@ -68,7 +68,9 @@ app:
       max-repos: 20
   jwt:
     secret: ${JWT_SECRET:defaultDevSecretKeyThatIsAtLeast256BitsLong1234567890}
-    expiration: 86400000
+    access-token-expiration: 900000       # 15 minutes
+    refresh-token-expiration: 604800000   # 7 days
+    issuer: vitaezy
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
   admin:
