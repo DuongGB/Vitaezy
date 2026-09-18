@@ -2,6 +2,7 @@ package com.vitaezy.auth.config;
 
 import com.vitaezy.auth.entity.Role;
 import com.vitaezy.auth.service.JwtTokenProvider;
+import com.vitaezy.auth.service.TokenRevocationService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,7 +20,8 @@ import java.io.IOException;
 import java.util.UUID;
 
 /**
- * Filter that validates JWT tokens and sets authentication in context.
+ * Filter that validates JWT access tokens and sets authentication in context.
+ * Checks both token validity (signature + expiry) and blacklist status in Redis.
  * Extracts role from JWT claims to avoid a database query on every request.
  */
 @Component
@@ -27,6 +29,7 @@ import java.util.UUID;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
+    private final TokenRevocationService tokenRevocationService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -35,6 +38,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String jwt = getJwtFromRequest(request);
 
             if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
+                // Check if this specific token has been revoked (logout)
+                String jti = tokenProvider.getJtiFromToken(jwt);
+                if (tokenRevocationService.isAccessTokenBlacklisted(jti)) {
+                    logger.debug("Access token jti=" + jti + " is blacklisted, rejecting request");
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+
                 UUID userId = tokenProvider.getUserIdFromToken(jwt);
                 String email = tokenProvider.getEmailFromToken(jwt);
                 Role role = tokenProvider.getRoleFromToken(jwt);

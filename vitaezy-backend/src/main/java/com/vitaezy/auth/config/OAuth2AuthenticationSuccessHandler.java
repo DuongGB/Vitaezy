@@ -1,6 +1,6 @@
 package com.vitaezy.auth.config;
 
-import com.vitaezy.auth.entity.Role;
+import com.vitaezy.auth.service.AuthCodeService;
 import com.vitaezy.auth.service.JwtTokenProvider;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,13 +16,16 @@ import java.io.IOException;
 
 /**
  * Handles successful OAuth2 authentications.
+ * Instead of putting the JWT token directly in the redirect URL (insecure),
+ * generates a short-lived, one-time-use authorization code that the frontend
+ * exchanges for tokens via a secure POST request.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
-    private final JwtTokenProvider tokenProvider;
+    private final AuthCodeService authCodeService;
     private final AppProperties appProperties;
 
     @Override
@@ -45,15 +48,8 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
                     + (authentication.getPrincipal() != null ? authentication.getPrincipal().getClass().getName() : "null"));
         }
 
-        // Extract role from authorities to embed in JWT
-        Role role = userPrincipal.getAuthorities().stream()
-                .map(Object::toString)
-                .filter(a -> a.equals("ROLE_ADMIN"))
-                .findFirst()
-                .map(a -> Role.ADMIN)
-                .orElse(Role.USER);
-
-        String token = tokenProvider.generateToken(userPrincipal.getId(), userPrincipal.getUsername(), role);
+        // Generate a short-lived auth code instead of a JWT token
+        String authCode = authCodeService.generateCode(userPrincipal.getId());
 
         String frontendUrl = "http://localhost:5173"; // fallback
         if (appProperties.cors() != null && appProperties.cors().allowedOrigins() != null && !appProperties.cors().allowedOrigins().isEmpty()) {
@@ -61,7 +57,7 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
         }
 
         return UriComponentsBuilder.fromUriString(frontendUrl + "/auth/callback")
-                .queryParam("token", token)
+                .queryParam("code", authCode)
                 .build().toUriString();
     }
 }
