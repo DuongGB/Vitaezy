@@ -7,6 +7,7 @@ import com.vitaezy.auth.entity.Role;
 import com.vitaezy.auth.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
@@ -14,7 +15,9 @@ import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -37,7 +40,18 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         OAuth2User oAuth2User = super.loadUser(userRequest);
 
         try {
-            return processUser(userRequest.getClientRegistration().getRegistrationId(), oAuth2User.getAttributes());
+            Map<String, Object> attributes = new HashMap<>(oAuth2User.getAttributes());
+            String registrationId = userRequest.getClientRegistration().getRegistrationId();
+
+            // Special handling for GitHub private emails
+            if ("github".equalsIgnoreCase(registrationId) && (attributes.get("email") == null || String.valueOf(attributes.get("email")).isBlank())) {
+                String fetchedEmail = fetchGitHubEmail(userRequest.getAccessToken().getTokenValue());
+                if (fetchedEmail != null && !fetchedEmail.isBlank()) {
+                    attributes.put("email", fetchedEmail);
+                }
+            }
+
+            return processUser(registrationId, attributes);
         } catch (AuthenticationException ex) {
             throw ex;
         } catch (Exception ex) {
@@ -62,10 +76,15 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         } else if (authProvider == AuthProvider.GITHUB) {
             providerId = String.valueOf(attributes.get("id"));
             name = (String) attributes.get("name");
-            if (name == null) {
+            if (name == null || name.isBlank()) {
                 name = (String) attributes.get("login");
             }
             email = (String) attributes.get("email");
+            if (email == null || email.isBlank()) {
+                String login = (String) attributes.get("login");
+                email = providerId + "+" + (login != null ? login : "user") + "@users.noreply.github.com";
+                log.info("GitHub user has private email. Generated noreply email: {}", email);
+            }
             avatarUrl = (String) attributes.get("avatar_url");
         } else {
             throw new IllegalArgumentException("Sorry! Login with " + registrationId + " is not supported yet.");
@@ -110,5 +129,49 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         }
         return adminEmails.stream()
                 .anyMatch(adminEmail -> adminEmail.equalsIgnoreCase(email));
+    }
+
+    /**
+     * Calls GitHub API /user/emails to retrieve primary/verified email for users with private emails.
+     *
+     * @param accessToken OAuth2 access token
+     * @return primary or verified email, or null if retrieval fails
+     */
+    private String fetchGitHubEmail(String accessToken) {
+        try {
+            RestClient restClient = RestClient.builder()
+                    .baseUrl("https://api.github.com")
+                    .defaultHeader("Authorization", "Bearer " + accessToken)
+                    .defaultHeader("Accept", "application/vnd.github.v3+json")
+                    .build();
+
+            List<Map<String, Object>> emails = restClient.get()
+                    .uri("/user/emails")
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+
+            if (emails != null && !emails.isEmpty()) {
+                // 1. Look for primary & verified email
+                for (Map<String, Object> emailObj : emails) {
+                    Boolean primary = (Boolean) emailObj.get("primary");
+                    Boolean verified = (Boolean) emailObj.get("verified");
+                    if (Boolean.TRUE.equals(primary) && Boolean.TRUE.equals(verified)) {
+                        return (String) emailObj.get("email");
+                    }
+                }
+                // 2. Look for any verified email
+                for (Map<String, Object> emailObj : emails) {
+                    Boolean verified = (Boolean) emailObj.get("verified");
+                    if (Boolean.TRUE.equals(verified)) {
+                        return (String) emailObj.get("email");
+                    }
+                }
+                // 3. Fallback to first available email
+                return (String) emails.get(0).get("email");
+            }
+        } catch (Exception e) {
+            log.warn("Could not fetch private email from GitHub API: {}", e.getMessage());
+        }
+        return null;
     }
 }
