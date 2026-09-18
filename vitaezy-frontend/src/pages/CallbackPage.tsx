@@ -4,6 +4,12 @@ import { useAuthStore } from '../features/auth/stores/authStore';
 import { authApi } from '../features/auth/api/authApi';
 import { LoadingSpinner } from '../shared/ui/LoadingSpinner';
 
+/**
+ * OAuth2 callback page.
+ * Receives a short-lived auth code (NOT a JWT token) from the URL,
+ * exchanges it for an access token via secure POST request,
+ * and stores the token in memory only.
+ */
 export const CallbackPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -12,27 +18,29 @@ export const CallbackPage = () => {
 
   useEffect(() => {
     const handleCallback = async () => {
-      const token = searchParams.get('token');
+      const code = searchParams.get('code');
       
-      if (!token) {
-        setError('No token provided in callback URL.');
+      if (!code) {
+        setError('No authorization code provided in callback URL.');
         return;
       }
 
       try {
-        // We set token first so API client can use it for getCurrentUser
-        // However, useAuthStore.setAuth also sets user. So let's temporarily set it in local storage.
-        localStorage.setItem('vitaezy_token', token);
-        useAuthStore.getState().initialize(); // This will load token into store so apiClient uses it
+        // Exchange the auth code for an access token
+        // Refresh token is set as HttpOnly cookie automatically
+        const tokenResponse = await authApi.exchangeCode(code);
         
+        // Store access token in memory (Zustand state)
+        useAuthStore.getState().setAccessToken(tokenResponse.accessToken);
+        
+        // Fetch user profile with the new access token
         const user = await authApi.getCurrentUser();
-        setAuth(user, token);
+        setAuth(user, tokenResponse.accessToken);
         
         navigate('/', { replace: true });
       } catch (err) {
-        console.error('Failed to fetch user in callback:', err);
-        setError('Failed to fetch user details. Please try logging in again.');
-        localStorage.removeItem('vitaezy_token');
+        console.error('Failed to exchange auth code:', err);
+        setError('Authentication failed. Please try logging in again.');
       }
     };
 

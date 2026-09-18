@@ -1,8 +1,8 @@
 import { Outlet, Link } from 'react-router-dom';
-import { useAuthStore } from '../../features/auth/stores/authStore';
+import { useAuth } from '../../features/auth/hooks/useAuth';
 
 export const RootLayout = () => {
-  const { user, logout } = useAuthStore();
+  const { user, logout } = useAuth();
 
   return (
     <div className="min-h-screen flex flex-col">
