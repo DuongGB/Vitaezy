@@ -49,6 +49,7 @@ services:
       - SPRING_DATASOURCE_PASSWORD=${DB_PASS:-postgres}
       - SPRING_DATA_REDIS_HOST=redis
       - SPRING_DATA_REDIS_PORT=6379
+      - SPRING_DATA_REDIS_PASSWORD=${REDIS_PASSWORD:-}
       - JWT_SECRET=${JWT_SECRET:-super_secret_jwt_key_that_is_at_least_32_bytes_long_for_hs256_algorithm}
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost}
     depends_on:
