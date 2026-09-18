@@ -37,7 +37,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         OAuth2User oAuth2User = super.loadUser(userRequest);
 
         try {
-            return processOAuth2User(userRequest, oAuth2User);
+            return processUser(userRequest.getClientRegistration().getRegistrationId(), oAuth2User.getAttributes());
         } catch (AuthenticationException ex) {
             throw ex;
         } catch (Exception ex) {
@@ -46,11 +46,9 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         }
     }
 
-    private OAuth2User processOAuth2User(OAuth2UserRequest userRequest, OAuth2User oAuth2User) {
-        String registrationId = userRequest.getClientRegistration().getRegistrationId();
+    public UserPrincipal processUser(String registrationId, Map<String, Object> attributes) {
         AuthProvider authProvider = AuthProvider.valueOf(registrationId.toUpperCase());
 
-        Map<String, Object> attributes = oAuth2User.getAttributes();
         String providerId;
         String name;
         String email;

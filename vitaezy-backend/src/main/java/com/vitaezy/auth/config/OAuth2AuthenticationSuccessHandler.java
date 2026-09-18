@@ -40,7 +40,10 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
 
     @Override
     protected String determineTargetUrl(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
-        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+        if (!(authentication.getPrincipal() instanceof UserPrincipal userPrincipal)) {
+            throw new IllegalStateException("Authentication principal is not UserPrincipal: "
+                    + (authentication.getPrincipal() != null ? authentication.getPrincipal().getClass().getName() : "null"));
+        }
 
         // Extract role from authorities to embed in JWT
         Role role = userPrincipal.getAuthorities().stream()

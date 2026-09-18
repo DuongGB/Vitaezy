@@ -5,6 +5,9 @@ import com.vitaezy.auth.entity.User;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 
 import java.util.ArrayList;
@@ -14,18 +17,20 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Custom UserDetails and OAuth2User implementation.
+ * Custom UserDetails, OAuth2User and OidcUser implementation.
  * Maps the user's {@link Role} to Spring Security {@link GrantedAuthority} instances.
  * Admins receive both ROLE_ADMIN and ROLE_USER authorities to ensure they can
  * access all user-level endpoints as well.
  */
-public class UserPrincipal implements OAuth2User, UserDetails {
+public class UserPrincipal implements OAuth2User, UserDetails, OidcUser {
     private final UUID id;
     private final String email;
     private final String password;
     private final boolean enabled;
     private final Collection<? extends GrantedAuthority> authorities;
     private Map<String, Object> attributes;
+    private OidcIdToken idToken;
+    private OidcUserInfo userInfo;
 
     public UserPrincipal(UUID id, String email, String password, boolean enabled,
                          Collection<? extends GrantedAuthority> authorities) {
@@ -146,5 +151,25 @@ public class UserPrincipal implements OAuth2User, UserDetails {
 
     public void setAttributes(Map<String, Object> attributes) {
         this.attributes = attributes;
+    }
+
+    @Override
+    public Map<String, Object> getClaims() {
+        return attributes != null ? attributes : Map.of();
+    }
+
+    @Override
+    public OidcUserInfo getUserInfo() {
+        return userInfo;
+    }
+
+    @Override
+    public OidcIdToken getIdToken() {
+        return idToken;
+    }
+
+    public void setOidcDetails(OidcIdToken idToken, OidcUserInfo userInfo) {
+        this.idToken = idToken;
+        this.userInfo = userInfo;
     }
 }
