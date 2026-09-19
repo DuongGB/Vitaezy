@@ -1,26 +1,28 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useTemplates } from '../features/portfolio/hooks/useTemplates';
 import { Template, TemplateCategory } from '@/types';
 import { LoadingSpinner } from '@/shared/ui/LoadingSpinner';
 import { Button } from '@/shared/ui/Button';
 
 export const TemplateGalleryPage: React.FC = () => {
+  const { t } = useTranslation();
   const [selectedCategory, setSelectedCategory] = useState<TemplateCategory | ''>('');
   const { data: templates, isLoading } = useTemplates(selectedCategory || undefined);
 
   const categories: { label: string; value: TemplateCategory | '' }[] = [
-    { label: 'All', value: '' },
-    { label: 'Tech', value: 'TECH' },
-    { label: 'Creative', value: 'CREATIVE' },
-    { label: 'Business', value: 'BUSINESS' },
-    { label: 'Academic', value: 'ACADEMIC' },
+    { label: t('templates.all', 'Tất cả'), value: '' },
+    { label: t('templates.tech', 'Công nghệ'), value: 'TECH' },
+    { label: t('templates.creative', 'Sáng tạo'), value: 'CREATIVE' },
+    { label: t('templates.business', 'Kinh doanh'), value: 'BUSINESS' },
+    { label: t('templates.academic', 'Học thuật'), value: 'ACADEMIC' },
   ];
 
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="mb-8 text-center">
-        <h1 className="text-3xl font-bold mb-2">Template Gallery</h1>
-        <p className="text-gray-600">Choose a professional template for your portfolio</p>
+        <h1 className="text-3xl font-bold mb-2">{t('templates.title', 'Thư viện Mẫu CV & Portfolio')}</h1>
+        <p className="text-gray-600">{t('templates.subtitle', 'Tuyển tập các phong cách thiết kế định hình theo 4 nhóm ngành nghề tiêu biểu')}</p>
       </div>
 
       <div className="flex justify-center mb-8 gap-2 flex-wrap">
@@ -56,7 +58,7 @@ export const TemplateGalleryPage: React.FC = () => {
                   </div>
                 )}
                 <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 transition-opacity flex items-center justify-center opacity-0 group-hover:opacity-100">
-                  <Button variant="secondary" className="mr-2">Preview</Button>
+                  <Button variant="secondary" className="mr-2">{t('templates.btnPreview', 'Xem trước')}</Button>
                 </div>
               </div>
               <div className="p-4 flex-grow flex flex-col">
@@ -67,8 +69,6 @@ export const TemplateGalleryPage: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-gray-600 text-sm flex-grow mb-4">{template.description}</p>
-                
-                {/* For future: Can link to a create portfolio pre-filling this template */}
               </div>
             </div>
           ))}

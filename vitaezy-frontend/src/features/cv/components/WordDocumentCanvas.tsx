@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGuestCvStore } from '../hooks/useGuestCvStore';
 import { 
   ArrowUp, 
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 
 export const WordDocumentCanvas: React.FC = () => {
+  const { t } = useTranslation();
   const {
     targetPosition,
     personalInfo,
@@ -72,31 +74,31 @@ export const WordDocumentCanvas: React.FC = () => {
     if (sec.type === 'EXPERIENCE') {
       items.push({
         id: `exp-${Date.now()}`,
-        role: 'Chức danh công việc',
-        company: 'Tên cơ quan / Doanh nghiệp',
-        duration: 'Năm - Năm',
-        description: '• Trực tiếp đảm nhận và tối ưu hóa các quy trình cốt lõi.',
+        role: t('canvas.rolePlaceholder', 'Chức danh...'),
+        company: t('canvas.companyPlaceholder', 'Tên công ty / Tổ chức...'),
+        duration: '2023 - Present',
+        description: '• ' + t('canvas.descPlaceholder', 'Mô tả trách nhiệm và kết quả...'),
       });
     } else if (sec.type === 'SKILL') {
-      items.push({ id: `sk-${Date.now()}`, name: 'Kỹ năng mới', level: 'Advanced' });
+      items.push({ id: `sk-${Date.now()}`, name: t('canvas.skillNamePlaceholder', 'Kỹ năng mới'), level: 'Advanced' });
     } else if (sec.type === 'EDUCATION') {
       items.push({
         id: `edu-${Date.now()}`,
-        degree: 'Tên chuyên ngành',
-        institution: 'Trường Đại học',
-        year: 'Năm',
-        score: 'Loại Giỏi',
+        degree: t('canvas.degreePlaceholder', 'Bằng cấp / Ngành học...'),
+        institution: t('canvas.institutionPlaceholder', 'Tên trường / Học viện...'),
+        year: '2023',
+        score: t('canvas.scorePlaceholder', 'Xếp loại / GPA...'),
       });
     } else if (sec.type === 'PROJECT') {
       items.push({
         id: `proj-${Date.now()}`,
-        title: 'Tên dự án',
-        role: 'Vai trò',
+        title: t('canvas.projectTitlePlaceholder', 'Tên dự án...'),
+        role: t('canvas.projectRolePlaceholder', 'Vai trò...'),
         link: '',
-        description: 'Mô tả ngắn gọn kết quả đạt được.',
+        description: t('canvas.projectDescPlaceholder', 'Mô tả ngắn gọn kết quả đạt được.'),
       });
     } else {
-      items.push({ id: `item-${Date.now()}`, name: 'Mục mới thêm', year: '' });
+      items.push({ id: `item-${Date.now()}`, name: t('canvas.certNamePlaceholder', 'Mục mới thêm'), year: '' });
     }
 
     updateSection(sectionIdx, { content: { items } });
@@ -125,7 +127,7 @@ export const WordDocumentCanvas: React.FC = () => {
             onClick={() => moveSection(idx, idx - 1)}
             disabled={idx === 0}
             className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30 rounded hover:bg-slate-100"
-            title="Di chuyển lên"
+            title={t('canvas.moveUpTitle', 'Di chuyển lên')}
           >
             <ArrowUp className="w-3 h-3" />
           </button>
@@ -133,21 +135,21 @@ export const WordDocumentCanvas: React.FC = () => {
             onClick={() => moveSection(idx, idx + 1)}
             disabled={idx === sections.length - 1}
             className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30 rounded hover:bg-slate-100"
-            title="Di chuyển xuống"
+            title={t('canvas.moveDownTitle', 'Di chuyển xuống')}
           >
             <ArrowDown className="w-3 h-3" />
           </button>
           <button
             onClick={() => handleAddItem(idx)}
             className="p-1 text-blue-600 hover:bg-blue-50 rounded"
-            title="Thêm mục vào khối này"
+            title={t('common.edit', 'Thêm mục vào khối này')}
           >
             <Plus className="w-3 h-3" />
           </button>
           <button
             onClick={() => deleteSection(idx)}
             className="p-1 text-red-500 hover:bg-red-50 rounded"
-            title="Xóa khối này"
+            title={t('canvas.deleteSectionTitle', 'Xóa khối')}
           >
             <Trash2 className="w-3 h-3" />
           </button>
@@ -178,7 +180,7 @@ export const WordDocumentCanvas: React.FC = () => {
                 <button
                   onClick={() => handleRemoveItem(idx, itemIdx)}
                   className="absolute -right-2 top-0 opacity-0 group-hover/item:opacity-100 text-red-400 hover:text-red-600 p-0.5 rounded no-print text-[10px]"
-                  title="Xóa mục"
+                  title={t('canvas.removeItemTitle', 'Xóa mục')}
                 >
                   ×
                 </button>
@@ -188,14 +190,14 @@ export const WordDocumentCanvas: React.FC = () => {
                     type="text"
                     value={item.role}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'role', e.target.value)}
-                    placeholder="Chức danh đảm nhiệm..."
+                    placeholder={t('canvas.rolePlaceholder', 'Chức danh đảm nhiệm...')}
                     className="font-bold text-[#111111] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full sm:w-2/3"
                   />
                   <input
                     type="text"
                     value={item.duration}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'duration', e.target.value)}
-                    placeholder="Thời gian làm việc..."
+                    placeholder={t('canvas.durationPlaceholder', 'Thời gian làm việc...')}
                     className="text-xs text-[#787774] font-normal sm:text-right bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full sm:w-1/3"
                   />
                 </div>
@@ -205,7 +207,7 @@ export const WordDocumentCanvas: React.FC = () => {
                     type="text"
                     value={item.company}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'company', e.target.value)}
-                    placeholder="Tên công ty..."
+                    placeholder={t('canvas.companyPlaceholder', 'Tên công ty...')}
                     className="text-xs font-medium text-slate-700 bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full"
                   />
                 </div>
@@ -214,11 +216,17 @@ export const WordDocumentCanvas: React.FC = () => {
                   rows={item.description ? item.description.split('\n').length + 1 : 2}
                   value={item.description}
                   onChange={(e) => handleItemChange(idx, itemIdx, 'description', e.target.value)}
-                  placeholder="Mô tả thành tựu định lượng theo phương pháp STAR..."
+                  placeholder={t('canvas.descPlaceholder', 'Mô tả thành tựu định lượng...')}
                   className="w-full text-xs leading-relaxed text-[#333333] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded resize-none"
                 />
               </div>
             ))}
+            <button
+              onClick={() => handleAddItem(idx)}
+              className="text-xs font-medium text-blue-600 hover:text-blue-800 no-print"
+            >
+              {t('canvas.addExperienceItem', '+ Thêm kinh nghiệm làm việc')}
+            </button>
           </div>
         )}
 
@@ -234,11 +242,13 @@ export const WordDocumentCanvas: React.FC = () => {
                   type="text"
                   value={item.name}
                   onChange={(e) => handleItemChange(idx, itemIdx, 'name', e.target.value)}
+                  placeholder={t('canvas.skillNamePlaceholder', 'Kỹ năng...')}
                   className="bg-transparent border-none p-0 text-xs text-[#111111] focus:outline-none w-auto max-w-[150px]"
                 />
                 <button
                   onClick={() => handleRemoveItem(idx, itemIdx)}
                   className="opacity-0 group-hover/tag:opacity-100 text-slate-400 hover:text-red-500 no-print text-[11px]"
+                  title={t('canvas.removeItemTitle', 'Xóa mục')}
                 >
                   ×
                 </button>
@@ -248,7 +258,7 @@ export const WordDocumentCanvas: React.FC = () => {
               onClick={() => handleAddItem(idx)}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-blue-600 bg-blue-50/60 border border-blue-200/60 hover:bg-blue-100/60 transition-colors no-print"
             >
-              + Thêm kỹ năng
+              {t('canvas.addSkillItem', '+ Thêm kỹ năng')}
             </button>
           </div>
         )}
@@ -261,7 +271,7 @@ export const WordDocumentCanvas: React.FC = () => {
                 <button
                   onClick={() => handleRemoveItem(idx, itemIdx)}
                   className="absolute -right-2 top-0 opacity-0 group-hover/item:opacity-100 text-red-400 hover:text-red-600 p-0.5 rounded no-print text-[10px]"
-                  title="Xóa mục"
+                  title={t('canvas.removeItemTitle', 'Xóa mục')}
                 >
                   ×
                 </button>
@@ -270,14 +280,14 @@ export const WordDocumentCanvas: React.FC = () => {
                     type="text"
                     value={item.degree}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'degree', e.target.value)}
-                    placeholder="Bằng cấp / Ngành học..."
+                    placeholder={t('canvas.degreePlaceholder', 'Bằng cấp / Ngành học...')}
                     className="font-bold text-xs sm:text-sm bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-2/3"
                   />
                   <input
                     type="text"
                     value={item.year}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'year', e.target.value)}
-                    placeholder="Niên khóa..."
+                    placeholder={t('canvas.yearPlaceholder', 'Niên khóa...')}
                     className="text-xs text-[#787774] text-right bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-1/3"
                   />
                 </div>
@@ -286,19 +296,25 @@ export const WordDocumentCanvas: React.FC = () => {
                     type="text"
                     value={item.institution}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'institution', e.target.value)}
-                    placeholder="Tên trường..."
+                    placeholder={t('canvas.institutionPlaceholder', 'Tên trường...')}
                     className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-2/3"
                   />
                   <input
                     type="text"
                     value={item.score || ''}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'score', e.target.value)}
-                    placeholder="Xếp loại / GPA..."
+                    placeholder={t('canvas.scorePlaceholder', 'Xếp loại / GPA...')}
                     className="text-right italic bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-1/3"
                   />
                 </div>
               </div>
             ))}
+            <button
+              onClick={() => handleAddItem(idx)}
+              className="text-xs font-medium text-blue-600 hover:text-blue-800 no-print"
+            >
+              {t('canvas.addEducationItem', '+ Thêm học vấn')}
+            </button>
           </div>
         )}
 
@@ -310,7 +326,7 @@ export const WordDocumentCanvas: React.FC = () => {
                 <button
                   onClick={() => handleRemoveItem(idx, itemIdx)}
                   className="absolute -right-2 top-0 opacity-0 group-hover/item:opacity-100 text-red-400 hover:text-red-600 p-0.5 rounded no-print text-[10px]"
-                  title="Xóa mục"
+                  title={t('canvas.removeItemTitle', 'Xóa mục')}
                 >
                   ×
                 </button>
@@ -320,7 +336,7 @@ export const WordDocumentCanvas: React.FC = () => {
                       type="text"
                       value={item.title}
                       onChange={(e) => handleItemChange(idx, itemIdx, 'title', e.target.value)}
-                      placeholder="Tên dự án..."
+                      placeholder={t('canvas.projectTitlePlaceholder', 'Tên dự án...')}
                       className="font-bold text-xs sm:text-sm bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full"
                     />
                     {item.link && (
@@ -333,7 +349,7 @@ export const WordDocumentCanvas: React.FC = () => {
                     type="text"
                     value={item.role}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'role', e.target.value)}
-                    placeholder="Vai trò..."
+                    placeholder={t('canvas.projectRolePlaceholder', 'Vai trò...')}
                     className="text-xs text-[#787774] text-right bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-1/3"
                   />
                 </div>
@@ -341,11 +357,17 @@ export const WordDocumentCanvas: React.FC = () => {
                   rows={2}
                   value={item.description}
                   onChange={(e) => handleItemChange(idx, itemIdx, 'description', e.target.value)}
-                  placeholder="Mô tả dự án, công nghệ sử dụng và kết quả..."
+                  placeholder={t('canvas.projectDescPlaceholder', 'Mô tả dự án, công nghệ sử dụng và kết quả...')}
                   className="w-full text-xs text-slate-600 bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded resize-none"
                 />
               </div>
             ))}
+            <button
+              onClick={() => handleAddItem(idx)}
+              className="text-xs font-medium text-blue-600 hover:text-blue-800 no-print"
+            >
+              {t('canvas.addProjectItem', '+ Thêm dự án')}
+            </button>
           </div>
         )}
 
@@ -359,7 +381,7 @@ export const WordDocumentCanvas: React.FC = () => {
                   type="text"
                   value={item.name || item.title}
                   onChange={(e) => handleItemChange(idx, itemIdx, item.name !== undefined ? 'name' : 'title', e.target.value)}
-                  placeholder="Nội dung chứng chỉ / bài báo..."
+                  placeholder={t('canvas.certNamePlaceholder', 'Nội dung chứng chỉ / bài báo...')}
                   className="flex-1 bg-transparent border-none p-0 font-medium text-slate-800 focus:bg-blue-50/50 focus:outline-none rounded"
                 />
                 {item.year !== undefined && (
@@ -367,18 +389,25 @@ export const WordDocumentCanvas: React.FC = () => {
                     type="text"
                     value={item.year}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'year', e.target.value)}
-                    placeholder="Năm..."
+                    placeholder={t('canvas.yearPlaceholder', 'Năm...')}
                     className="w-16 text-right text-slate-500 bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded"
                   />
                 )}
                 <button
                   onClick={() => handleRemoveItem(idx, itemIdx)}
                   className="opacity-0 group-hover/item:opacity-100 text-red-400 hover:text-red-600 no-print"
+                  title={t('canvas.removeItemTitle', 'Xóa mục')}
                 >
                   ×
                 </button>
               </div>
             ))}
+            <button
+              onClick={() => handleAddItem(idx)}
+              className="text-xs font-medium text-blue-600 hover:text-blue-800 no-print"
+            >
+              {t('canvas.addCustomItem', '+ Thêm mục mới')}
+            </button>
           </div>
         )}
       </div>
@@ -407,7 +436,7 @@ export const WordDocumentCanvas: React.FC = () => {
               type="text"
               value={personalInfo.fullName}
               onChange={(e) => updatePersonalInfo({ fullName: e.target.value })}
-              placeholder="Nhập Họ và Tên của bạn..."
+              placeholder={t('canvas.fullNamePlaceholder', 'HỌ VÀ TÊN CỦA BẠN')}
               className="w-full text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111111] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded"
             />
           </div>
@@ -418,7 +447,7 @@ export const WordDocumentCanvas: React.FC = () => {
               type="text"
               value={targetPosition}
               onChange={(e) => updateTargetPosition(e.target.value)}
-              placeholder="Chức danh / Vị trí mục tiêu..."
+              placeholder={t('canvas.targetPositionPlaceholder', 'Chức danh / Vị trí mục tiêu...')}
               className="w-full text-sm sm:text-base font-semibold text-[#444444] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded"
             />
           </div>
@@ -429,7 +458,7 @@ export const WordDocumentCanvas: React.FC = () => {
               type="email"
               value={personalInfo.email}
               onChange={(e) => updatePersonalInfo({ email: e.target.value })}
-              placeholder="Email: ban@vitaezy.io"
+              placeholder={t('canvas.emailPlaceholder', 'Email liên hệ')}
               className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded min-w-[150px]"
             />
             <span className="text-slate-300">•</span>
@@ -437,7 +466,7 @@ export const WordDocumentCanvas: React.FC = () => {
               type="text"
               value={personalInfo.phone}
               onChange={(e) => updatePersonalInfo({ phone: e.target.value })}
-              placeholder="Điện thoại: +84 ..."
+              placeholder={t('canvas.phonePlaceholder', 'Số điện thoại')}
               className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded min-w-[120px]"
             />
             <span className="text-slate-300">•</span>
@@ -445,7 +474,7 @@ export const WordDocumentCanvas: React.FC = () => {
               type="text"
               value={personalInfo.location}
               onChange={(e) => updatePersonalInfo({ location: e.target.value })}
-              placeholder="Địa điểm: Hà Nội, VN"
+              placeholder={t('canvas.locationPlaceholder', 'Địa điểm')}
               className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded min-w-[120px]"
             />
             {personalInfo.website && (
@@ -455,7 +484,7 @@ export const WordDocumentCanvas: React.FC = () => {
                   type="text"
                   value={personalInfo.website}
                   onChange={(e) => updatePersonalInfo({ website: e.target.value })}
-                  placeholder="Website"
+                  placeholder={t('canvas.websitePlaceholder', 'Website')}
                   className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded min-w-[120px]"
                 />
               </>
@@ -467,7 +496,7 @@ export const WordDocumentCanvas: React.FC = () => {
                   type="text"
                   value={personalInfo.github}
                   onChange={(e) => updatePersonalInfo({ github: e.target.value })}
-                  placeholder="GitHub URL"
+                  placeholder={t('canvas.githubPlaceholder', 'GitHub URL')}
                   className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded min-w-[120px]"
                 />
               </>
@@ -480,7 +509,7 @@ export const WordDocumentCanvas: React.FC = () => {
               rows={3}
               value={personalInfo.summary}
               onChange={(e) => updatePersonalInfo({ summary: e.target.value })}
-              placeholder="Đoạn tóm tắt chuyên môn: Hãy mô tả điểm nổi bật, số năm kinh nghiệm và tác động của bạn..."
+              placeholder={t('canvas.summaryPlaceholder', 'Đoạn tóm tắt chuyên môn...')}
               className="w-full text-xs leading-relaxed text-[#444444] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded resize-none"
             />
           </div>
@@ -512,8 +541,8 @@ export const WordDocumentCanvas: React.FC = () => {
 
         {/* Footer info note */}
         <div className="mt-14 pt-4 border-t border-slate-100 flex justify-between items-center text-[10px] text-slate-400 no-print select-none">
-          <span>Khổ A4 (210mm × 297mm) • Chuẩn ATS</span>
-          <span>Bấm trực tiếp vào chữ để sửa đổi</span>
+          <span>Khổ A4 (210mm × 297mm) • ATS Ready</span>
+          <span>Click on text to edit</span>
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGuestCvStore, WordFont, WordFontSize, WordMargins } from '../hooks/useGuestCvStore';
 import { ProfessionType, PROFESSIONS } from '../utils/industryPresets';
 import { printCvDocument } from '../utils/printCv';
@@ -33,6 +34,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
   onSaveCv,
   isSaving,
 }) => {
+  const { t } = useTranslation();
   const {
     profession,
     docFont,
@@ -118,6 +120,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
 
   const handleExportJsonResume = () => {
     const { personalInfo, targetPosition, sections } = useGuestCvStore.getState();
+
     const jsonResume = {
       $schema: 'https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json',
       basics: {
@@ -127,26 +130,61 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
         phone: personalInfo.phone,
         summary: personalInfo.summary,
         location: { address: personalInfo.location },
+        profiles: [
+          ...(personalInfo.website ? [{ network: 'Website', url: personalInfo.website }] : []),
+          ...(personalInfo.github ? [{ network: 'GitHub', url: personalInfo.github }] : []),
+          ...(personalInfo.linkedin ? [{ network: 'LinkedIn', url: personalInfo.linkedin }] : []),
+        ],
       },
       work: sections
         .filter((s) => s.type === 'EXPERIENCE')
-        .flatMap((s) => (s.content as any).items || []),
+        .flatMap((s) => (s.content as any)?.items || [])
+        .map((item: any) => ({
+          name: item.company,
+          position: item.role,
+          startDate: item.duration?.split('-')?.[0]?.trim() || '',
+          endDate: item.duration?.split('-')?.[1]?.trim() || '',
+          summary: item.description,
+        })),
+      education: sections
+        .filter((s) => s.type === 'EDUCATION')
+        .flatMap((s) => (s.content as any)?.items || [])
+        .map((item: any) => ({
+          institution: item.institution,
+          area: item.degree,
+          studyType: 'Bachelor',
+          score: item.score,
+          endDate: item.year,
+        })),
       skills: sections
         .filter((s) => s.type === 'SKILL')
-        .flatMap((s) => (s.content as any).items || []),
+        .flatMap((s) => (s.content as any)?.items || [])
+        .map((item: any) => ({
+          name: item.name,
+          level: item.level || 'Advanced',
+        })),
+      projects: sections
+        .filter((s) => s.type === 'PROJECT')
+        .flatMap((s) => (s.content as any)?.items || [])
+        .map((item: any) => ({
+          name: item.title,
+          description: item.description,
+          role: item.role,
+          url: item.link,
+        })),
     };
 
-    const blob = new Blob([JSON.stringify(jsonResume, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `CV_${personalInfo.fullName.replace(/\s+/g, '_')}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(jsonResume, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute('href', dataStr);
+    downloadAnchor.setAttribute('download', `resume-${personalInfo.fullName.toLowerCase().replace(/\s+/g, '-') || 'vitaezy'}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
   };
 
   return (
-    <div className="word-toolbar bg-white border border-[#EAEAEA] rounded-xl shadow-soft-ambient sticky top-20 z-30 mb-4 select-none">
+    <div className="bg-white border border-[#EAEAEA] rounded-2xl shadow-sm mb-4 sticky top-16 z-30 no-print transition-all">
       {/* Top Menu Ribbon Bar */}
       <div className="flex flex-wrap items-center justify-between px-3 py-2 border-b border-[#EAEAEA] gap-2 text-xs">
         {/* Left section: Document style & presets */}
@@ -157,7 +195,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
               onClick={() => setIsProfessionMenuOpen(!isProfessionMenuOpen)}
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EAEAEA] bg-[#F7F6F3] hover:bg-[#EAEAEA] transition-colors font-medium text-[#111111]"
             >
-              <span>Ngành: <strong>{PROFESSIONS[profession].title}</strong></span>
+              <span>{t('editor.professionPrefix', 'Ngành: ')}<strong>{PROFESSIONS[profession].title}</strong></span>
               <ChevronDown className="w-3.5 h-3.5 opacity-60" />
             </button>
 
@@ -191,50 +229,50 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111111] text-white hover:bg-[#2A2A2A] transition-colors font-medium"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Chèn Khối Nội Dung</span>
+              <span>{t('editor.insertBlock', 'Chèn Khối Nội Dung')}</span>
               <ChevronDown className="w-3 h-3 opacity-60" />
             </button>
 
             {isComponentMenuOpen && (
               <div className="absolute left-0 mt-1.5 w-56 bg-white border border-[#EAEAEA] rounded-xl shadow-lg p-1.5 z-50 space-y-0.5 text-xs">
                 <div className="px-2.5 py-1 text-[10px] uppercase font-bold text-[#787774] tracking-wider">
-                  Chọn thành phần CV:
+                  {t('editor.selectCvComponent', 'Chọn thành phần CV:')}
                 </div>
                 <button
-                  onClick={() => handleInsertComponent('EXPERIENCE', 'Kinh nghiệm làm việc')}
+                  onClick={() => handleInsertComponent('EXPERIENCE', t('cv.sections.experience', 'Kinh nghiệm làm việc'))}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#F7F6F3] transition-colors text-[#111111]"
                 >
-                  + Khối Kinh nghiệm (Experience)
+                  {t('editor.blockExperience', '+ Khối Kinh nghiệm (Experience)')}
                 </button>
                 <button
-                  onClick={() => handleInsertComponent('SKILL', 'Kỹ năng chuyên môn')}
+                  onClick={() => handleInsertComponent('SKILL', t('cv.sections.skills', 'Kỹ năng chuyên môn'))}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#F7F6F3] transition-colors text-[#111111]"
                 >
-                  + Khối Kỹ năng (Skills)
+                  {t('editor.blockSkill', '+ Khối Kỹ năng (Skills)')}
                 </button>
                 <button
-                  onClick={() => handleInsertComponent('PROJECT', 'Dự án thực tế')}
+                  onClick={() => handleInsertComponent('PROJECT', t('cv.sections.projects', 'Dự án thực tế'))}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#F7F6F3] transition-colors text-[#111111]"
                 >
-                  + Khối Dự án (Projects)
+                  {t('editor.blockProject', '+ Khối Dự án (Projects)')}
                 </button>
                 <button
-                  onClick={() => handleInsertComponent('EDUCATION', 'Học vấn & Bằng cấp')}
+                  onClick={() => handleInsertComponent('EDUCATION', t('cv.sections.education', 'Học vấn & Bằng cấp'))}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#F7F6F3] transition-colors text-[#111111]"
                 >
-                  + Khối Học vấn (Education)
+                  {t('editor.blockEducation', '+ Khối Học vấn (Education)')}
                 </button>
                 <button
-                  onClick={() => handleInsertComponent('CERTIFICATION', 'Chứng chỉ chuyên môn')}
+                  onClick={() => handleInsertComponent('CERTIFICATION', t('cv.sections.certifications', 'Chứng chỉ chuyên môn'))}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#F7F6F3] transition-colors text-[#111111]"
                 >
-                  + Khối Chứng chỉ (Certifications)
+                  {t('editor.blockCertification', '+ Khối Chứng chỉ (Certifications)')}
                 </button>
                 <button
-                  onClick={() => handleInsertComponent('CUSTOM', 'Công trình & Giải thưởng')}
+                  onClick={() => handleInsertComponent('CUSTOM', t('cv.sections.custom', 'Công trình & Giải thưởng'))}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#F7F6F3] transition-colors text-[#111111]"
                 >
-                  + Khối Tùy chỉnh (Custom Block)
+                  {t('editor.blockCustom', '+ Khối Tùy chỉnh (Custom Block)')}
                 </button>
               </div>
             )}
@@ -243,19 +281,19 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
           <button
             onClick={onOpenImport}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EAEAEA] hover:bg-[#F7F6F3] transition-colors text-[#111111]"
-            title="Import từ GitHub, File CV cũ hoặc LinkedIn"
+            title={t('editor.importTitle', 'Import từ GitHub, File CV cũ hoặc LinkedIn')}
           >
             <UploadCloud className="w-3.5 h-3.5 text-[#111111]" />
-            <span>Import</span>
+            <span>{t('editor.importButton', 'Import')}</span>
           </button>
 
           <button
             onClick={onOpenAi}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EAEAEA] hover:bg-[#F7F6F3] transition-colors text-[#111111]"
-            title="Trợ lý AI viết lại & so khớp JD"
+            title={t('editor.aiAssistantTitle', 'Trợ lý AI viết lại & so khớp JD')}
           >
             <Sparkles className="w-3.5 h-3.5 text-[#111111]" />
-            <span>Trợ lý AI</span>
+            <span>{t('editor.aiAssistant', 'Trợ lý AI')}</span>
           </button>
         </div>
 
@@ -264,25 +302,25 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
           <button
             onClick={printCvDocument}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EAEAEA] hover:bg-[#F7F6F3] transition-colors text-[#111111]"
-            title="In hoặc Lưu PDF (Ctrl+P)"
+            title={t('editor.printPdfTitle', 'In hoặc Lưu PDF (Ctrl+P)')}
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>In / PDF</span>
+            <span>{t('editor.printPdf', 'In / PDF')}</span>
           </button>
 
           <button
             onClick={handleExportJsonResume}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EAEAEA] hover:bg-[#F7F6F3] transition-colors text-[#111111]"
-            title="Tải tệp JSON Resume"
+            title={t('editor.jsonExportTitle', 'Tải tệp JSON Resume')}
           >
             <FileJson className="w-3.5 h-3.5" />
-            <span>JSON</span>
+            <span>{t('editor.jsonExport', 'JSON')}</span>
           </button>
 
           <button
             onClick={() => resetToPreset(profession)}
             className="p-1.5 text-[#787774] hover:text-[#111111] hover:bg-[#F7F6F3] rounded-lg transition-colors"
-            title="Khôi phục mẫu gốc"
+            title={t('editor.resetPreset', 'Khôi phục mẫu gốc')}
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -294,7 +332,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#111111] text-white font-medium hover:bg-[#2C2C2C] transition-colors shadow-sm ml-1"
           >
             <Save className="w-3.5 h-3.5" />
-            <span>{isSaving ? 'Đang lưu...' : 'Lưu vào Tài khoản'}</span>
+            <span>{isSaving ? t('editor.saving', 'Đang lưu...') : t('editor.saveToAccount', 'Lưu vào Tài khoản')}</span>
           </button>
         </div>
       </div>
@@ -309,9 +347,9 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
             onChange={(e) => setDocFont(e.target.value as WordFont)}
             className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus:outline-none"
           >
-            <option value="serif">Phông: Editorial Serif (Newsreader)</option>
-            <option value="sans">Phông: Geometric Sans (Plus Jakarta)</option>
-            <option value="mono">Phông: Technical Mono (JetBrains)</option>
+            <option value="serif">{t('editor.fontSerif', 'Phông: Editorial Serif (Newsreader)')}</option>
+            <option value="sans">{t('editor.fontSans', 'Phông: Geometric Sans (Plus Jakarta)')}</option>
+            <option value="mono">{t('editor.fontMono', 'Phông: Technical Mono (JetBrains)')}</option>
           </select>
 
           {/* Font Size */}
@@ -320,9 +358,9 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
             onChange={(e) => setDocFontSize(e.target.value as WordFontSize)}
             className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus:outline-none"
           >
-            <option value="10pt">Cỡ: 10pt (Nhỏ gọn)</option>
-            <option value="11pt">Cỡ: 11pt (Chuẩn Word)</option>
-            <option value="12pt">Cỡ: 12pt (Rộng rãi)</option>
+            <option value="10pt">{t('editor.size10pt', 'Cỡ: 10pt (Nhỏ gọn)')}</option>
+            <option value="11pt">{t('editor.size11pt', 'Cỡ: 11pt (Chuẩn Word)')}</option>
+            <option value="12pt">{t('editor.size12pt', 'Cỡ: 12pt (Rộng rãi)')}</option>
           </select>
 
           <div className="h-4 w-px bg-[#EAEAEA] mx-1" />
@@ -332,21 +370,21 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
             <button
               onClick={() => setDocAlign('left')}
               className={`p-1.5 transition-colors ${docAlign === 'left' ? 'bg-[#EAEAEA] text-[#111111]' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
-              title="Căn trái"
+              title={t('editor.alignLeft', 'Căn trái')}
             >
               <AlignLeft className="w-3 h-3" />
             </button>
             <button
               onClick={() => setDocAlign('center')}
               className={`p-1.5 transition-colors ${docAlign === 'center' ? 'bg-[#EAEAEA] text-[#111111]' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
-              title="Căn giữa"
+              title={t('editor.alignCenter', 'Căn giữa')}
             >
               <AlignCenter className="w-3 h-3" />
             </button>
             <button
               onClick={() => setDocAlign('justify')}
               className={`p-1.5 transition-colors ${docAlign === 'justify' ? 'bg-[#EAEAEA] text-[#111111]' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
-              title="Căn đều 2 bên"
+              title={t('editor.alignJustify', 'Căn đều 2 bên')}
             >
               <AlignJustify className="w-3 h-3" />
             </button>
@@ -360,14 +398,14 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
               onClick={() => setDocLayout('single')}
               className={`px-2 py-1 transition-colors ${docLayout === 'single' ? 'bg-[#111111] text-white font-semibold' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
             >
-              1 Cột (ATS)
+              {t('editor.layoutSingle', '1 Cột (ATS)')}
             </button>
             <button
               onClick={() => setDocLayout('two-column')}
               className={`px-2 py-1 transition-colors flex items-center gap-1 ${docLayout === 'two-column' ? 'bg-[#111111] text-white font-semibold' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
             >
               <Columns className="w-3 h-3" />
-              <span>2 Cột Modern</span>
+              <span>{t('editor.layoutTwoColumn', '2 Cột Modern')}</span>
             </button>
           </div>
 
@@ -377,9 +415,9 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
             onChange={(e) => setDocMargins(e.target.value as WordMargins)}
             className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus:outline-none"
           >
-            <option value="normal">Lề: Chuẩn (2.0 cm)</option>
-            <option value="narrow">Lề: Hẹp (1.2 cm)</option>
-            <option value="wide">Lề: Rộng (2.5 cm)</option>
+            <option value="normal">{t('editor.marginNormal', 'Lề: Chuẩn (2.0 cm)')}</option>
+            <option value="narrow">{t('editor.marginNarrow', 'Lề: Hẹp (1.2 cm)')}</option>
+            <option value="wide">{t('editor.marginWide', 'Lề: Rộng (2.5 cm)')}</option>
           </select>
         </div>
 
@@ -392,14 +430,14 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
               onChange={(e) => setShowRuler(e.target.checked)}
               className="rounded border-[#EAEAEA] text-[#111111] focus:ring-0"
             />
-            <span>Thước kẻ</span>
+            <span>{t('editor.ruler', 'Thước kẻ')}</span>
           </label>
 
           <div className="flex items-center border border-[#EAEAEA] rounded-md overflow-hidden bg-white">
             <button
               onClick={() => setZoomLevel(Math.max(80, zoomLevel - 10))}
               className="p-1.5 text-[#787774] hover:bg-[#F7F6F3]"
-              title="Thu nhỏ"
+              title={t('editor.zoomOut', 'Thu nhỏ')}
             >
               <ZoomOut className="w-3 h-3" />
             </button>
@@ -407,7 +445,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
             <button
               onClick={() => setZoomLevel(Math.min(130, zoomLevel + 10))}
               className="p-1.5 text-[#787774] hover:bg-[#F7F6F3]"
-              title="Phóng to"
+              title={t('editor.zoomIn', 'Phóng to')}
             >
               <ZoomIn className="w-3 h-3" />
             </button>

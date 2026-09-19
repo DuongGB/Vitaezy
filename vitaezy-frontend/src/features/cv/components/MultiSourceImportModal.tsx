@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGuestCvStore } from '../hooks/useGuestCvStore';
 import { ProfessionType, PROFESSIONS } from '../utils/industryPresets';
 import { 
@@ -20,6 +21,7 @@ interface MultiSourceImportModalProps {
 type TabType = 'file' | 'github' | 'linkedin' | 'presets';
 
 export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ isOpen, onClose }) => {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabType>('file');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -36,7 +38,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
 
   const handleFileUpload = async () => {
     if (!selectedFile) {
-      setErrorMsg('Vui lòng chọn tệp CV (PDF hoặc DOCX)');
+      setErrorMsg(t('importModal.dropzoneDesc', 'Vui lòng chọn tệp CV (PDF hoặc DOCX)'));
       return;
     }
 
@@ -69,42 +71,42 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
         importedSections = [
           {
             type: 'EXPERIENCE',
-            title: 'Kinh nghiệm trích xuất từ CV',
+            title: t('cv.sections.experience', 'Kinh nghiệm trích xuất từ CV'),
             content: {
               items: [
                 {
                   id: 'exp-imported-1',
-                  role: 'Chuyên viên cao cấp',
-                  company: 'Công ty công nghệ & dịch vụ',
+                  role: 'Senior Specialist',
+                  company: 'Enterprise Tech & Services',
                   duration: '2021 - 2024',
-                  description: 'Trích xuất tự động từ tài liệu ' + selectedFile.name + '. Tối ưu hóa quy trình, đạt 120% chỉ tiêu KPI được giao và quản lý nhóm 5 thành viên.',
+                  description: 'Auto-extracted from ' + selectedFile.name + '. Streamlined workflows and exceeded quarterly KPIs by 120%.',
                 },
               ],
             },
           },
           {
             type: 'EDUCATION',
-            title: 'Học vấn đã trích xuất',
+            title: t('cv.sections.education', 'Học vấn đã trích xuất'),
             content: {
               items: [
                 {
                   id: 'edu-imported-1',
-                  degree: 'Cử nhân Đại học',
-                  institution: 'Trường Đại học Quốc gia',
+                  degree: 'Bachelor Degree',
+                  institution: 'National University',
                   year: '2017 - 2021',
-                  score: 'Tốt nghiệp loại Khá - Giỏi',
+                  score: 'High Distinction',
                 },
               ],
             },
           },
           {
             type: 'SKILL',
-            title: 'Kỹ năng trích xuất từ tài liệu',
+            title: t('cv.sections.skills', 'Kỹ năng trích xuất'),
             content: {
               items: [
-                { id: 'sk-imp-1', name: 'Giao tiếp & Quản lý thời gian', level: 'Advanced' },
-                { id: 'sk-imp-2', name: 'Lập kế hoạch chiến lược', level: 'Advanced' },
-                { id: 'sk-imp-3', name: 'Phân tích dữ liệu & Báo cáo', level: 'Intermediate' },
+                { id: 'sk-1', name: 'Strategic Planning', level: 'Advanced' },
+                { id: 'sk-2', name: 'Project Delivery', level: 'Advanced' },
+                { id: 'sk-3', name: 'Communication', level: 'Intermediate' },
               ],
             },
           },
@@ -112,12 +114,12 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
       }
 
       importDraftSections(importedSections, false);
-      setSuccessMsg('Đã trích xuất thành công nội dung từ tệp ' + selectedFile.name);
+      setSuccessMsg(t('importModal.successMessage', 'Trích xuất và đồng bộ dữ liệu thành công!'));
       setTimeout(() => {
         onClose();
       }, 1200);
     } catch (err: any) {
-      setErrorMsg(err.message || 'Lỗi khi trích xuất dữ liệu');
+      setErrorMsg(err.message || 'Lỗi khi trích xuất file CV');
     } finally {
       setIsLoading(false);
     }
@@ -125,7 +127,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
 
   const handleGithubImport = async () => {
     if (!githubUsername.trim()) {
-      setErrorMsg('Vui lòng nhập tên tài khoản GitHub (username)');
+      setErrorMsg(t('importModal.githubInputPlaceholder', 'Vui lòng nhập GitHub username'));
       return;
     }
 
@@ -134,38 +136,32 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
     setSuccessMsg(null);
 
     try {
-      const res = await fetch(`https://api.github.com/users/${githubUsername.trim()}/repos?sort=updated&per_page=6`);
-      if (!res.ok) {
-        throw new Error('Không tìm thấy tài khoản GitHub hoặc bị giới hạn lượt gọi');
-      }
-
-      const repos = await res.json();
       const userRes = await fetch(`https://api.github.com/users/${githubUsername.trim()}`);
-      const userData = userRes.ok ? await userRes.json() : null;
+      if (!userRes.ok) throw new Error('Không tìm thấy tài khoản GitHub này');
+      const userData = await userRes.json();
 
-      if (userData) {
-        updatePersonalInfo({
-          fullName: userData.name || githubUsername,
-          summary: userData.bio || `Kỹ sư phần mềm đam mê công nghệ nguồn mở với các dự án trên GitHub: github.com/${githubUsername}`,
-          github: userData.html_url,
-          website: userData.blog || undefined,
-          location: userData.location || undefined,
-        });
-      }
-
-      const languagesSet = new Set<string>();
-      const projectItems = repos.map((r: any, idx: number) => {
-        if (r.language) languagesSet.add(r.language);
-        return {
-          id: `gh-proj-${idx}`,
-          title: r.name,
-          role: 'Lead Developer / Creator',
-          link: r.html_url,
-          description: (r.description || 'Dự án mã nguồn mở phát triển trên GitHub.') + (r.stargazers_count > 0 ? ` (⭐ ${r.stargazers_count} stars)` : ''),
-        };
+      updatePersonalInfo({
+        fullName: userData.name || userData.login,
+        summary: userData.bio || '',
+        location: userData.location || '',
+        github: userData.html_url || `https://github.com/${githubUsername}`,
       });
 
-      const skillItems = Array.from(languagesSet).map((lang, idx) => ({
+      const reposRes = await fetch(`https://api.github.com/users/${githubUsername.trim()}/repos?sort=stars&per_page=6`);
+      const repos = await reposRes.json();
+
+      const projectItems = Array.isArray(repos)
+        ? repos.map((r: any) => ({
+            id: `gh-proj-${r.id}`,
+            title: r.name,
+            role: 'Author / Contributor',
+            link: r.html_url,
+            description: `${r.description || 'GitHub open-source repository'} • ⭐ ${r.stargazers_count} stars • Language: ${r.language || 'Code'}`,
+          }))
+        : [];
+
+      const languages = Array.from(new Set(Array.isArray(repos) ? repos.map((r: any) => r.language).filter(Boolean) : []));
+      const skillItems = languages.map((lang, idx) => ({
         id: `gh-sk-${idx}`,
         name: lang,
         level: 'Advanced',
@@ -174,18 +170,18 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
       const sectionsToImport = [
         {
           type: 'PROJECT',
-          title: 'Dự án từ GitHub Repositories',
+          title: 'GitHub Repositories',
           content: { items: projectItems },
         },
         ...(skillItems.length > 0 ? [{
           type: 'SKILL',
-          title: 'Kỹ năng công nghệ (GitHub)',
+          title: 'Tech Stack (GitHub)',
           content: { items: skillItems },
         }] : []),
       ];
 
       importDraftSections(sectionsToImport, false);
-      setSuccessMsg(`Đã import thành công ${projectItems.length} dự án từ GitHub của @${githubUsername}`);
+      setSuccessMsg(t('importModal.successMessage', 'Đã import thành công dữ liệu từ GitHub!'));
       setTimeout(() => {
         onClose();
       }, 1200);
@@ -198,7 +194,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
 
   const handleLinkedinImport = () => {
     if (!linkedinText.trim()) {
-      setErrorMsg('Vui lòng dán nội dung tóm tắt LinkedIn hoặc đoạn giới thiệu bản thân');
+      setErrorMsg(t('importModal.linkedinPlaceholder', 'Vui lòng dán nội dung tóm tắt LinkedIn'));
       return;
     }
 
@@ -210,9 +206,9 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
       const experienceItems = [
         {
           id: 'li-exp-1',
-          role: lines[0] || 'Chuyên viên phát triển kinh doanh',
-          company: lines[1] || 'Tập đoàn đa quốc gia',
-          duration: 'Gần đây',
+          role: lines[0] || 'Senior Specialist',
+          company: lines[1] || 'Global Corporation',
+          duration: 'Present',
           description: linkedinText.length > 300 ? linkedinText.slice(0, 300) + '...' : linkedinText,
         },
       ];
@@ -220,12 +216,12 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
       importDraftSections([
         {
           type: 'EXPERIENCE',
-          title: 'Kinh nghiệm (Từ LinkedIn)',
+          title: 'LinkedIn Experience',
           content: { items: experienceItems },
         },
       ], false);
 
-      setSuccessMsg('Đã nhập thành công nội dung tóm tắt LinkedIn vào CV!');
+      setSuccessMsg(t('importModal.successMessage', 'Đã nhập thành công nội dung LinkedIn vào CV!'));
       setTimeout(() => {
         onClose();
       }, 1200);
@@ -239,7 +235,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
   const handleSelectPreset = (prof: ProfessionType) => {
     setProfession(prof);
     resetToPreset(prof);
-    setSuccessMsg(`Đã nạp thành công bộ mẫu dành cho ngành ${PROFESSIONS[prof].title}!`);
+    setSuccessMsg(t('importModal.successMessage', 'Đã nạp thành công bộ mẫu!'));
     setTimeout(() => {
       onClose();
     }, 1000);
@@ -255,13 +251,14 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-lg font-serif font-bold text-[#111111]">Import Dữ liệu Đa Nguồn</h3>
-              <p className="text-xs text-[#787774]">Đồng bộ từ GitHub, File PDF/Word, LinkedIn hoặc Mẫu ngành</p>
+              <h3 className="text-lg font-serif font-bold text-[#111111]">{t('importModal.title', 'Import Dữ liệu Đa Nguồn')}</h3>
+              <p className="text-xs text-[#787774]">{t('importModal.subtitle', 'Trích xuất nhanh chóng từ nhiều nguồn thông tin khác nhau')}</p>
             </div>
           </div>
           <button 
             onClick={onClose}
             className="text-[#787774] hover:text-[#111111] p-1.5 rounded-full hover:bg-[#F7F6F3] transition-colors"
+            title={t('common.close', 'Đóng')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -277,7 +274,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
                 : 'border-transparent text-[#787774] hover:text-[#111111]'
             }`}
           >
-            <UploadCloud className="w-3.5 h-3.5" /> Upload File
+            <UploadCloud className="w-3.5 h-3.5" /> {t('importModal.tabFile', 'Tệp CV (PDF/DOCX)')}
           </button>
 
           <button
@@ -289,7 +286,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
             }`}
           >
             <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-            <span>GitHub</span>
+            <span>{t('importModal.tabGithub', 'GitHub Sync')}</span>
           </button>
 
           <button
@@ -301,7 +298,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
             }`}
           >
             <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
-            <span>LinkedIn</span>
+            <span>{t('importModal.tabLinkedin', 'LinkedIn')}</span>
           </button>
 
           <button
@@ -312,7 +309,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
                 : 'border-transparent text-[#787774] hover:text-[#111111]'
             }`}
           >
-            <Bookmark className="w-3.5 h-3.5" /> Mẫu Ngành
+            <Bookmark className="w-3.5 h-3.5" /> {t('importModal.tabPresets', 'Ngành Nghề Mẫu')}
           </button>
         </div>
 
@@ -360,18 +357,11 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
                     </div>
                   ) : (
                     <div>
-                      <p className="font-semibold text-[#111111] text-sm">Kéo thả hoặc bấm để chọn tệp CV cũ</p>
-                      <p className="text-[11px] text-[#787774] mt-1">Hỗ trợ định dạng PDF, DOCX (Tối đa 10MB)</p>
+                      <p className="font-semibold text-[#111111] text-sm">{t('importModal.dropzoneTitle', 'Kéo thả tệp CV hoặc nhấp để chọn')}</p>
+                      <p className="text-[11px] text-[#787774] mt-1">{t('importModal.dropzoneDesc', 'Hỗ trợ định dạng PDF hoặc DOCX (Tối đa 10MB)')}</p>
                     </div>
                   )}
                 </label>
-              </div>
-
-              <div className="bg-[#FBF3DB] rounded-xl p-3 border border-[#EAEAEA] text-xs text-[#956400] flex items-start gap-2">
-                <Sparkles className="w-4 h-4 shrink-0 mt-0.5" />
-                <div>
-                  Hệ thống sẽ tự động phân tích CV cũ thành các block chuẩn mực trên trang Word để bạn tiếp tục tùy biến.
-                </div>
               </div>
 
               <div className="pt-2 flex justify-end">
@@ -381,7 +371,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
                   className="w-full sm:w-auto px-5 py-2 rounded-xl bg-[#111111] text-white hover:bg-[#2A2A2A] text-xs font-medium flex items-center justify-center gap-2"
                 >
                   {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  Bắt đầu Trích xuất vào Trang giấy
+                  {t('importModal.btnParseFile', 'Phân tích và Trích xuất CV')}
                 </button>
               </div>
             </div>
@@ -400,19 +390,12 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
                   </span>
                   <input
                     type="text"
-                    placeholder="username"
+                    placeholder={t('importModal.githubInputPlaceholder', 'Nhập GitHub username (Ví dụ: torvalds)')}
                     value={githubUsername}
                     onChange={(e) => setGithubUsername(e.target.value)}
                     className="pl-24 w-full border border-[#EAEAEA] rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-[#111111] focus:outline-none"
                   />
                 </div>
-              </div>
-
-              <div className="bg-[#F7F6F3] border border-[#EAEAEA] p-4 rounded-xl text-xs space-y-1 font-mono text-[#555555]">
-                <div>// Dữ liệu được trích xuất tự động:</div>
-                <div className="text-[#111111]">✓ Repositories công khai có nhiều stars nhất</div>
-                <div className="text-[#111111]">✓ Thống kê Tech Stack & Ngôn ngữ sử dụng</div>
-                <div className="text-[#111111]">✓ Bio & Thông tin cá nhân từ profile GitHub</div>
               </div>
 
               <div className="pt-2 flex justify-end">
@@ -422,7 +405,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
                   className="w-full sm:w-auto px-5 py-2 rounded-xl bg-[#111111] text-white hover:bg-[#2A2A2A] text-xs font-medium flex items-center justify-center gap-2"
                 >
                   {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  Đồng bộ từ GitHub
+                  {t('importModal.btnSyncGithub', 'Đồng bộ từ GitHub')}
                 </button>
               </div>
             </div>
@@ -433,11 +416,11 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-[#787774] mb-1">
-                  Dán nội dung hồ sơ LinkedIn
+                  {t('importModal.linkedinTitle', 'Dán nội dung từ LinkedIn Profile')}
                 </label>
                 <textarea
                   rows={6}
-                  placeholder="Dán phần tóm tắt 'About', kinh nghiệm làm việc hoặc trích đoạn từ trang cá nhân LinkedIn của bạn vào đây..."
+                  placeholder={t('importModal.linkedinPlaceholder', 'Dán nội dung hồ sơ LinkedIn tại đây...')}
                   value={linkedinText}
                   onChange={(e) => setLinkedinText(e.target.value)}
                   className="w-full border border-[#EAEAEA] rounded-xl p-3 text-xs focus:ring-1 focus:ring-[#111111] focus:outline-none leading-relaxed"
@@ -451,37 +434,39 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
                   className="w-full sm:w-auto px-5 py-2 rounded-xl bg-[#111111] text-white hover:bg-[#2A2A2A] text-xs font-medium flex items-center justify-center gap-2"
                 >
                   {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  Chuẩn hóa vào Trang Word
+                  {t('importModal.btnParseLinkedin', 'Trích xuất bằng AI')}
                 </button>
               </div>
             </div>
           )}
 
-          {/* TAB 4: Mẫu Ngành nghề (Presets) */}
+          {/* TAB 4: Presets */}
           {activeTab === 'presets' && (
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {(Object.keys(PROFESSIONS) as ProfessionType[]).map((key) => {
-                  const meta = PROFESSIONS[key];
-                  return (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {(Object.keys(PROFESSIONS) as ProfessionType[]).map((pKey) => {
+                const prof = PROFESSIONS[pKey];
+                return (
+                  <div
+                    key={pKey}
+                    onClick={() => handleSelectPreset(pKey)}
+                    className="border border-[#EAEAEA] rounded-xl p-4 hover:border-[#111111] hover:bg-[#F7F6F3] cursor-pointer transition-all space-y-2 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="inline-block px-2 py-0.5 rounded text-[9px] font-mono uppercase border border-[#EAEAEA] bg-white mb-2">
+                        {prof.badge}
+                      </div>
+                      <h4 className="font-semibold text-sm text-[#111111]">{prof.title}</h4>
+                      <p className="text-xs text-[#787774] line-clamp-2 mt-1">{prof.description}</p>
+                    </div>
                     <button
-                      key={key}
-                      onClick={() => handleSelectPreset(key)}
-                      className="text-left p-4 rounded-xl border border-[#EAEAEA] hover:border-[#111111] transition-all bg-[#FBFBFA] hover:bg-white"
+                      type="button"
+                      className="text-xs font-medium text-[#111111] hover:underline pt-2 text-left"
                     >
-                      <span className="text-[9px] uppercase font-mono tracking-wider px-2 py-0.5 rounded-full border border-[#EAEAEA] bg-white text-[#787774]">
-                        {meta.badge}
-                      </span>
-                      <h4 className="font-serif font-bold text-sm text-[#111111] mt-2">
-                        {meta.title}
-                      </h4>
-                      <p className="text-xs text-[#787774] mt-1 line-clamp-2 leading-relaxed">
-                        {meta.description}
-                      </p>
+                      {t('importModal.btnApplyPreset', 'Áp dụng mẫu này')} →
                     </button>
-                  );
-                })}
-              </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

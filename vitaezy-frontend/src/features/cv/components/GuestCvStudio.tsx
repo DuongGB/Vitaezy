@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { useGuestCvStore } from '../hooks/useGuestCvStore';
 import { WordToolbar } from './WordToolbar';
@@ -12,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 
 export const GuestCvStudio: React.FC = () => {
+  const { t } = useTranslation();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
@@ -53,12 +55,12 @@ export const GuestCvStudio: React.FC = () => {
         });
       }
 
-      setSaveToast('Đã lưu CV vào tài khoản thành công!');
+      setSaveToast(t('editor.saveSuccessToast', 'Đã lưu CV vào tài khoản thành công!'));
       setTimeout(() => {
         navigate(`/cvs/${newCvId}/edit`);
       }, 1000);
     } catch (err: any) {
-      setSaveToast('Lỗi khi lưu vào máy chủ: ' + (err.message || 'Thử lại sau'));
+      setSaveToast(t('editor.saveErrorToast', 'Lỗi khi lưu vào máy chủ: ') + (err.message || 'Thử lại sau'));
     } finally {
       setIsSavingToBackend(false);
     }

@@ -1,9 +1,12 @@
 import React from 'react';
 import { Outlet, Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { LayoutDashboard, FileText, Globe, LogOut, ArrowUpRight } from 'lucide-react';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 
 export const RootLayout: React.FC = () => {
+  const { t } = useTranslation();
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -19,7 +22,7 @@ export const RootLayout: React.FC = () => {
                 Vitaezy.
               </span>
               <span className="hidden sm:inline-block px-2 py-0.5 text-[9px] uppercase tracking-[0.2em] font-mono text-[#787774] bg-[#F7F6F3] border border-[#EAEAEA] rounded-full">
-                Studio
+                {t('nav.studioBadge', 'Studio')}
               </span>
             </Link>
 
@@ -29,7 +32,7 @@ export const RootLayout: React.FC = () => {
                 to="/"
                 className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors"
               >
-                Trình Soạn Thảo (Word)
+                {t('nav.editor', 'Trình Soạn Thảo (Word)')}
               </Link>
               {isAuthenticated && (
                 <>
@@ -37,19 +40,19 @@ export const RootLayout: React.FC = () => {
                     to="/dashboard"
                     className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors flex items-center gap-1"
                   >
-                    <LayoutDashboard className="w-3 h-3 text-[#111111]" /> Bảng điều khiển
+                    <LayoutDashboard className="w-3 h-3 text-[#111111]" /> {t('nav.dashboard', 'Bảng điều khiển')}
                   </Link>
                   <Link
                     to="/cvs"
                     className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors flex items-center gap-1"
                   >
-                    <FileText className="w-3 h-3 text-[#111111]" /> Hồ sơ CV
+                    <FileText className="w-3 h-3 text-[#111111]" /> {t('nav.cvs', 'Hồ sơ CV')}
                   </Link>
                   <Link
                     to="/portfolios"
                     className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors flex items-center gap-1"
                   >
-                    <Globe className="w-3 h-3 text-[#111111]" /> Portfolios
+                    <Globe className="w-3 h-3 text-[#111111]" /> {t('nav.portfolios', 'Portfolios')}
                   </Link>
                 </>
               )}
@@ -57,12 +60,14 @@ export const RootLayout: React.FC = () => {
                 to="/templates"
                 className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors"
               >
-                Thư viện Mẫu
+                {t('nav.templates', 'Thư viện Mẫu')}
               </Link>
             </nav>
 
-            {/* Auth Actions (Button-in-button nested architecture) */}
-            <div className="flex items-center gap-2">
+            {/* Actions: Language Switcher + Auth Actions */}
+            <div className="flex items-center gap-2.5">
+              {/* Language Switcher */}
+              <LanguageSwitcher variant="toggle" />
               {isAuthenticated && user ? (
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-2 pl-2">
@@ -96,7 +101,7 @@ export const RootLayout: React.FC = () => {
                     to="/login"
                     className="text-xs font-medium text-[#787774] hover:text-[#111111] px-3 py-1.5 transition-colors"
                   >
-                    Đăng nhập
+                    {t('nav.login', 'Đăng nhập')}
                   </Link>
 
                   {/* Primary Nested CTA Button */}
@@ -111,7 +116,7 @@ export const RootLayout: React.FC = () => {
                     }}
                     className="group pl-3.5 pr-1.5 py-1 rounded-full bg-[#111111] text-white text-xs font-medium hover:bg-[#2A2A2A] transition-all flex items-center gap-2"
                   >
-                    <span>Tạo CV Ngay</span>
+                    <span>{t('nav.createCv', 'Tạo CV Ngay')}</span>
                     <span className="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center group-hover:scale-105 transition-transform">
                       <ArrowUpRight className="w-3 h-3 text-white" />
                     </span>
@@ -133,7 +138,7 @@ export const RootLayout: React.FC = () => {
         <div className="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-3">
             <span className="font-serif italic font-bold text-base text-[#111111]">Vitaezy.</span>
-            <span className="text-[#A0A09E] font-mono text-[11px]">The Editorial CV & Portfolio Architect</span>
+            <span className="text-[#A0A09E] font-mono text-[11px]">{t('footer.slogan', 'The Editorial CV & Portfolio Architect')}</span>
           </div>
           <div className="flex gap-6 text-[11px] font-mono uppercase tracking-wider text-[#787774]">
             <span>Tech</span>
@@ -142,7 +147,7 @@ export const RootLayout: React.FC = () => {
             <span>Academic</span>
           </div>
           <div className="text-[11px] text-[#A0A09E]">
-            &copy; {new Date().getFullYear()} Vitaezy. All rights reserved.
+            &copy; {new Date().getFullYear()} Vitaezy. {t('footer.rights', 'All rights reserved.')}
           </div>
         </div>
       </footer>

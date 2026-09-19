@@ -1,5 +1,6 @@
 package com.vitaezy.common.exception;
 
+import com.vitaezy.common.util.Translator;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
@@ -17,10 +18,17 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private final Translator translator;
+
+    public GlobalExceptionHandler(Translator translator) {
+        this.translator = translator;
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ProblemDetail handleResourceNotFoundException(ResourceNotFoundException ex) {
+        String title = translator.toLocale("error.resource_not_found");
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
-        problemDetail.setTitle("Resource Not Found");
+        problemDetail.setTitle(title);
         problemDetail.setType(URI.create("https://api.vitaezy.com/errors/not-found"));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;
@@ -28,11 +36,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidationExceptions(MethodArgumentNotValidException ex) {
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed");
-        problemDetail.setTitle("Bad Request");
+        String title = translator.toLocale("error.bad_request");
+        String detail = translator.toLocale("error.validation_failed");
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
+        problemDetail.setTitle(title);
         problemDetail.setType(URI.create("https://api.vitaezy.com/errors/validation-error"));
         problemDetail.setProperty("timestamp", Instant.now());
-        
+
         Map<String, String> errors = new HashMap<>();
         ex.getBindingResult().getAllErrors().forEach((error) -> {
             String fieldName = ((FieldError) error).getField();
@@ -45,8 +55,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ProblemDetail handleAccessDeniedException(AccessDeniedException ex) {
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Access is denied");
-        problemDetail.setTitle("Forbidden");
+        String title = translator.toLocale("error.forbidden");
+        String detail = translator.toLocale("error.access_denied");
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, detail);
+        problemDetail.setTitle(title);
         problemDetail.setType(URI.create("https://api.vitaezy.com/errors/forbidden"));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;
@@ -54,8 +66,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AuthenticationException.class)
     public ProblemDetail handleAuthenticationException(AuthenticationException ex) {
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Authentication failed");
-        problemDetail.setTitle("Unauthorized");
+        String title = translator.toLocale("error.unauthorized");
+        String detail = translator.toLocale("error.unauthorized");
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, detail);
+        problemDetail.setTitle(title);
         problemDetail.setType(URI.create("https://api.vitaezy.com/errors/unauthorized"));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;
@@ -63,8 +77,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleIllegalArgumentException(IllegalArgumentException ex) {
+        String title = translator.toLocale("error.bad_request");
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
-        problemDetail.setTitle("Bad Request");
+        problemDetail.setTitle(title);
         problemDetail.setType(URI.create("https://api.vitaezy.com/errors/bad-request"));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;
@@ -72,8 +87,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGlobalException(Exception ex) {
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
-        problemDetail.setTitle("Internal Server Error");
+        String title = translator.toLocale("error.internal_error");
+        String detail = translator.toLocale("error.internal_error");
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, detail);
+        problemDetail.setTitle(title);
         problemDetail.setType(URI.create("https://api.vitaezy.com/errors/internal-error"));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;

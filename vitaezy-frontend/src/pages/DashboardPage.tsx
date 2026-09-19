@@ -1,10 +1,12 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { Button } from '../shared/ui/Button';
 import { useNavigate } from 'react-router-dom';
 import { FileText, Briefcase, Download, Plus, ArrowRight, User as UserIcon } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -26,7 +28,7 @@ export const DashboardPage: React.FC = () => {
                 {user?.provider || 'Vitaezy Member'}
               </div>
               <h1 className="text-3xl font-extrabold tracking-tight">
-                Xin chào, {user?.name || 'Bạn'}!
+                {t('dashboard.welcome', { name: user?.name || 'Bạn', defaultValue: `Xin chào, ${user?.name || 'Bạn'}!` })}
               </h1>
               <p className="text-blue-100 text-sm mt-1">
                 {user?.email}
@@ -39,14 +41,14 @@ export const DashboardPage: React.FC = () => {
               variant="outline"
               className="bg-white/10 hover:bg-white/20 text-white border-white/30"
             >
-              Vào Studio Tạo Mới
+              {t('dashboard.btnStudio', 'Vào Studio Soạn Thảo')}
             </Button>
             <Button
               onClick={() => logout()}
               variant="outline"
               className="bg-white/10 hover:bg-white/20 text-white border-white/30"
             >
-              Đăng xuất
+              {t('dashboard.btnLogout', 'Đăng xuất')}
             </Button>
           </div>
         </div>
@@ -59,14 +61,14 @@ export const DashboardPage: React.FC = () => {
             <div className="w-12 h-12 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <FileText className="w-6 h-6" />
             </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Quản lý Hồ sơ CV</h2>
+            <h2 className="text-xl font-bold text-gray-900 mb-2">{t('dashboard.cardCvTitle', 'Quản lý Hồ sơ CV')}</h2>
             <p className="text-gray-600 mb-6 text-sm">
-              Tạo, chỉnh sửa và quản lý nhiều phiên bản CV được cá nhân hóa cho từng vị trí ứng tuyển.
+              {t('dashboard.cardCvDesc', 'Tạo, chỉnh sửa và quản lý nhiều phiên bản CV được cá nhân hóa cho từng vị trí ứng tuyển.')}
             </p>
           </div>
           <div className="space-y-2">
             <Button className="w-full flex items-center justify-center gap-2" onClick={() => navigate('/cvs')}>
-              <Plus className="w-4 h-4" /> Danh sách CV của tôi
+              <Plus className="w-4 h-4" /> {t('dashboard.btnCvList', 'Danh sách CV của tôi')}
             </Button>
           </div>
         </div>
@@ -76,17 +78,17 @@ export const DashboardPage: React.FC = () => {
             <div className="w-12 h-12 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <Briefcase className="w-6 h-6" />
             </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Trang Portfolio Cá nhân</h2>
+            <h2 className="text-xl font-bold text-gray-900 mb-2">{t('dashboard.cardPortfolioTitle', 'Trang Portfolio Cá nhân')}</h2>
             <p className="text-gray-600 mb-6 text-sm">
-              Xuất bản trang portfolio trực tuyến với đường link public riêng biệt và giao diện chuyên nghiệp.
+              {t('dashboard.cardPortfolioDesc', 'Xuất bản trang portfolio trực tuyến với đường link public riêng biệt và giao diện chuyên nghiệp.')}
             </p>
           </div>
           <div className="space-y-2">
             <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-2" onClick={() => navigate('/portfolios')}>
-              Quản lý Portfolio <ArrowRight className="w-4 h-4" />
+              {t('dashboard.btnPortfolio', 'Quản lý Portfolio')} <ArrowRight className="w-4 h-4" />
             </Button>
             <Button className="w-full" variant="outline" onClick={() => navigate('/templates')}>
-              Xem Thư viện Mẫu
+              {t('dashboard.btnTemplates', 'Xem Thư viện Mẫu')}
             </Button>
           </div>
         </div>
@@ -96,14 +98,14 @@ export const DashboardPage: React.FC = () => {
             <div className="w-12 h-12 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <Download className="w-6 h-6" />
             </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Lịch sử & Xuất tệp</h2>
+            <h2 className="text-xl font-bold text-gray-900 mb-2">{t('dashboard.cardHistoryTitle', 'Lịch sử & Xuất tệp')}</h2>
             <p className="text-gray-600 mb-6 text-sm">
-              Theo dõi lịch sử xuất file PDF chất lượng cao, file JSON Resume và sao lưu dữ liệu.
+              {t('dashboard.cardHistoryDesc', 'Theo dõi lịch sử xuất file PDF chất lượng cao, file JSON Resume và sao lưu dữ liệu.')}
             </p>
           </div>
           <div className="space-y-2">
             <Button className="w-full" variant="outline" onClick={() => navigate('/exports')}>
-              Xem Lịch sử Xuất
+              {t('common.preview', 'Xem Lịch sử Xuất')}
             </Button>
           </div>
         </div>

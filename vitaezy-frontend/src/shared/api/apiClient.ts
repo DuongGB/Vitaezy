@@ -9,12 +9,17 @@ export const apiClient = axios.create({
   withCredentials: true, // Required to send/receive HttpOnly cookies
 });
 
-// Request interceptor: attach access token from memory
+// Request interceptor: attach access token from memory & current locale
 apiClient.interceptors.request.use((config) => {
   const accessToken = useAuthStore.getState().accessToken;
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
+  
+  // Attach client language for backend i18n
+  const currentLang = localStorage.getItem('vitaezy_lang') || 'vi';
+  config.headers['Accept-Language'] = currentLang;
+
   return config;
 });
 
