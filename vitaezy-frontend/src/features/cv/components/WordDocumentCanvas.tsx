@@ -386,11 +386,11 @@ export const WordDocumentCanvas: React.FC = () => {
   };
 
   return (
-    <div className="w-full overflow-x-auto py-6 px-2 sm:px-4 bg-[#EDECE8] border border-[#CBD5E1] rounded-b-xl flex justify-center min-h-[1150px]">
+    <div className="word-canvas-wrapper w-full overflow-x-auto py-6 px-2 sm:px-4 bg-[#EDECE8] border border-[#CBD5E1] rounded-b-xl flex justify-center min-h-[1150px] print:p-0 print:m-0 print:bg-white print:border-none print:min-h-0 print:overflow-visible">
       {/* A4 Sheet Container */}
       <div 
         id="word-a4-sheet"
-        className={`word-page-sheet bg-white text-[#111111] shadow-word-page rounded-sm transition-all relative ${paddingClass} ${fontClass} ${alignClass}`}
+        className={`word-page-sheet bg-white text-[#111111] shadow-word-page rounded-sm transition-all relative ${paddingClass} ${fontClass} ${alignClass} print:shadow-none print:border-none print:m-0 print:w-full print:max-w-full`}
         style={{
           width: '794px', // Standard 210mm at 96 DPI
           minHeight: '1123px', // Standard 297mm at 96 DPI

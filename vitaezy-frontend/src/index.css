@@ -38,20 +38,94 @@
 
 /* A4 Print Layout rules */
 @media print {
-  body {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  html, body {
     background: #ffffff !important;
     padding: 0 !important;
     margin: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
-  header, footer, nav, .no-print, .word-toolbar, .word-ruler {
+
+  /* 1. Hide all web chrome, navigation, headers, footers, and non-CV sections */
+  header,
+  footer,
+  nav,
+  aside,
+  .no-print,
+  .no-print *,
+  .word-toolbar,
+  .word-ruler,
+  .floating-island-header {
     display: none !important;
+    visibility: hidden !important;
   }
+
+  /* 2. Strip background, borders, and margins from CV container wrappers */
+  .word-canvas-wrapper,
+  div:has(> #word-a4-sheet),
+  div:has(> #cv-printable-area) {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+
+  /* 3. Pure A4 Sheet formatting */
+  #word-a4-sheet,
+  #cv-printable-area,
   .word-page-sheet {
     box-shadow: none !important;
     border: none !important;
-    margin: 0 !important;
+    border-radius: 0 !important;
+    margin: 0 auto !important;
     padding: 15mm 20mm !important;
     width: 100% !important;
     max-width: 100% !important;
+    min-height: 297mm !important;
+    transform: none !important; /* Discard interactive zoom when printing */
+    transform-origin: top left !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  /* 4. Prevent awkward breaks in experiences, educations, or projects across pages */
+  .group\/section,
+  .group\/item {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* 5. Clean inputs & textareas inside CV for print */
+  #word-a4-sheet input,
+  #word-a4-sheet textarea,
+  #cv-printable-area input,
+  #cv-printable-area textarea {
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    resize: none !important;
+    color: inherit !important;
+  }
+
+  /* Hide placeholder hints when printing empty fields */
+  #word-a4-sheet input::placeholder,
+  #word-a4-sheet textarea::placeholder,
+  #cv-printable-area input::placeholder,
+  #cv-printable-area textarea::placeholder {
+    color: transparent !important;
   }
 }

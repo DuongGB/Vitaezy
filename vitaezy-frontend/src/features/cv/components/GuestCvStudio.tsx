@@ -65,9 +65,9 @@ export const GuestCvStudio: React.FC = () => {
   };
 
   return (
-    <section id="cv-studio" className="py-6 px-2 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+    <section id="cv-studio" className="py-6 px-2 sm:px-6 lg:px-8 max-w-6xl mx-auto print:p-0 print:m-0 print:max-w-none">
       {saveToast && (
-        <div className="mb-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs flex items-center gap-2 font-medium">
+        <div className="mb-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs flex items-center gap-2 font-medium no-print">
           <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
           <span>{saveToast}</span>
         </div>

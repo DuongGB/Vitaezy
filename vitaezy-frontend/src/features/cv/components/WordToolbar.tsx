@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useGuestCvStore, WordFont, WordFontSize, WordMargins } from '../hooks/useGuestCvStore';
 import { ProfessionType, PROFESSIONS } from '../utils/industryPresets';
+import { printCvDocument } from '../utils/printCv';
 import { SectionType } from '../../../types';
 import { 
   Printer, 
@@ -261,7 +262,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
         {/* Right Section: Save & Export Actions */}
         <div className="flex items-center gap-1.5">
           <button
-            onClick={() => window.print()}
+            onClick={printCvDocument}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EAEAEA] hover:bg-[#F7F6F3] transition-colors text-[#111111]"
             title="In hoặc Lưu PDF (Ctrl+P)"
           >

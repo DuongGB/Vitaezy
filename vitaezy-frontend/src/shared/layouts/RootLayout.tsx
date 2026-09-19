@@ -10,7 +10,7 @@ export const RootLayout: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-[#FBFBFA] text-[#111111]">
       {/* Floating Island Header (Detached from top - High-End Agency Architecture) */}
-      <header className="sticky top-4 z-40 px-4 sm:px-6 pointer-events-none">
+      <header className="sticky top-4 z-40 px-4 sm:px-6 pointer-events-none no-print">
         <div className="max-w-5xl mx-auto pointer-events-auto">
           <div className="bg-white/85 backdrop-blur-xl border border-[#EAEAEA] rounded-full px-5 py-2.5 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.04)] flex items-center justify-between">
             {/* Logo */}
@@ -129,7 +129,7 @@ export const RootLayout: React.FC = () => {
       </main>
 
       {/* Minimalist Editorial Footer */}
-      <footer className="border-t border-[#EAEAEA] bg-white py-12 text-xs text-[#787774] mt-20">
+      <footer className="border-t border-[#EAEAEA] bg-white py-12 text-xs text-[#787774] mt-20 no-print">
         <div className="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-3">
             <span className="font-serif italic font-bold text-base text-[#111111]">Vitaezy.</span>

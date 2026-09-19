@@ -24,7 +24,7 @@ export const HomePage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FBFBFA] text-[#111111]">
       {/* HERO SECTION (Editorial Luxury & Macro-Whitespace) */}
-      <section className="relative pt-24 pb-16 lg:pt-32 lg:pb-24 border-b border-[#EAEAEA]">
+      <section className="relative pt-24 pb-16 lg:pt-32 lg:pb-24 border-b border-[#EAEAEA] no-print">
         <div className="max-w-5xl mx-auto px-6 sm:px-8 text-center space-y-8">
           {/* Eyebrow badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[10px] uppercase tracking-[0.2em] font-mono text-[#787774] bg-[#F7F6F3] border border-[#EAEAEA]">
@@ -83,8 +83,8 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* WORD DOCUMENT STUDIO SECTION */}
-      <section className="py-12">
-        <div className="max-w-6xl mx-auto px-4 text-center mb-6">
+      <section className="py-12 print:py-0">
+        <div className="max-w-6xl mx-auto px-4 text-center mb-6 no-print">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider text-[#787774] bg-[#F7F6F3] border border-[#EAEAEA] mb-2">
             <FileText className="w-3 h-3 text-[#111111]" /> Trình soạn thảo văn bản Khổ A4
           </div>
@@ -101,7 +101,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* ARCHITECTURAL CAPABILITIES (Double-Bezel Nested Cards) */}
-      <section className="py-24 border-t border-[#EAEAEA] bg-white">
+      <section className="py-24 border-t border-[#EAEAEA] bg-white no-print">
         <div className="max-w-5xl mx-auto px-6">
           <div className="text-center max-w-2xl mx-auto mb-16 space-y-2">
             <span className="text-[10px] uppercase font-mono tracking-[0.2em] text-[#787774]">

@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { useGuestCvStore } from '../hooks/useGuestCvStore';
 import { PROFESSIONS } from '../utils/industryPresets';
+import { printCvDocument } from '../utils/printCv';
 import { 
   Printer, 
   FileJson, 
@@ -24,7 +25,7 @@ export const CvPreviewRenderer: React.FC = () => {
   const currentProfMeta = PROFESSIONS[profession];
 
   const handlePrint = () => {
-    window.print();
+    printCvDocument();
   };
 
   const handleExportJsonResume = () => {
