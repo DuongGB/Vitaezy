@@ -44,7 +44,10 @@ export const DashboardPage: React.FC = () => {
               {t('dashboard.btnStudio', 'Vào Studio Soạn Thảo')}
             </Button>
             <Button
-              onClick={() => logout()}
+              onClick={async () => {
+                await logout();
+                navigate('/');
+              }}
               variant="outline"
               className="bg-white/10 hover:bg-white/20 text-white border-white/30"
             >

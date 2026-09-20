@@ -38,13 +38,13 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
 
   if (variant === 'toggle') {
     return (
-      <div className={`inline-flex items-center rounded-full bg-[#F7F6F3] p-0.5 border border-[#EAEAEA] text-[11px] font-mono ${className}`}>
+      <div className={`inline-flex items-center rounded-full bg-[#F7F6F3] p-0.5 border border-[#EAEAEA] text-[11px] font-mono shrink-0 h-7 ${className}`}>
         <button
           type="button"
           onClick={() => handleLanguageChange('vi')}
-          className={`px-2.5 py-1 rounded-full transition-all ${
+          className={`w-7 h-6 flex items-center justify-center rounded-full transition-all text-center leading-none ${
             currentLangCode === 'vi'
-              ? 'bg-white text-[#111111] font-semibold shadow-sm'
+              ? 'bg-white text-[#111111] font-semibold shadow-xs'
               : 'text-[#787774] hover:text-[#111111]'
           }`}
         >
@@ -53,9 +53,9 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
         <button
           type="button"
           onClick={() => handleLanguageChange('en')}
-          className={`px-2.5 py-1 rounded-full transition-all ${
+          className={`w-7 h-6 flex items-center justify-center rounded-full transition-all text-center leading-none ${
             currentLangCode === 'en'
-              ? 'bg-white text-[#111111] font-semibold shadow-sm'
+              ? 'bg-white text-[#111111] font-semibold shadow-xs'
               : 'text-[#787774] hover:text-[#111111]'
           }`}
         >

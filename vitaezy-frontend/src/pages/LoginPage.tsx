@@ -13,7 +13,7 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
 
   // Tab mode: 'social' or 'admin'
-  const [authMode, setAuthMode] = useState<'social' | 'admin'>('admin');
+  const [authMode, setAuthMode] = useState<'social' | 'admin'>('social');
 
   // Admin form state
   const [username, setUsername] = useState('0356309561');
@@ -204,6 +204,20 @@ export const LoginPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
+                      setAuthMode('social');
+                      setErrorMsg(null);
+                    }}
+                    className={`px-2.5 py-1 rounded-md text-[10px] font-mono transition-all ${
+                      authMode === 'social'
+                        ? 'bg-white text-[#111111] font-semibold shadow-xs'
+                        : 'text-[#787774] hover:text-[#111111]'
+                    }`}
+                  >
+                    Người dùng
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
                       setAuthMode('admin');
                       setErrorMsg(null);
                     }}
@@ -214,20 +228,6 @@ export const LoginPage: React.FC = () => {
                     }`}
                   >
                     Quản trị
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode('social');
-                      setErrorMsg(null);
-                    }}
-                    className={`px-2.5 py-1 rounded-md text-[10px] font-mono transition-all ${
-                      authMode === 'social'
-                        ? 'bg-white text-[#111111] font-semibold shadow-xs'
-                        : 'text-[#787774] hover:text-[#111111]'
-                    }`}
-                  >
-                    OAuth
                   </button>
                 </div>
               </div>

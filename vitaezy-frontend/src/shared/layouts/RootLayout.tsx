@@ -20,33 +20,35 @@ export const RootLayout: React.FC = () => {
   const isAdminActive = pathname.startsWith('/admin');
 
   const getNavLinkClass = (isActive: boolean) =>
-    isActive
-      ? 'px-3.5 py-1.5 rounded-full bg-[#111111] text-white font-medium shadow-xs transition-all flex items-center gap-1.5'
-      : 'px-3 py-1.5 rounded-full text-[#787774] hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors flex items-center gap-1.5';
+    `whitespace-nowrap shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 leading-none ${
+      isActive
+        ? 'bg-[#111111] text-white shadow-xs'
+        : 'text-[#787774] hover:text-[#111111] hover:bg-[#F7F6F3]'
+    }`;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBFBFA] text-[#111111]">
       {/* Floating Island Header (Detached from top - High-End Agency Architecture) */}
       <header className="sticky top-4 z-40 px-4 sm:px-6 pointer-events-none no-print">
-        <div className="max-w-5xl mx-auto pointer-events-auto">
-          <div className="bg-white/85 backdrop-blur-xl border border-[#EAEAEA] rounded-full px-5 py-2.5 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.04)] flex items-center justify-between">
+        <div className="max-w-6xl mx-auto pointer-events-auto">
+          <div className="bg-white/85 backdrop-blur-xl border border-[#EAEAEA] rounded-full px-4 sm:px-5 h-[52px] min-h-[52px] shadow-[0_2px_12px_-2px_rgba(0,0,0,0.04)] flex items-center justify-between gap-3 shrink-0">
             {/* Logo */}
-            <Link to="/" className="flex items-center gap-2 group">
-              <span className="font-serif italic font-bold text-xl tracking-tight text-[#111111] group-hover:opacity-75 transition-opacity">
+            <Link to="/" className="flex items-center gap-2 group shrink-0">
+              <span className="font-serif italic font-bold text-xl tracking-tight text-[#111111] group-hover:opacity-75 transition-opacity whitespace-nowrap">
                 Vitaezy.
               </span>
-              <span className="hidden sm:inline-block px-2 py-0.5 text-[9px] uppercase tracking-[0.2em] font-mono text-[#787774] bg-[#F7F6F3] border border-[#EAEAEA] rounded-full">
+              <span className="hidden sm:inline-block px-2 py-0.5 text-[9px] uppercase tracking-[0.2em] font-mono text-[#787774] bg-[#F7F6F3] border border-[#EAEAEA] rounded-full whitespace-nowrap">
                 {t('nav.studioBadge', 'Studio')}
               </span>
             </Link>
 
             {/* Navigation Links */}
-            <nav className="hidden md:flex items-center space-x-1 text-xs">
+            <nav className="hidden md:flex items-center space-x-1 text-xs shrink-0">
               <Link
                 to="/"
                 className={getNavLinkClass(isEditorActive)}
               >
-                {t('nav.editor', 'Trình Soạn Thảo (Word)')}
+                {t('nav.editor', 'Soạn thảo Word')}
               </Link>
               {isAuthenticated && (
                 <>
@@ -54,21 +56,21 @@ export const RootLayout: React.FC = () => {
                     to="/dashboard"
                     className={getNavLinkClass(isDashboardActive)}
                   >
-                    <LayoutDashboard className={`w-3.5 h-3.5 ${isDashboardActive ? 'text-white' : 'text-[#787774]'}`} />
+                    <LayoutDashboard className={`w-3.5 h-3.5 shrink-0 ${isDashboardActive ? 'text-white' : 'text-[#787774]'}`} />
                     <span>{t('nav.dashboard', 'Bảng điều khiển')}</span>
                   </Link>
                   <Link
                     to="/cvs"
                     className={getNavLinkClass(isCvsActive)}
                   >
-                    <FileText className={`w-3.5 h-3.5 ${isCvsActive ? 'text-white' : 'text-[#787774]'}`} />
+                    <FileText className={`w-3.5 h-3.5 shrink-0 ${isCvsActive ? 'text-white' : 'text-[#787774]'}`} />
                     <span>{t('nav.cvs', 'Hồ sơ CV')}</span>
                   </Link>
                   <Link
                     to="/portfolios"
                     className={getNavLinkClass(isPortfoliosActive)}
                   >
-                    <Globe className={`w-3.5 h-3.5 ${isPortfoliosActive ? 'text-white' : 'text-[#787774]'}`} />
+                    <Globe className={`w-3.5 h-3.5 shrink-0 ${isPortfoliosActive ? 'text-white' : 'text-[#787774]'}`} />
                     <span>{t('nav.portfolios', 'Portfolios')}</span>
                   </Link>
                   {user?.role === 'ADMIN' && (
@@ -76,7 +78,7 @@ export const RootLayout: React.FC = () => {
                       to="/admin/users"
                       className={getNavLinkClass(isAdminActive)}
                     >
-                      <ShieldCheck className={`w-3.5 h-3.5 ${isAdminActive ? 'text-white' : 'text-[#787774]'}`} />
+                      <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${isAdminActive ? 'text-white' : 'text-[#787774]'}`} />
                       <span>Quản trị</span>
                     </Link>
                   )}
@@ -91,36 +93,39 @@ export const RootLayout: React.FC = () => {
             </nav>
 
             {/* Actions: Language Switcher + Auth Actions */}
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 shrink-0">
               {/* Language Switcher */}
               <LanguageSwitcher variant="toggle" />
               {isAuthenticated && user ? (
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-2 pl-2">
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 pl-1">
                     {user.avatarUrl ? (
                       <img
-                        className="h-6 w-6 rounded-full border border-[#EAEAEA] object-cover"
+                        className="h-6 w-6 rounded-full border border-[#EAEAEA] object-cover shrink-0"
                         src={user.avatarUrl}
                         alt="User"
                       />
                     ) : (
-                      <div className="h-6 w-6 rounded-full bg-[#111111] text-white flex items-center justify-center text-[10px] font-bold">
+                      <div className="h-6 w-6 rounded-full bg-[#111111] text-white flex items-center justify-center text-[10px] font-bold shrink-0">
                         {user.name?.[0]?.toUpperCase() || 'U'}
                       </div>
                     )}
-                    <span className="text-xs font-medium text-[#111111] hidden sm:inline">
+                    <span className="text-xs font-medium text-[#111111] hidden lg:inline max-w-[130px] truncate whitespace-nowrap">
                       {user.name}
                     </span>
                     {user.role === 'ADMIN' && (
-                      <span className="hidden sm:inline-block px-1.5 py-0.2 rounded-full text-[9px] font-mono uppercase bg-[#111111] text-white tracking-widest">
+                      <span className="hidden sm:inline-block px-1.5 py-0.5 rounded-full text-[9px] font-mono uppercase bg-[#111111] text-white tracking-widest shrink-0">
                         Admin
                       </span>
                     )}
                   </div>
 
                   <button
-                    onClick={() => logout()}
-                    className="p-1.5 text-[#787774] hover:text-[#111111] rounded-full hover:bg-[#F7F6F3] transition-colors"
+                    onClick={async () => {
+                      await logout();
+                      navigate('/');
+                    }}
+                    className="p-1.5 text-[#787774] hover:text-[#111111] rounded-full hover:bg-[#F7F6F3] transition-colors shrink-0"
                     title="Đăng xuất"
                   >
                     <LogOut className="w-3.5 h-3.5" />

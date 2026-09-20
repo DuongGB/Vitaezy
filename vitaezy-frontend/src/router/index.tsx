@@ -24,7 +24,15 @@ const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <HomePage />, // Công khai không cần login
+        element: <HomePage />, // Công khai không cần login (Trình soạn thảo khổ A4 chuẩn Word)
+      },
+      {
+        path: 'editor',
+        element: <HomePage />, // Alias trực tiếp tới Studio
+      },
+      {
+        path: 'templates',
+        element: <TemplateGalleryPage />, // Công khai: Khách xem và duyệt mẫu tự do
       },
       {
         element: <ProtectedRoute />,
@@ -40,10 +48,6 @@ const router = createBrowserRouter([
           {
             path: 'cvs/:cvId/edit',
             element: <CvEditorPage />,
-          },
-          {
-            path: 'templates',
-            element: <TemplateGalleryPage />,
           },
           {
             path: 'portfolios',

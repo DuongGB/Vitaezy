@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../features/auth/hooks/useAuth';
 import { useTemplates } from '../features/portfolio/hooks/useTemplates';
 import { Template, TemplateCategory } from '@/types';
 import { LoadingSpinner } from '@/shared/ui/LoadingSpinner';
@@ -8,6 +10,8 @@ import { CreatePortfolioModal } from '../features/portfolio/components/CreatePor
 
 export const TemplateGalleryPage: React.FC = () => {
   const { t } = useTranslation();
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [selectedCategory, setSelectedCategory] = useState<TemplateCategory | ''>('');
   const [selectedTemplateForCreate, setSelectedTemplateForCreate] = useState<string | null>(null);
   const { data: templates, isLoading } = useTemplates(selectedCategory || undefined);
@@ -74,7 +78,13 @@ export const TemplateGalleryPage: React.FC = () => {
                 <div className="pt-3 border-t border-gray-100 flex justify-end">
                   <Button 
                     size="sm" 
-                    onClick={() => setSelectedTemplateForCreate(template.id)}
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        navigate('/login');
+                        return;
+                      }
+                      setSelectedTemplateForCreate(template.id);
+                    }}
                     className="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
                   >
                     Dùng mẫu này tạo Portfolio

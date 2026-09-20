@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { authApi } from '../api/authApi';
 
@@ -69,6 +70,8 @@ export const useAuth = () => {
     }
   }, [data, isError, setUser, logout]);
 
+  const navigate = useNavigate();
+
   const handleLogout = useCallback(async () => {
     try {
       await authApi.logout();
@@ -76,8 +79,9 @@ export const useAuth = () => {
       // Logout API failed — clear local state anyway
     } finally {
       logout();
+      navigate('/');
     }
-  }, [logout]);
+  }, [logout, navigate]);
 
   const handleLogoutAll = useCallback(async () => {
     try {
@@ -86,8 +90,9 @@ export const useAuth = () => {
       // Logout API failed — clear local state anyway
     } finally {
       logout();
+      navigate('/');
     }
-  }, [logout]);
+  }, [logout, navigate]);
 
   return {
     user,
