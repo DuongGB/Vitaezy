@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { SectionType } from '../../../types';
 import { ProfessionType, INDUSTRY_PRESETS, PresetSection } from '../utils/industryPresets';
+import { translateCvData } from '../utils/cvContentTranslator';
 
 export interface PersonalInfo {
   fullName: string;
@@ -19,6 +20,7 @@ export type WordFontSize = '10pt' | '11pt' | '12pt';
 export type WordMargins = 'normal' | 'narrow' | 'wide';
 export type WordLayout = 'single' | 'two-column';
 export type WordAlign = 'left' | 'center' | 'justify';
+export type WordBorderStyle = 'solid' | 'double' | 'dashed' | 'dotted' | 'none';
 
 export interface ThemeConfig {
   fontFamily: string;
@@ -45,6 +47,8 @@ export interface GuestCvState {
   zoomLevel: number;
   showRuler: boolean;
   hiddenSections: Record<number, boolean>;
+  headerBorderStyle: WordBorderStyle;
+  headerBorderColor: string;
 
   // Actions
   setProfession: (profession: ProfessionType) => void;
@@ -60,6 +64,7 @@ export interface GuestCvState {
   updateThemeConfig: (config: Partial<ThemeConfig>) => void;
   setActiveView: (view: 'preview' | 'edit') => void;
   resetToPreset: (profession?: ProfessionType) => void;
+  translateCvToLanguage: (targetLang: 'vi' | 'en') => void;
 
   // Word Formatter Actions
   setDocFont: (font: WordFont) => void;
@@ -71,6 +76,8 @@ export interface GuestCvState {
   setZoomLevel: (zoom: number) => void;
   setShowRuler: (show: boolean) => void;
   toggleSectionVisibility: (index: number) => void;
+  setHeaderBorderStyle: (style: WordBorderStyle) => void;
+  setHeaderBorderColor: (color: string) => void;
 }
 
 const getDefaultPreset = (type: ProfessionType = 'TECH') => {
@@ -106,6 +113,8 @@ const getDefaultPreset = (type: ProfessionType = 'TECH') => {
     zoomLevel: 100,
     showRuler: true,
     hiddenSections: {},
+    headerBorderStyle: 'solid' as WordBorderStyle,
+    headerBorderColor: '#111111',
   };
 };
 
@@ -213,6 +222,16 @@ export const useGuestCvStore = create<GuestCvState>()(
         set(getDefaultPreset(targetProf));
       },
 
+      translateCvToLanguage: (targetLang: 'vi' | 'en') => {
+        const { targetPosition, personalInfo, sections } = get();
+        const translated = translateCvData(targetPosition, personalInfo, sections, targetLang);
+        set({
+          targetPosition: translated.targetPosition,
+          personalInfo: translated.personalInfo,
+          sections: translated.sections,
+        });
+      },
+
       // Word formatting actions
       setDocFont: (docFont: WordFont) => set({ docFont }),
       setDocFontSize: (docFontSize: WordFontSize) => set({ docFontSize }),
@@ -230,6 +249,8 @@ export const useGuestCvStore = create<GuestCvState>()(
           },
         }));
       },
+      setHeaderBorderStyle: (headerBorderStyle: WordBorderStyle) => set({ headerBorderStyle }),
+      setHeaderBorderColor: (headerBorderColor: string) => set({ headerBorderColor }),
     }),
     {
       name: 'vitaezy_guest_cv_draft',

@@ -89,9 +89,13 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
     } else if (type === 'SKILL') {
       initialContent = {
         items: [
-          { id: `sk-${Date.now()}-1`, name: 'Kỹ năng chuyên môn 1', level: 'Advanced' },
-          { id: `sk-${Date.now()}-2`, name: 'Kỹ năng chuyên môn 2', level: 'Intermediate' },
-          { id: `sk-${Date.now()}-3`, name: 'Kỹ năng quản lý', level: 'Advanced' },
+          {
+            id: `sk-${Date.now()}-1`,
+            name: t('canvas.newSkillCategory', 'Kỹ năng chuyên môn'),
+            category: t('canvas.newSkillCategory', 'Kỹ năng chuyên môn'),
+            description: '• TypeScript, ReactJS, Next.js, Tailwind CSS\n• State management, Clean Architecture, RESTful API Integration',
+            level: 'Advanced',
+          },
         ],
       };
     } else if (type === 'PROJECT') {
@@ -106,10 +110,24 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
           },
         ],
       };
+    } else if (type === 'CERTIFICATION') {
+      initialContent = {
+        items: [
+          {
+            id: `cert-${Date.now()}`,
+            name: t('canvas.newCertName', 'Chứng chỉ / Giải thưởng đạt được'),
+            year: '2023',
+          },
+        ],
+      };
     } else {
       initialContent = {
         items: [
-          { id: `custom-${Date.now()}`, name: 'Nội dung chứng chỉ hoặc giải thưởng đạt được', year: '2023' },
+          {
+            id: `custom-${Date.now()}`,
+            name: t('canvas.newCustomItemTitle', 'Mục tùy chỉnh mới'),
+            year: '2024',
+          },
         ],
       };
     }
@@ -263,13 +281,13 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
                   {t('editor.blockEducation', '+ Khối Học vấn (Education)')}
                 </button>
                 <button
-                  onClick={() => handleInsertComponent('CERTIFICATION', t('cv.sections.certifications', 'Chứng chỉ chuyên môn'))}
+                  onClick={() => handleInsertComponent('CERTIFICATION', t('cv.sections.certifications', 'Chứng chỉ & Giải thưởng'))}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#F7F6F3] transition-colors text-[#111111]"
                 >
                   {t('editor.blockCertification', '+ Khối Chứng chỉ (Certifications)')}
                 </button>
                 <button
-                  onClick={() => handleInsertComponent('CUSTOM', t('cv.sections.custom', 'Công trình & Giải thưởng'))}
+                  onClick={() => handleInsertComponent('CUSTOM', t('cv.sections.custom', 'Khối tùy chỉnh'))}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[#F7F6F3] transition-colors text-[#111111]"
                 >
                   {t('editor.blockCustom', '+ Khối Tùy chỉnh (Custom Block)')}

@@ -81,6 +81,7 @@ export interface PresetSection {
   title: string;
   orderIndex: number;
   content: Record<string, any>;
+  column?: 'left' | 'right';
 }
 
 export interface IndustryPresetData {
@@ -143,12 +144,55 @@ export const INDUSTRY_PRESETS: Record<ProfessionType, IndustryPresetData> = {
         orderIndex: 1,
         content: {
           items: [
-            { id: 'sk-1', name: 'Java 21 / Spring Boot 3', level: 'Expert' },
-            { id: 'sk-2', name: 'React 18 / TypeScript / Next.js', level: 'Advanced' },
-            { id: 'sk-3', name: 'PostgreSQL / Redis / Elasticsearch', level: 'Expert' },
-            { id: 'sk-4', name: 'Docker / Kubernetes / AWS', level: 'Advanced' },
-            { id: 'sk-5', name: 'System Design / Distributed Systems', level: 'Advanced' },
-            { id: 'sk-6', name: 'Spring AI & Vector Embeddings', level: 'Intermediate' },
+            {
+              id: 'sk-1',
+              name: 'Backend',
+              category: 'Backend',
+              description: 'Java, Spring Boot, Spring MVC, Spring Data JPA, Spring Security, RESTful APIs, OAuth2',
+              level: 'Expert',
+            },
+            {
+              id: 'sk-2',
+              name: 'Frontend',
+              category: 'Frontend',
+              description: 'ReactJS, JavaScript, HTML, CSS, i18n, Chart.js',
+              level: 'Advanced',
+            },
+            {
+              id: 'sk-3',
+              name: 'AI & Machine Learning',
+              category: 'AI & Machine Learning',
+              description: 'AI API Integration, Gemini AI, AI-powered Analysis, Recommendation Systems',
+              level: 'Advanced',
+            },
+            {
+              id: 'sk-4',
+              name: 'Database',
+              category: 'Database',
+              description: 'MySQL/MariaDB, PostgreSQL, MongoDB, SQL Server',
+              level: 'Expert',
+            },
+            {
+              id: 'sk-5',
+              name: 'System & Integration',
+              category: 'System & Integration',
+              description: 'Redis, WebSocket, RabbitMQ, Apache Kafka',
+              level: 'Advanced',
+            },
+            {
+              id: 'sk-6',
+              name: 'Cloud & DevOps',
+              category: 'Cloud & DevOps',
+              description: 'AWS S3, EC2, AWS CloudWatch, Docker, Git, GitHub/GitLab',
+              level: 'Advanced',
+            },
+            {
+              id: 'sk-7',
+              name: 'Monitoring & Tools',
+              category: 'Monitoring & Tools',
+              description: 'Prometheus, Grafana, Postman, DBeaver, MySQL Workbench, MongoDB Compass, IntelliJ IDEA, Antigravity',
+              level: 'Advanced',
+            },
           ],
         },
       },
@@ -259,11 +303,27 @@ export const INDUSTRY_PRESETS: Record<ProfessionType, IndustryPresetData> = {
         orderIndex: 2,
         content: {
           items: [
-            { id: 'sk-cr-1', name: 'Figma / FigJam / Tokens Studio', level: 'Expert' },
-            { id: 'sk-cr-2', name: 'Design System & Component Architecture', level: 'Expert' },
-            { id: 'sk-cr-3', name: 'User Research & Usability Testing', level: 'Advanced' },
-            { id: 'sk-cr-4', name: 'Prototyping / Framer / Principle', level: 'Advanced' },
-            { id: 'sk-cr-5', name: 'HTML/CSS & Tailwind knowledge', level: 'Intermediate' },
+            {
+              id: 'sk-cr-1',
+              name: 'UI/UX Design & Design Systems',
+              category: 'UI/UX Design & Design Systems',
+              description: '• Figma, Tokens Studio, Component Libraries, Interactive Prototyping\n• Wireframing, User Flow, Information Architecture, Accessibility (WCAG 2.1)',
+              level: 'Expert',
+            },
+            {
+              id: 'sk-cr-2',
+              name: 'User Research & Testing',
+              category: 'User Research & Testing',
+              description: '• Phỏng vấn người dùng, Usability Testing, A/B Testing, Heuristic Evaluation\n• Phân tích chỉ số trải nghiệm người dùng (SUS, CES, Task Completion Rate)',
+              level: 'Advanced',
+            },
+            {
+              id: 'sk-cr-3',
+              name: 'Visual & Motion Tools',
+              category: 'Visual & Motion Tools',
+              description: '• Adobe Illustrator, Photoshop, After Effects, Framer, Principle\n• Hiểu biết nền tảng HTML5/CSS3 và Tailwind CSS hỗ trợ phối hợp cùng Frontend',
+              level: 'Advanced',
+            },
           ],
         },
       },
@@ -328,11 +388,27 @@ export const INDUSTRY_PRESETS: Record<ProfessionType, IndustryPresetData> = {
         orderIndex: 1,
         content: {
           items: [
-            { id: 'sk-b-1', name: 'Product Strategy & Roadmap Planning', level: 'Expert' },
-            { id: 'sk-b-2', name: 'Product-Led Growth (PLG) & Unit Economics', level: 'Expert' },
-            { id: 'sk-b-3', name: 'Data Analytics (SQL, Mixpanel, Amplitude)', level: 'Advanced' },
-            { id: 'sk-b-4', name: 'Agile/Scrum Management & Cross-functional Leadership', level: 'Expert' },
-            { id: 'sk-b-5', name: 'Financial Modeling & Pricing Strategy', level: 'Advanced' },
+            {
+              id: 'sk-b-1',
+              name: 'Chiến lược Sản phẩm & Tăng trưởng',
+              category: 'Chiến lược Sản phẩm & Tăng trưởng',
+              description: '• Product-Led Growth (PLG), Unit Economics, Go-To-Market (GTM) Strategy\n• Phân tích thị trường, định vị giá trị sản phẩm (Value Proposition), Định giá chiến lược',
+              level: 'Expert',
+            },
+            {
+              id: 'sk-b-2',
+              name: 'Phân tích Dữ liệu & Ra quyết định',
+              category: 'Phân tích Dữ liệu & Ra quyết định',
+              description: '• SQL dữ liệu phức tạp, Mixpanel, Amplitude, Google Analytics 4, Tableau\n• Thiết kế và phân tích thử nghiệm A/B Testing, Cohort Analysis, Funnel Optimization',
+              level: 'Advanced',
+            },
+            {
+              id: 'sk-b-3',
+              name: 'Vận hành Agile & Lãnh đạo',
+              category: 'Vận hành Agile & Lãnh đạo',
+              description: '• Quản trị Agile/Scrum, Jira, Confluence, Roadmapping đa chức năng\n• Thúc đẩy phối hợp liên phòng ban (Engineering, Design, Marketing, Sales, C-Level)',
+              level: 'Expert',
+            },
           ],
         },
       },

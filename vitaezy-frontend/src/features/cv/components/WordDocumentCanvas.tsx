@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useGuestCvStore } from '../hooks/useGuestCvStore';
+import { useGuestCvStore, WordBorderStyle } from '../hooks/useGuestCvStore';
 import { 
   ArrowUp, 
   ArrowDown, 
+  ArrowLeft,
+  ArrowRight,
   Trash2, 
   Plus, 
   ExternalLink,
@@ -12,11 +14,187 @@ import {
   Wrench,
   FolderGit2,
   Award,
-  BookOpen
+  BookOpen,
+  Bold,
+  Italic,
+  Underline,
+  Strikethrough,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
+  List,
+  ListOrdered,
+  Link2,
+  RemoveFormatting,
+  Highlighter,
+  Keyboard,
+  X,
+  Check,
+  FileText,
+  Palette,
+  Minus
 } from 'lucide-react';
 
+// BORDER STYLES PRESETS
+const BORDER_STYLE_CONFIG: Record<WordBorderStyle, { label: string; borderClass: string; cssStyle: React.CSSProperties }> = {
+  solid: { label: 'Nét liền (Chuẩn)', borderClass: 'border-b-2', cssStyle: { borderBottomStyle: 'solid', borderBottomWidth: '2px' } },
+  double: { label: 'Nét đôi (Harvard / ATS)', borderClass: 'border-b-4', cssStyle: { borderBottomStyle: 'double', borderBottomWidth: '4px' } },
+  dashed: { label: 'Nét đứt (Modern)', borderClass: 'border-b-2', cssStyle: { borderBottomStyle: 'dashed', borderBottomWidth: '2px' } },
+  dotted: { label: 'Nét chấm (Creative)', borderClass: 'border-b-2', cssStyle: { borderBottomStyle: 'dotted', borderBottomWidth: '2px' } },
+  none: { label: 'Không đường kẻ', borderClass: 'border-b-0', cssStyle: { borderBottomStyle: 'none' } },
+};
+
+// COLOR PALETTES FOR WORD CUSTOMIZATION
+const BORDER_COLORS = [
+  { name: 'Classic Black', value: '#111111', bgClass: 'bg-[#111111]' },
+  { name: 'Corporate Navy', value: '#1e3a8a', bgClass: 'bg-blue-900' },
+  { name: 'Slate Gray', value: '#475569', bgClass: 'bg-slate-600' },
+  { name: 'Burgundy Executive', value: '#881337', bgClass: 'bg-rose-900' },
+  { name: 'Emerald Forest', value: '#047857', bgClass: 'bg-emerald-700' },
+  { name: 'Royal Blue', value: '#2563eb', bgClass: 'bg-blue-600' },
+];
+
+/**
+ * Rich ContentEditable block for multi-line description or summary.
+ * Preserves caret position while typing, synchronizes onBlur and onInput debounce.
+ */
+interface RichEditorProps {
+  value: string;
+  onChange: (val: string) => void;
+  placeholder?: string;
+  className?: string;
+  onOpenLinkDialog?: () => void;
+}
+
+const WordRichEditor: React.FC<RichEditorProps> = ({
+  value,
+  onChange,
+  placeholder,
+  className = '',
+  onOpenLinkDialog,
+}) => {
+  const editorRef = useRef<HTMLDivElement>(null);
+  const isComposingRef = useRef(false);
+
+  // Initialize innerHTML once or when changed externally (not during user typing)
+  useEffect(() => {
+    if (!editorRef.current) return;
+    const currentHtml = editorRef.current.innerHTML;
+    // Only update if different and not currently focused
+    if (document.activeElement !== editorRef.current && currentHtml !== value) {
+      editorRef.current.innerHTML = value || '';
+    }
+  }, [value]);
+
+  const handleInput = () => {
+    if (editorRef.current && !isComposingRef.current) {
+      onChange(editorRef.current.innerHTML);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+    const ctrlKey = isMac ? e.metaKey : e.ctrlKey;
+
+    if (ctrlKey) {
+      switch (e.key.toLowerCase()) {
+        case 'b':
+          e.preventDefault();
+          document.execCommand('bold', false);
+          handleInput();
+          break;
+        case 'i':
+          e.preventDefault();
+          document.execCommand('italic', false);
+          handleInput();
+          break;
+        case 'u':
+          e.preventDefault();
+          document.execCommand('underline', false);
+          handleInput();
+          break;
+        case 'k':
+          e.preventDefault();
+          if (onOpenLinkDialog) {
+            onOpenLinkDialog();
+          } else {
+            const url = prompt('Nhập đường dẫn URL (Link):', 'https://');
+            if (url) {
+              document.execCommand('createLink', false, url);
+              handleInput();
+            }
+          }
+          break;
+        case 'l':
+          e.preventDefault();
+          document.execCommand('justifyLeft', false);
+          handleInput();
+          break;
+        case 'e':
+          e.preventDefault();
+          document.execCommand('justifyCenter', false);
+          handleInput();
+          break;
+        case 'r':
+          e.preventDefault();
+          document.execCommand('justifyRight', false);
+          handleInput();
+          break;
+        case 'j':
+          e.preventDefault();
+          document.execCommand('justifyFull', false);
+          handleInput();
+          break;
+        case 'z':
+          // Let native undo occur, update on next tick
+          setTimeout(handleInput, 0);
+          break;
+        case 'y':
+          // Let native redo occur, update on next tick
+          setTimeout(handleInput, 0);
+          break;
+        case ' ':
+        case '\\':
+          e.preventDefault();
+          document.execCommand('removeFormat', false);
+          handleInput();
+          break;
+        default:
+          break;
+      }
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      if (e.shiftKey) {
+        document.execCommand('outdent', false);
+      } else {
+        document.execCommand('indent', false);
+      }
+      handleInput();
+    }
+  };
+
+  return (
+    <div
+      ref={editorRef}
+      contentEditable
+      suppressContentEditableWarning
+      onInput={handleInput}
+      onBlur={handleInput}
+      onKeyDown={handleKeyDown}
+      onCompositionStart={() => { isComposingRef.current = true; }}
+      onCompositionEnd={() => {
+        isComposingRef.current = false;
+        handleInput();
+      }}
+      data-placeholder={placeholder}
+      className={`word-rich-editable outline-none focus:bg-blue-50/30 rounded p-1 transition-colors min-h-[1.5em] leading-relaxed empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400 empty:before:italic empty:before:pointer-events-none ${className}`}
+    />
+  );
+};
+
 export const WordDocumentCanvas: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const {
     targetPosition,
     personalInfo,
@@ -26,13 +204,51 @@ export const WordDocumentCanvas: React.FC = () => {
     docMargins,
     docLayout,
     docAlign,
+    docLineHeight,
     zoomLevel,
+    headerBorderStyle,
+    headerBorderColor,
     updateTargetPosition,
     updatePersonalInfo,
     updateSection,
     deleteSection,
     moveSection,
+    setHeaderBorderStyle,
+    setHeaderBorderColor,
+    setDocLineHeight,
+    setZoomLevel,
+    translateCvToLanguage,
   } = useGuestCvStore();
+
+  // Auto-translate ALL CV content (titles, target position, summaries, roles, skills, education) when language switches (vi <-> en)
+  const prevLangRef = useRef(i18n.language && i18n.language.startsWith('en') ? 'en' : 'vi');
+
+  useEffect(() => {
+    const currentLang = i18n.language && i18n.language.startsWith('en') ? 'en' : 'vi';
+    if (prevLangRef.current !== currentLang) {
+      prevLangRef.current = currentLang;
+      translateCvToLanguage(currentLang);
+    }
+  }, [i18n.language, translateCvToLanguage]);
+
+  // Floating Mini-Toolbar State
+  const [floatingToolbarPos, setFloatingToolbarPos] = useState<{ top: number; left: number } | null>(null);
+  const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
+  const [linkText, setLinkText] = useState('');
+  const savedSelectionRangeRef = useRef<Range | null>(null);
+
+  // Word Shortcuts Modal
+  const [isShortcutModalOpen, setIsShortcutModalOpen] = useState(false);
+  // Word Style Customization Popover
+  const [isCustomStyleOpen, setIsCustomStyleOpen] = useState(false);
+
+  // Quick Notification Toast
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 2500);
+  };
 
   // Font mapping
   const fontClass = 
@@ -41,8 +257,8 @@ export const WordDocumentCanvas: React.FC = () => {
 
   // Font size mapping
   const sizeStyle = {
-    fontSize: docFontSize === '10pt' ? '13px' : docFontSize === '12pt' ? '16px' : '14px',
-    lineHeight: '1.6',
+    fontSize: docFontSize === '10pt' ? '13px' : docFontSize === '12pt' ? '16px' : '14.5px',
+    lineHeight: docLineHeight || '1.6',
   };
 
   // Margins mapping
@@ -54,6 +270,13 @@ export const WordDocumentCanvas: React.FC = () => {
   const alignClass = 
     docAlign === 'center' ? 'text-center' :
     docAlign === 'justify' ? 'text-justify' : 'text-left';
+
+  // Section Header Border Style
+  const borderMeta = BORDER_STYLE_CONFIG[headerBorderStyle || 'solid'];
+  const headerBorderCustomStyle: React.CSSProperties = {
+    ...borderMeta.cssStyle,
+    borderBottomColor: headerBorderColor || '#111111',
+  };
 
   // Inline Handlers for Section Items
   const handleItemChange = (sectionIdx: number, itemIdx: number, field: string, val: string) => {
@@ -74,34 +297,43 @@ export const WordDocumentCanvas: React.FC = () => {
     if (sec.type === 'EXPERIENCE') {
       items.push({
         id: `exp-${Date.now()}`,
-        role: t('canvas.rolePlaceholder', 'Chức danh...'),
-        company: t('canvas.companyPlaceholder', 'Tên công ty / Tổ chức...'),
-        duration: '2023 - Present',
-        description: '• ' + t('canvas.descPlaceholder', 'Mô tả trách nhiệm và kết quả...'),
+        role: t('canvas.rolePlaceholder', 'Chức danh mới...'),
+        company: t('canvas.companyPlaceholder', 'Tên công ty / Doanh nghiệp...'),
+        duration: '2023 - Hiện tại',
+        description: '• Đảm nhận vai trò then chốt và hoàn thành xuất sắc các mục tiêu.\n• Áp dụng kỹ thuật tối ưu hóa giúp nâng cao năng suất 25%.',
       });
     } else if (sec.type === 'SKILL') {
-      items.push({ id: `sk-${Date.now()}`, name: t('canvas.skillNamePlaceholder', 'Kỹ năng mới'), level: 'Advanced' });
+      items.push({
+        id: `sk-${Date.now()}`,
+        name: t('canvas.newSkillCategory', 'Kỹ năng mới'),
+        category: t('canvas.newSkillCategory', 'Kỹ năng mới'),
+        description: 'Chi tiết kỹ năng, công nghệ...',
+        level: 'Advanced',
+      });
     } else if (sec.type === 'EDUCATION') {
       items.push({
         id: `edu-${Date.now()}`,
         degree: t('canvas.degreePlaceholder', 'Bằng cấp / Ngành học...'),
         institution: t('canvas.institutionPlaceholder', 'Tên trường / Học viện...'),
-        year: '2023',
-        score: t('canvas.scorePlaceholder', 'Xếp loại / GPA...'),
+        year: '2020 - 2024',
+        score: t('canvas.scorePlaceholder', 'Xếp loại: Giỏi / GPA 3.6'),
       });
     } else if (sec.type === 'PROJECT') {
       items.push({
         id: `proj-${Date.now()}`,
-        title: t('canvas.projectTitlePlaceholder', 'Tên dự án...'),
-        role: t('canvas.projectRolePlaceholder', 'Vai trò...'),
-        link: '',
-        description: t('canvas.projectDescPlaceholder', 'Mô tả ngắn gọn kết quả đạt được.'),
+        title: t('canvas.projectTitlePlaceholder', 'Tên dự án tiêu biểu...'),
+        role: t('canvas.projectRolePlaceholder', 'Trưởng nhóm / Thành viên chính'),
+        link: 'https://github.com',
+        description: 'Phát triển kiến trúc hệ thống, tích hợp các module tự động hóa và tối ưu trải nghiệm người dùng.',
       });
+    } else if (sec.type === 'CERTIFICATION') {
+      items.push({ id: `cert-${Date.now()}`, name: t('canvas.newCertName', 'Chứng chỉ / Giải thưởng đạt được'), year: '2024' });
     } else {
-      items.push({ id: `item-${Date.now()}`, name: t('canvas.certNamePlaceholder', 'Mục mới thêm'), year: '' });
+      items.push({ id: `custom-${Date.now()}`, name: t('canvas.newCustomItemTitle', 'Mục tùy chỉnh mới'), year: '2024' });
     }
 
     updateSection(sectionIdx, { content: { items } });
+    showToast('Đã thêm một mục mới vào khối!');
   };
 
   const handleRemoveItem = (sectionIdx: number, itemIdx: number) => {
@@ -112,63 +344,235 @@ export const WordDocumentCanvas: React.FC = () => {
     updateSection(sectionIdx, { content: { items } });
   };
 
+  // FLOATING MINI-TOOLBAR DETECTION (Like MS Word on text selection)
+  const updateSelectionToolbar = useCallback(() => {
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || !selection.toString().trim()) {
+      setFloatingToolbarPos(null);
+      return;
+    }
+
+    // Check if selection is within the document sheet
+    const sheet = document.getElementById('word-a4-sheet');
+    if (!sheet || !sheet.contains(selection.anchorNode)) {
+      setFloatingToolbarPos(null);
+      return;
+    }
+
+    try {
+      const range = selection.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setFloatingToolbarPos({
+          top: rect.top - 48,
+          left: Math.max(16, rect.left + rect.width / 2 - 170),
+        });
+      }
+    } catch {
+      setFloatingToolbarPos(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    document.addEventListener('selectionchange', updateSelectionToolbar);
+    window.addEventListener('scroll', updateSelectionToolbar, true);
+    return () => {
+      document.removeEventListener('selectionchange', updateSelectionToolbar);
+      window.removeEventListener('scroll', updateSelectionToolbar, true);
+    };
+  }, [updateSelectionToolbar]);
+
+  // Command Execution for Word Toolbar
+  const executeWordCmd = (command: string, value: string | undefined = undefined) => {
+    document.execCommand(command, false, value);
+    updateSelectionToolbar();
+  };
+
+  // Open Link Dialog
+  const handleOpenLinkModal = () => {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0) {
+      savedSelectionRangeRef.current = sel.getRangeAt(0).cloneRange();
+      setLinkText(sel.toString() || '');
+    }
+    setLinkUrl('https://');
+    setIsLinkModalOpen(true);
+  };
+
+  // Apply Link
+  const handleApplyLink = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!linkUrl) return;
+
+    if (savedSelectionRangeRef.current) {
+      const sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(savedSelectionRangeRef.current);
+      }
+    }
+
+    document.execCommand('createLink', false, linkUrl);
+    setIsLinkModalOpen(false);
+    showToast('Đã chèn liên kết Hyperlink!');
+  };
+
+  // GLOBAL KEYBOARD SHORTCUTS LISTENER FOR WORD CANVAS
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+      const ctrlKey = isMac ? e.metaKey : e.ctrlKey;
+
+      // F1 or Ctrl+/ -> Open Word Shortcuts Cheatsheet
+      if (e.key === 'F1' || (ctrlKey && e.key === '/')) {
+        e.preventDefault();
+        setIsShortcutModalOpen((prev) => !prev);
+        return;
+      }
+
+      // Ctrl+S -> Quick Save feedback
+      if (ctrlKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        showToast('Bản nháp Word đã được tự động lưu vào bộ nhớ!');
+        return;
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
+
+  // REAL-TIME WORD AND CHARACTER COUNT CALCULATION
+  const { wordCount, charCount } = useMemo(() => {
+    let fullText = `${personalInfo.fullName} ${targetPosition} ${personalInfo.summary} `;
+    sections.forEach((sec) => {
+      fullText += `${sec.title} `;
+      const items = (sec.content as any)?.items || [];
+      items.forEach((item: any) => {
+        fullText += `${item.role || ''} ${item.company || ''} ${item.degree || ''} ${item.institution || ''} ${item.name || ''} ${item.title || ''} ${item.description || ''} `;
+      });
+    });
+    // Strip HTML tags for clean text counting
+    const cleanText = fullText.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
+    const words = cleanText ? cleanText.split(/\s+/).length : 0;
+    return { wordCount: words, charCount: cleanText.length };
+  }, [personalInfo, targetPosition, sections]);
+
+  // Helper to determine whether a section belongs to 'left' or 'right' column in two-column mode
+  const getSectionColumn = useCallback((section: any): 'left' | 'right' => {
+    if (section.column === 'left' || section.column === 'right') {
+      return section.column;
+    }
+    // Default fallback based on section type
+    return (section.type === 'SKILL' || section.type === 'EDUCATION' || section.type === 'CERTIFICATION')
+      ? 'left'
+      : 'right';
+  }, []);
+
   // Render an individual section component
-  const renderSectionBlock = (section: any, idx: number) => {
+  const renderSectionBlock = (section: any, idx: number, isSidebar: boolean = false) => {
     const items = (section.content as any)?.items || [];
 
     return (
       <div 
         key={idx} 
-        className="group/section relative transition-all rounded-lg p-2.5 -mx-2.5 hover:bg-slate-50/60 border border-transparent hover:border-slate-200/80"
+        className="group/section relative transition-all rounded-lg p-2.5 -mx-2.5 hover:bg-slate-50/80 border border-transparent hover:border-slate-200/90"
       >
         {/* Floating Word Action Toolbar on Hover */}
-        <div className="absolute top-1 right-1 opacity-0 group-hover/section:opacity-100 transition-opacity bg-white border border-[#EAEAEA] rounded-md shadow-sm flex items-center gap-0.5 p-0.5 z-20 no-print">
+        <div className="absolute top-1 right-1 opacity-0 group-hover/section:opacity-100 transition-opacity bg-white border border-[#CBD5E1] rounded-lg shadow-md flex items-center gap-0.5 p-1 z-20 no-print">
           <button
             onClick={() => moveSection(idx, idx - 1)}
             disabled={idx === 0}
-            className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30 rounded hover:bg-slate-100"
-            title={t('canvas.moveUpTitle', 'Di chuyển lên')}
+            className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30 rounded hover:bg-slate-100 transition-colors"
+            title={t('canvas.moveUpTitle', 'Di chuyển lên (Alt+Up)')}
           >
-            <ArrowUp className="w-3 h-3" />
+            <ArrowUp className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => moveSection(idx, idx + 1)}
             disabled={idx === sections.length - 1}
-            className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30 rounded hover:bg-slate-100"
-            title={t('canvas.moveDownTitle', 'Di chuyển xuống')}
+            className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30 rounded hover:bg-slate-100 transition-colors"
+            title={t('canvas.moveDownTitle', 'Di chuyển xuống (Alt+Down)')}
           >
-            <ArrowDown className="w-3 h-3" />
+            <ArrowDown className="w-3.5 h-3.5" />
           </button>
+
+          {/* Column Switcher (When in two-column mode) */}
+          {docLayout === 'two-column' && (
+            <>
+              <div className="w-px h-3.5 bg-slate-200 mx-0.5" />
+              <button
+                onClick={() => {
+                  const currentCol = getSectionColumn(section);
+                  const nextCol = currentCol === 'left' ? 'right' : 'left';
+                  updateSection(idx, { column: nextCol });
+                  showToast(nextCol === 'left' ? 'Đã chuyển khối sang cột Trái!' : 'Đã chuyển khối sang cột Phải!');
+                }}
+                className={`px-1.5 py-1 rounded transition-colors flex items-center gap-1 text-[11px] font-medium ${
+                  isSidebar 
+                    ? 'text-indigo-600 hover:bg-indigo-50 hover:text-indigo-800' 
+                    : 'text-blue-600 hover:bg-blue-50 hover:text-blue-800'
+                }`}
+                title={
+                  isSidebar 
+                    ? t('canvas.moveToRight', 'Chuyển sang cột phải') 
+                    : t('canvas.moveToLeft', 'Chuyển sang cột trái')
+                }
+              >
+                {isSidebar ? (
+                  <>
+                    <span className="hidden sm:inline text-[10px]">Sang Phải</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </>
+                ) : (
+                  <>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline text-[10px]">Sang Trái</span>
+                  </>
+                )}
+              </button>
+            </>
+          )}
+
+          <div className="w-px h-3.5 bg-slate-200 mx-0.5" />
           <button
             onClick={() => handleAddItem(idx)}
-            className="p-1 text-blue-600 hover:bg-blue-50 rounded"
-            title={t('common.edit', 'Thêm mục vào khối này')}
+            className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors font-medium flex items-center gap-0.5 text-[11px]"
+            title={t('common.edit', 'Thêm mục mới vào khối này')}
           >
-            <Plus className="w-3 h-3" />
+            <Plus className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Thêm</span>
           </button>
+          <div className="w-px h-3.5 bg-slate-200 mx-0.5" />
           <button
             onClick={() => deleteSection(idx)}
-            className="p-1 text-red-500 hover:bg-red-50 rounded"
+            className="p-1 text-rose-500 hover:bg-rose-50 rounded transition-colors"
             title={t('canvas.deleteSectionTitle', 'Xóa khối')}
           >
-            <Trash2 className="w-3 h-3" />
+            <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* Section Heading (Editable) */}
-        <div className="flex items-center gap-2 border-b border-[#111111] pb-1 mb-3">
-          {section.type === 'EXPERIENCE' && <Briefcase className="w-3.5 h-3.5 text-[#111111]" />}
-          {section.type === 'EDUCATION' && <GraduationCap className="w-3.5 h-3.5 text-[#111111]" />}
-          {section.type === 'SKILL' && <Wrench className="w-3.5 h-3.5 text-[#111111]" />}
-          {section.type === 'PROJECT' && <FolderGit2 className="w-3.5 h-3.5 text-[#111111]" />}
-          {section.type === 'CERTIFICATION' && <Award className="w-3.5 h-3.5 text-[#111111]" />}
-          {section.type === 'CUSTOM' && <BookOpen className="w-3.5 h-3.5 text-[#111111]" />}
+        {/* Section Heading (Word-like Customizable Heading) */}
+        <div 
+          className="flex items-center gap-2 pb-1 mb-3 transition-colors"
+          style={headerBorderCustomStyle}
+        >
+          <div className="shrink-0" style={{ color: headerBorderColor || '#111111' }}>
+            {section.type === 'EXPERIENCE' && <Briefcase className="w-4 h-4" />}
+            {section.type === 'EDUCATION' && <GraduationCap className="w-4 h-4" />}
+            {section.type === 'SKILL' && <Wrench className="w-4 h-4" />}
+            {section.type === 'PROJECT' && <FolderGit2 className="w-4 h-4" />}
+            {section.type === 'CERTIFICATION' && <Award className="w-4 h-4" />}
+            {section.type === 'CUSTOM' && <BookOpen className="w-4 h-4" />}
+          </div>
 
           <input
             type="text"
             value={section.title}
             onChange={(e) => updateSection(idx, { title: e.target.value })}
-            className="font-bold text-xs sm:text-sm tracking-wider uppercase text-[#111111] bg-transparent border-none p-0 focus:outline-none focus:ring-1 focus:ring-blue-400 rounded w-full"
+            className="font-bold text-xs sm:text-sm tracking-wider uppercase bg-transparent border-none p-0 focus:outline-none focus:ring-1 focus:ring-blue-400 rounded w-full"
+            style={{ color: headerBorderColor || '#111111' }}
           />
         </div>
 
@@ -179,86 +583,135 @@ export const WordDocumentCanvas: React.FC = () => {
               <div key={item.id || itemIdx} className="group/item relative space-y-1">
                 <button
                   onClick={() => handleRemoveItem(idx, itemIdx)}
-                  className="absolute -right-2 top-0 opacity-0 group-hover/item:opacity-100 text-red-400 hover:text-red-600 p-0.5 rounded no-print text-[10px]"
+                  className="absolute -right-2 top-0 opacity-0 group-hover/item:opacity-100 text-rose-400 hover:text-rose-600 p-0.5 rounded no-print text-[11px] font-bold"
                   title={t('canvas.removeItemTitle', 'Xóa mục')}
                 >
-                  ×
+                  ✕
                 </button>
 
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline font-semibold text-[#111111] gap-1">
+                {/* Role and Duration (Responsive Flexbox, adapts to sidebar width) */}
+                <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} font-semibold text-[#111111]`}>
                   <input
                     type="text"
                     value={item.role}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'role', e.target.value)}
                     placeholder={t('canvas.rolePlaceholder', 'Chức danh đảm nhiệm...')}
-                    className="font-bold text-[#111111] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full sm:w-2/3"
+                    className="font-bold text-xs sm:text-sm text-[#111111] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0"
                   />
                   <input
                     type="text"
                     value={item.duration}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'duration', e.target.value)}
-                    placeholder={t('canvas.durationPlaceholder', 'Thời gian làm việc...')}
-                    className="text-xs text-[#787774] font-normal sm:text-right bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full sm:w-1/3"
+                    placeholder={t('canvas.durationPlaceholder', 'Thời gian (2022 - Hiện tại)...')}
+                    className={`text-xs text-[#787774] font-normal ${isSidebar ? 'text-left' : 'sm:text-right'} bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded shrink-0 min-w-[120px]`}
                   />
                 </div>
 
+                {/* Company Name */}
                 <div>
                   <input
                     type="text"
                     value={item.company}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'company', e.target.value)}
-                    placeholder={t('canvas.companyPlaceholder', 'Tên công ty...')}
-                    className="text-xs font-medium text-slate-700 bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full"
+                    placeholder={t('canvas.companyPlaceholder', 'Tên công ty / Doanh nghiệp...')}
+                    className="text-xs font-semibold text-slate-700 bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full"
                   />
                 </div>
 
-                <textarea
-                  rows={item.description ? item.description.split('\n').length + 1 : 2}
-                  value={item.description}
-                  onChange={(e) => handleItemChange(idx, itemIdx, 'description', e.target.value)}
-                  placeholder={t('canvas.descPlaceholder', 'Mô tả thành tựu định lượng...')}
-                  className="w-full text-xs leading-relaxed text-[#333333] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded resize-none"
+                {/* WYSIWYG Rich Editable Description */}
+                <WordRichEditor
+                  value={item.description || ''}
+                  onChange={(val) => handleItemChange(idx, itemIdx, 'description', val)}
+                  placeholder={t('canvas.descPlaceholder', '• Mô tả trách nhiệm chính, giải pháp ứng dụng và thành tựu số liệu định lượng...')}
+                  className="text-xs text-[#333333]"
+                  onOpenLinkDialog={handleOpenLinkModal}
                 />
               </div>
             ))}
             <button
               onClick={() => handleAddItem(idx)}
-              className="text-xs font-medium text-blue-600 hover:text-blue-800 no-print"
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-0.5"
             >
-              {t('canvas.addExperienceItem', '+ Thêm kinh nghiệm làm việc')}
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t('canvas.addExperienceItem', 'Thêm kinh nghiệm làm việc')}</span>
             </button>
           </div>
         )}
 
-        {/* 2. SKILLS BLOCK */}
+        {/* 2. SKILLS BLOCK (Bullet list inline layout matching reference image) */}
         {section.type === 'SKILL' && (
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {items.map((item: any, itemIdx: number) => (
-              <span
-                key={item.id || itemIdx}
-                className="group/tag inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[#F7F6F3] border border-[#EAEAEA] text-[#111111]"
-              >
-                <input
-                  type="text"
-                  value={item.name}
-                  onChange={(e) => handleItemChange(idx, itemIdx, 'name', e.target.value)}
-                  placeholder={t('canvas.skillNamePlaceholder', 'Kỹ năng...')}
-                  className="bg-transparent border-none p-0 text-xs text-[#111111] focus:outline-none w-auto max-w-[150px]"
-                />
-                <button
-                  onClick={() => handleRemoveItem(idx, itemIdx)}
-                  className="opacity-0 group-hover/tag:opacity-100 text-slate-400 hover:text-red-500 no-print text-[11px]"
-                  title={t('canvas.removeItemTitle', 'Xóa mục')}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
+          <div className="space-y-1">
+            <ul className="list-none p-0 m-0 space-y-1.5 text-xs sm:text-sm leading-relaxed text-[#333333]">
+              {items.map((item: any, itemIdx: number) => {
+                const categoryVal = item.category !== undefined ? item.category : (item.name || '');
+                // Clean leading bullet symbol if present in description to avoid duplicate bullets
+                const cleanDesc = (item.description || '').replace(/^[•\s\-\*]+\s*/, '');
+
+                return (
+                  <li 
+                    key={`${item.id || itemIdx}-${i18n.language}`} 
+                    className="group/item relative flex items-start gap-1.5 pl-4 -indent-4"
+                  >
+                    {/* Hanging Bullet Point */}
+                    <span className="font-bold text-[#111111] select-none shrink-0">•</span>
+
+                    {/* Inline Category & Skill Details */}
+                    <div className="flex-1 indent-0">
+                      <span
+                        contentEditable
+                        suppressContentEditableWarning
+                        onBlur={(e) => {
+                          const val = e.currentTarget.innerText.trim();
+                          handleItemChange(idx, itemIdx, 'category', val);
+                          handleItemChange(idx, itemIdx, 'name', val);
+                        }}
+                        data-placeholder={t('canvas.skillGroupPlaceholder', 'Nhóm kỹ năng')}
+                        className="font-bold text-[#111111] outline-none focus:bg-blue-50/60 rounded px-0.5"
+                      >
+                        {categoryVal}
+                      </span>
+                      <span className="font-bold text-[#111111] mr-1.5">:</span>
+
+                      <span
+                        contentEditable
+                        suppressContentEditableWarning
+                        onBlur={(e) => {
+                          const val = e.currentTarget.innerText.trim();
+                          handleItemChange(idx, itemIdx, 'description', val);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            e.currentTarget.blur();
+                            handleAddItem(idx);
+                          }
+                        }}
+                        data-placeholder={t('canvas.skillDescPlaceholder', 'Liệt kê các kỹ năng, công nghệ...')}
+                        className="text-[#333333] outline-none focus:bg-blue-50/60 rounded px-0.5"
+                      >
+                        {cleanDesc}
+                      </span>
+                    </div>
+
+                    {/* Delete button on hover */}
+                    <button
+                      onClick={() => handleRemoveItem(idx, itemIdx)}
+                      className="opacity-0 group-hover/item:opacity-100 text-slate-400 hover:text-rose-600 no-print text-xs font-bold px-1 transition-opacity shrink-0 ml-1"
+                      title={t('canvas.removeItemTitle', 'Xóa mục')}
+                    >
+                      ✕
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+
             <button
               onClick={() => handleAddItem(idx)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-blue-600 bg-blue-50/60 border border-blue-200/60 hover:bg-blue-100/60 transition-colors no-print"
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-1 mt-1"
             >
-              {t('canvas.addSkillItem', '+ Thêm kỹ năng')}
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t('canvas.addSkillItem', 'Thêm nhóm kỹ năng')}</span>
             </button>
           </div>
         )}
@@ -267,53 +720,54 @@ export const WordDocumentCanvas: React.FC = () => {
         {section.type === 'EDUCATION' && (
           <div className="space-y-3">
             {items.map((item: any, itemIdx: number) => (
-              <div key={item.id || itemIdx} className="group/item relative space-y-0.5">
+              <div key={item.id || itemIdx} className="group/item relative space-y-1">
                 <button
                   onClick={() => handleRemoveItem(idx, itemIdx)}
-                  className="absolute -right-2 top-0 opacity-0 group-hover/item:opacity-100 text-red-400 hover:text-red-600 p-0.5 rounded no-print text-[10px]"
+                  className="absolute -right-2 top-0 opacity-0 group-hover/item:opacity-100 text-rose-400 hover:text-rose-600 p-0.5 rounded no-print text-[11px] font-bold"
                   title={t('canvas.removeItemTitle', 'Xóa mục')}
                 >
-                  ×
+                  ✕
                 </button>
-                <div className="flex justify-between items-baseline font-semibold text-[#111111]">
+                <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} font-semibold text-[#111111]`}>
                   <input
                     type="text"
                     value={item.degree}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'degree', e.target.value)}
                     placeholder={t('canvas.degreePlaceholder', 'Bằng cấp / Ngành học...')}
-                    className="font-bold text-xs sm:text-sm bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-2/3"
+                    className="font-bold text-xs sm:text-sm bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0"
                   />
                   <input
                     type="text"
                     value={item.year}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'year', e.target.value)}
                     placeholder={t('canvas.yearPlaceholder', 'Niên khóa...')}
-                    className="text-xs text-[#787774] text-right bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-1/3"
+                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left font-normal' : 'sm:text-right'} bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded shrink-0 min-w-[90px]`}
                   />
                 </div>
-                <div className="flex justify-between items-baseline text-xs text-slate-600">
+                <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} text-xs text-slate-600`}>
                   <input
                     type="text"
                     value={item.institution}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'institution', e.target.value)}
-                    placeholder={t('canvas.institutionPlaceholder', 'Tên trường...')}
-                    className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-2/3"
+                    placeholder={t('canvas.institutionPlaceholder', 'Tên trường / Học viện...')}
+                    className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0 font-medium"
                   />
                   <input
                     type="text"
                     value={item.score || ''}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'score', e.target.value)}
                     placeholder={t('canvas.scorePlaceholder', 'Xếp loại / GPA...')}
-                    className="text-right italic bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-1/3"
+                    className={`${isSidebar ? 'text-left' : 'sm:text-right'} italic bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded shrink-0 min-w-[90px]`}
                   />
                 </div>
               </div>
             ))}
             <button
               onClick={() => handleAddItem(idx)}
-              className="text-xs font-medium text-blue-600 hover:text-blue-800 no-print"
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-0.5"
             >
-              {t('canvas.addEducationItem', '+ Thêm học vấn')}
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t('canvas.addEducationItem', 'Thêm học vấn')}</span>
             </button>
           </div>
         )}
@@ -325,13 +779,13 @@ export const WordDocumentCanvas: React.FC = () => {
               <div key={item.id || itemIdx} className="group/item relative space-y-1">
                 <button
                   onClick={() => handleRemoveItem(idx, itemIdx)}
-                  className="absolute -right-2 top-0 opacity-0 group-hover/item:opacity-100 text-red-400 hover:text-red-600 p-0.5 rounded no-print text-[10px]"
+                  className="absolute -right-2 top-0 opacity-0 group-hover/item:opacity-100 text-rose-400 hover:text-rose-600 p-0.5 rounded no-print text-[11px] font-bold"
                   title={t('canvas.removeItemTitle', 'Xóa mục')}
                 >
-                  ×
+                  ✕
                 </button>
-                <div className="flex justify-between items-baseline font-semibold text-[#111111]">
-                  <div className="flex items-center gap-1.5 w-2/3">
+                <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} font-semibold text-[#111111]`}>
+                  <div className="flex items-center gap-1.5 flex-1 min-w-0">
                     <input
                       type="text"
                       value={item.title}
@@ -349,24 +803,26 @@ export const WordDocumentCanvas: React.FC = () => {
                     type="text"
                     value={item.role}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'role', e.target.value)}
-                    placeholder={t('canvas.projectRolePlaceholder', 'Vai trò...')}
-                    className="text-xs text-[#787774] text-right bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-1/3"
+                    placeholder={t('canvas.projectRolePlaceholder', 'Vai trò chính...')}
+                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left' : 'sm:text-right'} bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded shrink-0 min-w-[120px]`}
                   />
                 </div>
-                <textarea
-                  rows={2}
-                  value={item.description}
-                  onChange={(e) => handleItemChange(idx, itemIdx, 'description', e.target.value)}
-                  placeholder={t('canvas.projectDescPlaceholder', 'Mô tả dự án, công nghệ sử dụng và kết quả...')}
-                  className="w-full text-xs text-slate-600 bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded resize-none"
+                {/* Project Rich Description */}
+                <WordRichEditor
+                  value={item.description || ''}
+                  onChange={(val) => handleItemChange(idx, itemIdx, 'description', val)}
+                  placeholder={t('canvas.projectDescPlaceholder', 'Mô tả bài toán, giải pháp kỹ thuật, công nghệ áp dụng và kết quả đạt được...')}
+                  className="text-xs text-slate-600"
+                  onOpenLinkDialog={handleOpenLinkModal}
                 />
               </div>
             ))}
             <button
               onClick={() => handleAddItem(idx)}
-              className="text-xs font-medium text-blue-600 hover:text-blue-800 no-print"
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-0.5"
             >
-              {t('canvas.addProjectItem', '+ Thêm dự án')}
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t('canvas.addProjectItem', 'Thêm dự án')}</span>
             </button>
           </div>
         )}
@@ -375,38 +831,45 @@ export const WordDocumentCanvas: React.FC = () => {
         {(section.type === 'CERTIFICATION' || section.type === 'CUSTOM') && (
           <div className="space-y-2">
             {items.map((item: any, itemIdx: number) => (
-              <div key={item.id || itemIdx} className="group/item relative flex items-center justify-between gap-2 text-xs">
-                <span className="text-slate-400">•</span>
-                <input
-                  type="text"
-                  value={item.name || item.title}
-                  onChange={(e) => handleItemChange(idx, itemIdx, item.name !== undefined ? 'name' : 'title', e.target.value)}
-                  placeholder={t('canvas.certNamePlaceholder', 'Nội dung chứng chỉ / bài báo...')}
-                  className="flex-1 bg-transparent border-none p-0 font-medium text-slate-800 focus:bg-blue-50/50 focus:outline-none rounded"
-                />
+              <div key={item.id || itemIdx} className={`group/item relative flex ${isSidebar ? 'flex-col items-start gap-0.5' : 'items-center justify-between gap-2'} text-xs`}>
+                <div className="flex items-center gap-1.5 w-full">
+                  <span className="text-slate-400 font-bold shrink-0">•</span>
+                  <input
+                    type="text"
+                    value={item.name || item.title || ''}
+                    onChange={(e) => handleItemChange(idx, itemIdx, item.name !== undefined ? 'name' : 'title', e.target.value)}
+                    placeholder={
+                      section.type === 'CUSTOM'
+                        ? t('canvas.customItemPlaceholder', 'Tiêu đề hoặc nội dung mục tùy chỉnh...')
+                        : t('canvas.certNamePlaceholder', 'Nội dung chứng chỉ / giải thưởng đạt được...')
+                    }
+                    className="flex-1 min-w-0 bg-transparent border-none p-0 font-medium text-slate-800 focus:bg-blue-50/50 focus:outline-none rounded"
+                  />
+                  <button
+                    onClick={() => handleRemoveItem(idx, itemIdx)}
+                    className="opacity-0 group-hover/item:opacity-100 text-rose-400 hover:text-rose-600 no-print font-bold shrink-0 text-xs ml-auto"
+                    title={t('canvas.removeItemTitle', 'Xóa mục')}
+                  >
+                    ✕
+                  </button>
+                </div>
                 {item.year !== undefined && (
                   <input
                     type="text"
                     value={item.year}
                     onChange={(e) => handleItemChange(idx, itemIdx, 'year', e.target.value)}
                     placeholder={t('canvas.yearPlaceholder', 'Năm...')}
-                    className="w-16 text-right text-slate-500 bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded"
+                    className={`text-slate-500 bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded ${isSidebar ? 'pl-3 text-[11px]' : 'shrink-0 min-w-[70px] text-right'}`}
                   />
                 )}
-                <button
-                  onClick={() => handleRemoveItem(idx, itemIdx)}
-                  className="opacity-0 group-hover/item:opacity-100 text-red-400 hover:text-red-600 no-print"
-                  title={t('canvas.removeItemTitle', 'Xóa mục')}
-                >
-                  ×
-                </button>
               </div>
             ))}
             <button
               onClick={() => handleAddItem(idx)}
-              className="text-xs font-medium text-blue-600 hover:text-blue-800 no-print"
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-0.5"
             >
-              {t('canvas.addCustomItem', '+ Thêm mục mới')}
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t('canvas.addCustomItem', 'Thêm mục mới')}</span>
             </button>
           </div>
         )}
@@ -415,11 +878,265 @@ export const WordDocumentCanvas: React.FC = () => {
   };
 
   return (
-    <div className="word-canvas-wrapper w-full overflow-x-auto py-6 px-2 sm:px-4 bg-[#EDECE8] border border-[#CBD5E1] rounded-b-xl flex justify-center min-h-[1150px] print:p-0 print:m-0 print:bg-white print:border-none print:min-h-0 print:overflow-visible">
+    <div className="word-canvas-wrapper w-full flex flex-col items-center py-6 px-2 sm:px-4 bg-[#EDECE8] border border-[#CBD5E1] rounded-b-xl relative select-text print:p-0 print:m-0 print:bg-white print:border-none print:min-h-0 print:overflow-visible">
+      {/* Toast Notification */}
+      {toastMsg && (
+        <div className="fixed bottom-14 right-6 z-50 bg-[#111111] text-white text-xs px-3.5 py-2 rounded-lg shadow-xl flex items-center gap-2 border border-slate-700 animate-in fade-in slide-in-from-bottom-3 no-print">
+          <Check className="w-3.5 h-3.5 text-emerald-400" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+
+      {/* FLOATING MINI-TOOLBAR (Appears right above selected text like Word) */}
+      {floatingToolbarPos && (
+        <div
+          style={{ top: `${floatingToolbarPos.top}px`, left: `${floatingToolbarPos.left}px` }}
+          className="fixed z-50 bg-white/95 backdrop-blur-sm border border-slate-300 rounded-xl shadow-2xl p-1 flex items-center gap-1 text-xs text-slate-700 animate-in fade-in zoom-in-95 no-print"
+          onMouseDown={(e) => e.preventDefault()} // Prevents losing text selection
+        >
+          {/* Bold */}
+          <button
+            onClick={() => executeWordCmd('bold')}
+            className="p-1.5 hover:bg-slate-100 rounded text-slate-800 font-bold"
+            title="In đậm (Ctrl+B)"
+          >
+            <Bold className="w-3.5 h-3.5" />
+          </button>
+          {/* Italic */}
+          <button
+            onClick={() => executeWordCmd('italic')}
+            className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
+            title="In nghiêng (Ctrl+I)"
+          >
+            <Italic className="w-3.5 h-3.5" />
+          </button>
+          {/* Underline */}
+          <button
+            onClick={() => executeWordCmd('underline')}
+            className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
+            title="Gạch chân (Ctrl+U)"
+          >
+            <Underline className="w-3.5 h-3.5" />
+          </button>
+          {/* Strike */}
+          <button
+            onClick={() => executeWordCmd('strikeThrough')}
+            className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
+            title="Gạch ngang (Ctrl+Shift+X)"
+          >
+            <Strikethrough className="w-3.5 h-3.5" />
+          </button>
+
+          <div className="w-px h-4 bg-slate-200 mx-0.5" />
+
+          {/* Highlight Yellow */}
+          <button
+            onClick={() => executeWordCmd('hiliteColor', '#fef08a')}
+            className="p-1.5 hover:bg-yellow-50 text-amber-600 rounded flex items-center gap-0.5"
+            title="Đánh dấu màu vàng (Highlight)"
+          >
+            <Highlighter className="w-3.5 h-3.5" />
+          </button>
+          {/* Text Color: Navy */}
+          <button
+            onClick={() => executeWordCmd('foreColor', '#1e3a8a')}
+            className="w-5 h-5 rounded flex items-center justify-center font-bold text-[11px] text-blue-900 hover:bg-blue-50"
+            title="Màu chữ xanh Navy"
+          >
+            A
+          </button>
+          {/* Text Color: Standard Black */}
+          <button
+            onClick={() => executeWordCmd('foreColor', '#111111')}
+            className="w-5 h-5 rounded flex items-center justify-center font-bold text-[11px] text-[#111111] hover:bg-slate-100"
+            title="Màu chữ đen chuẩn"
+          >
+            A
+          </button>
+
+          <div className="w-px h-4 bg-slate-200 mx-0.5" />
+
+          {/* Bullet List */}
+          <button
+            onClick={() => executeWordCmd('insertUnorderedList')}
+            className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
+            title="Danh sách dấu đầu dòng (Ctrl+Shift+L)"
+          >
+            <List className="w-3.5 h-3.5" />
+          </button>
+          {/* Numbered List */}
+          <button
+            onClick={() => executeWordCmd('insertOrderedList')}
+            className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
+            title="Danh sách đánh số (Ctrl+Shift+7)"
+          >
+            <ListOrdered className="w-3.5 h-3.5" />
+          </button>
+
+          <div className="w-px h-4 bg-slate-200 mx-0.5" />
+
+          {/* Alignment */}
+          <button
+            onClick={() => executeWordCmd('justifyLeft')}
+            className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
+            title="Căn trái (Ctrl+L)"
+          >
+            <AlignLeft className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => executeWordCmd('justifyCenter')}
+            className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
+            title="Căn giữa (Ctrl+E)"
+          >
+            <AlignCenter className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => executeWordCmd('justifyRight')}
+            className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
+            title="Căn phải (Ctrl+R)"
+          >
+            <AlignRight className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => executeWordCmd('justifyFull')}
+            className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
+            title="Căn đều hai bên (Ctrl+J)"
+          >
+            <AlignJustify className="w-3.5 h-3.5" />
+          </button>
+
+          <div className="w-px h-4 bg-slate-200 mx-0.5" />
+
+          {/* Insert Link */}
+          <button
+            onClick={handleOpenLinkModal}
+            className="p-1.5 hover:bg-blue-50 text-blue-600 rounded"
+            title="Chèn liên kết (Ctrl+K)"
+          >
+            <Link2 className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Clear Format */}
+          <button
+            onClick={() => executeWordCmd('removeFormat')}
+            className="p-1.5 hover:bg-slate-100 text-slate-500 rounded"
+            title="Xóa định dạng (Ctrl+Space)"
+          >
+            <RemoveFormatting className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* QUICK FLOATING CUSTOMIZATION TOOLBAR BUTTONS */}
+      <div className="w-full max-w-[794px] flex items-center justify-between pb-2 text-xs no-print select-none">
+        <div className="flex items-center gap-2">
+          {/* Style Customization Dropdown Button */}
+          <div className="relative">
+            <button
+              onClick={() => setIsCustomStyleOpen(!isCustomStyleOpen)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 shadow-sm transition-colors font-medium text-xs"
+            >
+              <Palette className="w-3.5 h-3.5 text-blue-600" />
+              <span>{t('canvas.btnWordCustom', 'Tùy biến Kiểu dáng Word')}</span>
+            </button>
+
+            {isCustomStyleOpen && (
+              <div className="absolute left-0 mt-2 w-72 bg-white border border-slate-300 rounded-xl shadow-xl p-3 z-40 space-y-3">
+                <div className="flex items-center justify-between border-b pb-1.5">
+                  <span className="font-semibold text-xs text-slate-800">Kiểu đường viền Section</span>
+                  <button 
+                    onClick={() => setIsCustomStyleOpen(false)}
+                    className="text-slate-400 hover:text-slate-700"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* Border Style Options */}
+                <div className="space-y-1">
+                  <div className="text-[11px] text-slate-500 font-medium">Đường kẻ tiêu đề:</div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(Object.keys(BORDER_STYLE_CONFIG) as WordBorderStyle[]).map((st) => (
+                      <button
+                        key={st}
+                        onClick={() => setHeaderBorderStyle(st)}
+                        className={`px-2 py-1 text-left rounded text-xs border transition-colors ${
+                          (headerBorderStyle || 'solid') === st 
+                            ? 'border-blue-600 bg-blue-50 font-semibold text-blue-900' 
+                            : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        {BORDER_STYLE_CONFIG[st].label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Border Colors */}
+                <div className="space-y-1.5">
+                  <div className="text-[11px] text-slate-500 font-medium">Màu sắc chủ đạo:</div>
+                  <div className="flex items-center gap-2">
+                    {BORDER_COLORS.map((col) => (
+                      <button
+                        key={col.value}
+                        onClick={() => setHeaderBorderColor(col.value)}
+                        className={`w-6 h-6 rounded-full border-2 transition-transform ${col.bgClass} ${
+                          (headerBorderColor || '#111111') === col.value 
+                            ? 'scale-110 border-blue-500 ring-2 ring-blue-300' 
+                            : 'border-white hover:scale-105'
+                        }`}
+                        title={col.name}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Line Spacing */}
+                <div className="space-y-1 pt-1 border-t">
+                  <div className="text-[11px] text-slate-500 font-medium">Giãn dòng đoạn văn:</div>
+                  <div className="flex items-center gap-1">
+                    {['1.3', '1.5', '1.6', '1.8'].map((lh) => (
+                      <button
+                        key={lh}
+                        onClick={() => setDocLineHeight(lh)}
+                        className={`flex-1 py-1 text-center rounded text-xs border transition-colors ${
+                          (docLineHeight || '1.6') === lh 
+                            ? 'border-blue-600 bg-blue-50 font-semibold text-blue-900' 
+                            : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        {lh}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Word Keyboard Shortcuts Modal Button */}
+          <button
+            onClick={() => setIsShortcutModalOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 shadow-sm transition-colors font-medium text-xs"
+            title="Xem danh sách phím tắt chuẩn Word (F1 hoặc Ctrl+/)"
+          >
+            <Keyboard className="w-3.5 h-3.5 text-slate-600" />
+            <span>{t('canvas.btnWordShortcuts', 'Phím tắt Word')}</span>
+            <span className="text-[10px] text-slate-400 bg-slate-100 px-1 py-0.5 rounded font-mono">F1</span>
+          </button>
+        </div>
+
+        {/* Page indicator info */}
+        <div className="text-slate-500 text-xs hidden sm:flex items-center gap-1">
+          <FileText className="w-3.5 h-3.5" />
+          <span>Khổ A4 (210 × 297 mm) • Chuẩn ATS</span>
+        </div>
+      </div>
+
       {/* A4 Sheet Container */}
       <div 
         id="word-a4-sheet"
-        className={`word-page-sheet bg-white text-[#111111] shadow-word-page rounded-sm transition-all relative ${paddingClass} ${fontClass} ${alignClass} print:shadow-none print:border-none print:m-0 print:w-full print:max-w-full`}
+        className={`word-page-sheet bg-white text-[#111111] shadow-2xl rounded-sm transition-all relative ${paddingClass} ${fontClass} ${alignClass} print:shadow-none print:border-none print:m-0 print:w-full print:max-w-full`}
         style={{
           width: '794px', // Standard 210mm at 96 DPI
           minHeight: '1123px', // Standard 297mm at 96 DPI
@@ -429,7 +1146,10 @@ export const WordDocumentCanvas: React.FC = () => {
         }}
       >
         {/* HEADER: PERSONAL INFO (INLINE EDITABLE) */}
-        <header className="pb-6 mb-6 border-b-2 border-[#111111] space-y-2">
+        <div 
+          className="cv-personal-header pb-6 mb-6 space-y-2"
+          style={headerBorderCustomStyle}
+        >
           {/* Full Name */}
           <div>
             <input
@@ -437,7 +1157,8 @@ export const WordDocumentCanvas: React.FC = () => {
               value={personalInfo.fullName}
               onChange={(e) => updatePersonalInfo({ fullName: e.target.value })}
               placeholder={t('canvas.fullNamePlaceholder', 'HỌ VÀ TÊN CỦA BẠN')}
-              className="w-full text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111111] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded"
+              className="w-full text-2xl sm:text-3xl font-extrabold tracking-tight bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded"
+              style={{ color: headerBorderColor || '#111111' }}
             />
           </div>
 
@@ -447,7 +1168,7 @@ export const WordDocumentCanvas: React.FC = () => {
               type="text"
               value={targetPosition}
               onChange={(e) => updateTargetPosition(e.target.value)}
-              placeholder={t('canvas.targetPositionPlaceholder', 'Chức danh / Vị trí mục tiêu...')}
+              placeholder={t('canvas.targetPositionPlaceholder', 'Chức danh / Vị trí mục tiêu ứng tuyển...')}
               className="w-full text-sm sm:text-base font-semibold text-[#444444] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded"
             />
           </div>
@@ -474,22 +1195,22 @@ export const WordDocumentCanvas: React.FC = () => {
               type="text"
               value={personalInfo.location}
               onChange={(e) => updatePersonalInfo({ location: e.target.value })}
-              placeholder={t('canvas.locationPlaceholder', 'Địa điểm')}
+              placeholder={t('canvas.locationPlaceholder', 'Địa điểm sinh sống')}
               className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded min-w-[120px]"
             />
-            {personalInfo.website && (
+            {personalInfo.website !== undefined && (
               <>
                 <span className="text-slate-300">•</span>
                 <input
                   type="text"
                   value={personalInfo.website}
                   onChange={(e) => updatePersonalInfo({ website: e.target.value })}
-                  placeholder={t('canvas.websitePlaceholder', 'Website')}
+                  placeholder={t('canvas.websitePlaceholder', 'Website / Portfolio')}
                   className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded min-w-[120px]"
                 />
               </>
             )}
-            {personalInfo.github && (
+            {personalInfo.github !== undefined && (
               <>
                 <span className="text-slate-300">•</span>
                 <input
@@ -503,48 +1224,299 @@ export const WordDocumentCanvas: React.FC = () => {
             )}
           </div>
 
-          {/* Professional Summary */}
+          {/* Professional Summary (Rich Editable) */}
           <div className="pt-2">
-            <textarea
-              rows={3}
-              value={personalInfo.summary}
-              onChange={(e) => updatePersonalInfo({ summary: e.target.value })}
-              placeholder={t('canvas.summaryPlaceholder', 'Đoạn tóm tắt chuyên môn...')}
-              className="w-full text-xs leading-relaxed text-[#444444] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded resize-none"
+            <WordRichEditor
+              value={personalInfo.summary || ''}
+              onChange={(val) => updatePersonalInfo({ summary: val })}
+              placeholder={t('canvas.summaryPlaceholder', 'Đoạn tóm tắt năng lực cốt lõi, kinh nghiệm nổi bật và định hướng sự nghiệp... (Bôi đen để in đậm hoặc chèn link)')}
+              className="text-xs text-[#444444]"
+              onOpenLinkDialog={handleOpenLinkModal}
             />
           </div>
-        </header>
+        </div>
 
         {/* BODY LAYOUT: 1-COLUMN OR 2-COLUMNS */}
         {docLayout === 'two-column' ? (
           <div className="grid grid-cols-12 gap-6">
             {/* Left Sidebar (4 Cols) */}
-            <div className="col-span-4 space-y-4 border-r border-[#EAEAEA] pr-4">
-              {sections
-                .filter((s) => s.type === 'SKILL' || s.type === 'EDUCATION' || s.type === 'CERTIFICATION')
-                .map((section, idx) => renderSectionBlock(section, idx))}
+            <div className="col-span-4 space-y-4 border-r border-[#EAEAEA] pr-4 min-h-[120px]">
+              {sections.map((section, actualIdx) => {
+                if (getSectionColumn(section) !== 'left') return null;
+                return renderSectionBlock(section, actualIdx, true);
+              })}
+              {sections.filter((s) => getSectionColumn(s) === 'left').length === 0 && (
+                <div className="p-4 border-2 border-dashed border-slate-200 rounded-lg text-center text-xs text-slate-400 no-print">
+                  {t('canvas.leftColEmpty', 'Cột trái trống. Bấm nút "Sang Trái" trên khối bất kỳ để đưa vào đây.')}
+                </div>
+              )}
             </div>
 
             {/* Main Column (8 Cols) */}
-            <div className="col-span-8 space-y-5">
-              {sections
-                .filter((s) => s.type !== 'SKILL' && s.type !== 'EDUCATION' && s.type !== 'CERTIFICATION')
-                .map((section, idx) => renderSectionBlock(section, idx))}
+            <div className="col-span-8 space-y-5 min-h-[120px]">
+              {sections.map((section, actualIdx) => {
+                if (getSectionColumn(section) !== 'right') return null;
+                return renderSectionBlock(section, actualIdx, false);
+              })}
+              {sections.filter((s) => getSectionColumn(s) === 'right').length === 0 && (
+                <div className="p-4 border-2 border-dashed border-slate-200 rounded-lg text-center text-xs text-slate-400 no-print">
+                  {t('canvas.rightColEmpty', 'Cột phải trống. Bấm nút "Sang Phải" trên khối bất kỳ để đưa vào đây.')}
+                </div>
+              )}
             </div>
           </div>
         ) : (
           /* Single Column (Classic ATS Standard) */
           <div className="space-y-5">
-            {sections.map((section, idx) => renderSectionBlock(section, idx))}
+            {sections.map((section, actualIdx) => renderSectionBlock(section, actualIdx, false))}
           </div>
         )}
 
-        {/* Footer info note */}
-        <div className="mt-14 pt-4 border-t border-slate-100 flex justify-between items-center text-[10px] text-slate-400 no-print select-none">
-          <span>Khổ A4 (210mm × 297mm) • ATS Ready</span>
-          <span>Click on text to edit</span>
-        </div>
+        {/* Document End Margins Spacer */}
+        <div className="h-12" />
       </div>
+
+      {/* MICROSOFT WORD STATUS BAR (Affixed at the bottom of the canvas) */}
+      <footer className="w-full max-w-[794px] mt-4 bg-white border border-[#CBD5E1] rounded-xl px-4 py-2 flex flex-wrap items-center justify-between text-xs text-slate-600 shadow-sm select-none no-print">
+        {/* Left Side: Page & Words Count */}
+        <div className="flex items-center gap-3">
+          <span className="font-medium text-slate-800">{t('canvas.pageUnit', 'Trang')} 1 / 1</span>
+          <span className="w-px h-3.5 bg-slate-300" />
+          <span><strong>{wordCount}</strong> {t('canvas.wordUnit', 'từ')}</span>
+          <span className="w-px h-3.5 bg-slate-300" />
+          <span className="hidden sm:inline">{charCount} {t('canvas.charUnit', 'ký tự')}</span>
+          <span className="w-px h-3.5 bg-slate-300 hidden sm:inline" />
+          <span className="text-slate-500 hidden md:inline">
+            {i18n.language && i18n.language.startsWith('en') ? 'English (Word Standard)' : 'Tiếng Việt (Chuẩn Word)'}
+          </span>
+        </div>
+
+        {/* Right Side: View & Zoom Controls */}
+        <div className="flex items-center gap-3">
+          {/* Shortcut Quick Guide link */}
+          <button
+            onClick={() => setIsShortcutModalOpen(true)}
+            className="hover:text-blue-600 flex items-center gap-1 font-medium transition-colors"
+          >
+            <Keyboard className="w-3.5 h-3.5" />
+            <span>{t('canvas.btnWordShortcuts', 'Phím tắt')}</span>
+          </button>
+
+          <span className="w-px h-3.5 bg-slate-300" />
+
+          {/* Zoom Slider */}
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setZoomLevel(Math.max(70, zoomLevel - 10))}
+              className="p-1 hover:bg-slate-100 rounded text-slate-600"
+              title="Thu nhỏ"
+            >
+              <Minus className="w-3 h-3" />
+            </button>
+            <span className="font-mono text-xs w-10 text-center font-medium text-slate-800">{zoomLevel}%</span>
+            <button
+              onClick={() => setZoomLevel(Math.min(140, zoomLevel + 10))}
+              className="p-1 hover:bg-slate-100 rounded text-slate-600"
+              title="Phóng to"
+            >
+              <Plus className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      {/* HYPERLINK INSERT MODAL (Ctrl+K) */}
+      {isLinkModalOpen && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in no-print">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 border border-slate-200">
+            <div className="flex items-center justify-between border-b pb-3 mb-4">
+              <div className="flex items-center gap-2">
+                <Link2 className="w-4 h-4 text-blue-600" />
+                <h3 className="font-bold text-sm text-slate-800">Chèn liên kết Hyperlink (Ctrl+K)</h3>
+              </div>
+              <button 
+                onClick={() => setIsLinkModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleApplyLink} className="space-y-3 text-xs">
+              {linkText && (
+                <div>
+                  <label className="block font-medium text-slate-600 mb-1">Văn bản hiển thị:</label>
+                  <input
+                    type="text"
+                    value={linkText}
+                    readOnly
+                    className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-600"
+                  />
+                </div>
+              )}
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">Địa chỉ URL:</label>
+                <input
+                  type="url"
+                  value={linkUrl}
+                  onChange={(e) => setLinkUrl(e.target.value)}
+                  placeholder="https://example.com"
+                  autoFocus
+                  required
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setIsLinkModalOpen(false)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                >
+                  Chèn Link
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* WORD SHORTCUTS CHEAT-SHEET MODAL (F1 / Ctrl+/) */}
+      {isShortcutModalOpen && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in no-print">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b pb-3 mb-4">
+              <div className="flex items-center gap-2">
+                <Keyboard className="w-5 h-5 text-blue-600" />
+                <h3 className="font-bold text-base text-slate-900">Bảng Phím Tắt Chuẩn Microsoft Word</h3>
+              </div>
+              <button 
+                onClick={() => setIsShortcutModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              {/* Định dạng văn bản */}
+              <div>
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider mb-2 text-[11px] text-blue-700">
+                  1. Định dạng văn bản (Formatting)
+                </h4>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">In đậm (Bold)</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + B</kbd>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">In nghiêng (Italic)</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + I</kbd>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">Gạch chân (Underline)</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + U</kbd>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">Xóa định dạng</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + Space</kbd>
+                  </div>
+                </div>
+              </div>
+
+              {/* Căn lề */}
+              <div>
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider mb-2 text-[11px] text-blue-700">
+                  2. Căn chỉnh đoạn văn (Alignment)
+                </h4>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">Căn lề trái</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + L</kbd>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">Căn giữa</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + E</kbd>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">Căn lề phải</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + R</kbd>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">Căn đều hai bên</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + J</kbd>
+                  </div>
+                </div>
+              </div>
+
+              {/* Danh sách & Thụt lề */}
+              <div>
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider mb-2 text-[11px] text-blue-700">
+                  3. Danh sách & Thụt lề (Indentation)
+                </h4>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">Tăng thụt lề</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Tab</kbd>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">Giảm thụt lề</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Shift + Tab</kbd>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">Danh sách chấm</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl+Shift+L</kbd>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">Danh sách số</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl+Shift+7</kbd>
+                  </div>
+                </div>
+              </div>
+
+              {/* Thao tác chung */}
+              <div>
+                <h4 className="font-bold text-slate-800 uppercase tracking-wider mb-2 text-[11px] text-blue-700">
+                  4. Thao tác chung (Utilities)
+                </h4>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">Chèn Link liên kết</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + K</kbd>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">Hoàn tác (Undo)</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + Z</kbd>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">Làm lại (Redo)</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + Y</kbd>
+                  </div>
+                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
+                    <span className="font-medium text-slate-700">In / Xuất PDF</span>
+                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + P</kbd>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 pt-3 border-t flex justify-end">
+              <button
+                onClick={() => setIsShortcutModalOpen(false)}
+                className="px-4 py-2 bg-[#111111] hover:bg-slate-800 text-white rounded-lg font-medium text-xs transition-colors"
+              >
+                Đã hiểu (Esc)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
