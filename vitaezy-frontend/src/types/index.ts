@@ -70,6 +70,12 @@ export interface Portfolio {
   createdAt: string;
 }
 
+export interface PortfolioDetail extends Portfolio {
+  cv: CvDetail;
+  template: Template;
+  updatedAt?: string;
+}
+
 export interface ThemeConfig {
   primaryColor: string;
   secondaryColor: string;

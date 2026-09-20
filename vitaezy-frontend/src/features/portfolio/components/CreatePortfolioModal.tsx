@@ -1,33 +1,33 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/Button';
-import { Template } from '@/types';
+import { Template, CvSummary } from '@/types';
 import { useTemplates } from '../hooks/useTemplates';
 import { useCreatePortfolio } from '../hooks/usePortfolio';
-// Mock useCvs hook for selecting cvId
-// In a real app, import this from the CV feature
-import { useQuery } from '@tanstack/react-query';
-import { apiClient } from '@/shared/api/apiClient';
+import { useCvList } from '@/features/cv/hooks/useCvList';
 
 interface CreatePortfolioModalProps {
   isOpen: boolean;
   onClose: () => void;
+  defaultCvId?: string;
+  defaultTemplateId?: string;
 }
 
-export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({ isOpen, onClose }) => {
-  const [step, setStep] = useState(1);
-  const [selectedCvId, setSelectedCvId] = useState('');
-  const [selectedTemplateId, setSelectedTemplateId] = useState('');
+export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({ 
+  isOpen, 
+  onClose,
+  defaultCvId = '',
+  defaultTemplateId = ''
+}) => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [step, setStep] = useState(defaultCvId ? 2 : 1);
+  const [selectedCvId, setSelectedCvId] = useState(defaultCvId);
+  const [selectedTemplateId, setSelectedTemplateId] = useState(defaultTemplateId);
   const [slug, setSlug] = useState('');
 
-  // Fetch CVs (mock hook implementation for this component context)
-  const { data: cvs = [] } = useQuery({
-    queryKey: ['cvs'],
-    queryFn: async () => {
-      const res = await apiClient.get('/api/v1/cvs');
-      return res.data.data;
-    },
-  });
-
+  const { cvs, isLoading: cvsLoading } = useCvList();
   const { data: templates = [], isLoading: templatesLoading } = useTemplates();
   const createPortfolio = useCreatePortfolio();
 
@@ -41,12 +41,15 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({ isOp
 
   const handleCreate = async () => {
     try {
-      await createPortfolio.mutateAsync({
+      const newPortfolio = await createPortfolio.mutateAsync({
         cvId: selectedCvId,
         templateId: selectedTemplateId,
         slug: slug || undefined,
       });
       onClose();
+      if (newPortfolio?.id) {
+        navigate(`/portfolios/${newPortfolio.id}/edit`);
+      }
     } catch (error) {
       console.error('Failed to create portfolio', error);
     }
@@ -56,7 +59,7 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({ isOp
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
       <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
         <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-          <h2 className="text-xl font-bold">Create New Portfolio</h2>
+          <h2 className="text-xl font-bold">{t('portfolio.modal.title', 'Tạo Portfolio Mới')}</h2>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-700">&times;</button>
         </div>
 
@@ -64,12 +67,14 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({ isOp
           {/* Step 1: Select CV */}
           {step === 1 && (
             <div>
-              <h3 className="text-lg font-medium mb-4">Step 1: Select a CV</h3>
-              {cvs.length === 0 ? (
-                <p className="text-gray-500">No CVs found. Please create a CV first.</p>
+              <h3 className="text-lg font-medium mb-4">{t('portfolio.modal.step1', 'Bước 1: Chọn một bản CV')}</h3>
+              {cvsLoading ? (
+                <p className="text-gray-500 py-4">{t('portfolio.modal.loadingCvs', 'Đang tải danh sách CV của bạn...')}</p>
+              ) : cvs.length === 0 ? (
+                <p className="text-gray-500">{t('portfolio.modal.noCvs', 'Không tìm thấy bản CV nào. Vui lòng tạo CV trước.')}</p>
               ) : (
                 <div className="space-y-2">
-                  {cvs.map((cv: any) => (
+                  {cvs.map((cv: CvSummary) => (
                     <label key={cv.id} className="flex items-center p-4 border rounded cursor-pointer hover:bg-gray-50">
                       <input 
                         type="radio" 
@@ -81,7 +86,7 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({ isOp
                       />
                       <div>
                         <div className="font-medium">{cv.title}</div>
-                        <div className="text-sm text-gray-500">Target: {cv.targetPosition || 'N/A'}</div>
+                        <div className="text-sm text-gray-500">{t('canvas.targetPositionPlaceholder', 'Vị trí')}: {cv.targetPosition || 'N/A'}</div>
                       </div>
                     </label>
                   ))}
@@ -93,9 +98,9 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({ isOp
           {/* Step 2: Select Template */}
           {step === 2 && (
             <div>
-              <h3 className="text-lg font-medium mb-4">Step 2: Select a Template</h3>
+              <h3 className="text-lg font-medium mb-4">{t('portfolio.modal.step2', 'Bước 2: Chọn mẫu giao diện')}</h3>
               {templatesLoading ? (
-                <p>Loading templates...</p>
+                <p className="text-gray-500 py-4">{t('portfolio.modal.loadingTemplates', 'Đang tải danh sách mẫu...')}</p>
               ) : (
                 <div className="grid grid-cols-2 gap-4">
                   {templates.map((template: Template) => (
@@ -130,9 +135,9 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({ isOp
           {/* Step 3: Customize Slug */}
           {step === 3 && (
             <div>
-              <h3 className="text-lg font-medium mb-4">Step 3: Customize URL (Optional)</h3>
+              <h3 className="text-lg font-medium mb-4">{t('portfolio.modal.step3', 'Bước 3: Tùy chỉnh đường dẫn (Tùy chọn)')}</h3>
               <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Portfolio URL Slug</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{t('portfolio.modal.slugLabel', 'Định danh URL (Slug)')}</label>
                 <div className="flex rounded-md shadow-sm">
                   <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 sm:text-sm">
                     vitaezy.com/p/
@@ -141,11 +146,11 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({ isOp
                     type="text"
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
-                    placeholder="my-awesome-portfolio"
+                    placeholder="my-portfolio"
                     className="flex-1 min-w-0 block w-full px-3 py-2 rounded-none rounded-r-md border border-gray-300 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                   />
                 </div>
-                <p className="mt-2 text-sm text-gray-500">Leave blank to auto-generate.</p>
+                <p className="mt-2 text-sm text-gray-500">{t('portfolio.modal.slugHint', 'Để trống để hệ thống tự động tạo mã định danh duy nhất.')}</p>
               </div>
             </div>
           )}
@@ -153,7 +158,7 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({ isOp
 
         <div className="px-6 py-4 border-t border-gray-200 flex justify-between">
           {step > 1 ? (
-            <Button variant="outline" onClick={() => setStep(prev => prev - 1)}>Back</Button>
+            <Button variant="outline" onClick={() => setStep(prev => prev - 1)}>{t('portfolio.modal.btnBack', 'Quay lại')}</Button>
           ) : (
             <div></div> // Placeholder to keep Next button on the right
           )}
@@ -163,14 +168,14 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({ isOp
               onClick={handleNext} 
               disabled={(step === 1 && !selectedCvId) || (step === 2 && !selectedTemplateId)}
             >
-              Next
+              {t('portfolio.modal.btnNext', 'Tiếp tục')}
             </Button>
           ) : (
             <Button 
               onClick={handleCreate}
               isLoading={createPortfolio.isPending}
             >
-              Create Portfolio
+              {t('portfolio.modal.btnSubmit', 'Tạo Portfolio')}
             </Button>
           )}
         </div>

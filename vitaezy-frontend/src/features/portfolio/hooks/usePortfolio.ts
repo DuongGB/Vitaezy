@@ -9,6 +9,14 @@ export const usePortfolios = () => {
   });
 };
 
+export const usePortfolioDetail = (id: string) => {
+  return useQuery({
+    queryKey: ['portfolio-detail', id],
+    queryFn: () => portfolioApi.getPortfolioDetail(id),
+    enabled: !!id,
+  });
+};
+
 export const useCreatePortfolio = () => {
   const queryClient = useQueryClient();
   

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Outlet, Link, useNavigate } from 'react-router-dom';
+import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { LayoutDashboard, FileText, Globe, LogOut, ArrowUpRight } from 'lucide-react';
@@ -9,6 +9,19 @@ export const RootLayout: React.FC = () => {
   const { t } = useTranslation();
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const pathname = location.pathname;
+
+  const isEditorActive = pathname === '/' || pathname.startsWith('/editor');
+  const isDashboardActive = pathname.startsWith('/dashboard');
+  const isCvsActive = pathname.startsWith('/cvs');
+  const isPortfoliosActive = pathname.startsWith('/portfolios') || pathname.startsWith('/p/');
+  const isTemplatesActive = pathname.startsWith('/templates');
+
+  const getNavLinkClass = (isActive: boolean) =>
+    isActive
+      ? 'px-3.5 py-1.5 rounded-full bg-[#111111] text-white font-medium shadow-xs transition-all flex items-center gap-1.5'
+      : 'px-3 py-1.5 rounded-full text-[#787774] hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors flex items-center gap-1.5';
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBFBFA] text-[#111111]">
@@ -27,10 +40,10 @@ export const RootLayout: React.FC = () => {
             </Link>
 
             {/* Navigation Links */}
-            <nav className="hidden md:flex items-center space-x-1 text-xs font-medium text-[#787774]">
+            <nav className="hidden md:flex items-center space-x-1 text-xs">
               <Link
                 to="/"
-                className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors"
+                className={getNavLinkClass(isEditorActive)}
               >
                 {t('nav.editor', 'Trình Soạn Thảo (Word)')}
               </Link>
@@ -38,27 +51,30 @@ export const RootLayout: React.FC = () => {
                 <>
                   <Link
                     to="/dashboard"
-                    className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors flex items-center gap-1"
+                    className={getNavLinkClass(isDashboardActive)}
                   >
-                    <LayoutDashboard className="w-3 h-3 text-[#111111]" /> {t('nav.dashboard', 'Bảng điều khiển')}
+                    <LayoutDashboard className={`w-3.5 h-3.5 ${isDashboardActive ? 'text-white' : 'text-[#787774]'}`} />
+                    <span>{t('nav.dashboard', 'Bảng điều khiển')}</span>
                   </Link>
                   <Link
                     to="/cvs"
-                    className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors flex items-center gap-1"
+                    className={getNavLinkClass(isCvsActive)}
                   >
-                    <FileText className="w-3 h-3 text-[#111111]" /> {t('nav.cvs', 'Hồ sơ CV')}
+                    <FileText className={`w-3.5 h-3.5 ${isCvsActive ? 'text-white' : 'text-[#787774]'}`} />
+                    <span>{t('nav.cvs', 'Hồ sơ CV')}</span>
                   </Link>
                   <Link
                     to="/portfolios"
-                    className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors flex items-center gap-1"
+                    className={getNavLinkClass(isPortfoliosActive)}
                   >
-                    <Globe className="w-3 h-3 text-[#111111]" /> {t('nav.portfolios', 'Portfolios')}
+                    <Globe className={`w-3.5 h-3.5 ${isPortfoliosActive ? 'text-white' : 'text-[#787774]'}`} />
+                    <span>{t('nav.portfolios', 'Portfolios')}</span>
                   </Link>
                 </>
               )}
               <Link
                 to="/templates"
-                className="px-3 py-1.5 rounded-full hover:text-[#111111] hover:bg-[#F7F6F3] transition-colors"
+                className={getNavLinkClass(isTemplatesActive)}
               >
                 {t('nav.templates', 'Thư viện Mẫu')}
               </Link>

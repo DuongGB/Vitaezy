@@ -66,13 +66,19 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
         .font-heading { font-family: var(--theme-font-heading); }
       `}</style>
 
-      <div className="max-w-5xl mx-auto p-8 shadow-xl bg-white my-8 theme-container">
+      <div 
+        className="max-w-5xl mx-auto p-6 md:p-10 shadow-xl rounded-xl my-4 md:my-8 theme-container transition-all"
+        style={{
+          backgroundColor: themeConfig.backgroundColor || '#ffffff',
+          color: themeConfig.textColor || '#111827',
+        }}
+      >
         {/* Header */}
-        <header className="mb-10 text-center pb-8 border-b border-gray-200">
+        <header className="mb-10 text-center pb-8 border-b border-gray-200/40">
           {userAvatar && (
-            <img src={userAvatar} alt={userName} className="w-24 h-24 rounded-full mx-auto mb-4 object-cover border-4 border-primary" />
+            <img src={userAvatar} alt={userName} className="w-24 h-24 rounded-full mx-auto mb-4 object-cover border-4 border-primary shadow-sm" />
           )}
-          {userName && <h1 className="font-heading text-4xl font-bold mb-2 text-gray-900">{userName}</h1>}
+          {userName && <h1 className="font-heading text-3xl md:text-4xl font-bold mb-2 tracking-tight">{userName}</h1>}
           {cvTitle && <h2 className="text-xl text-primary font-medium">{cvTitle}</h2>}
         </header>
 

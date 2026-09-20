@@ -5,11 +5,14 @@ interface AuthState {
   user: User | null;
   accessToken: string | null;
   isAuthenticated: boolean;
+  isInitialized: boolean;
+  isInitializing: boolean;
   setAuth: (user: User, accessToken: string) => void;
   setAccessToken: (token: string) => void;
   setUser: (user: User) => void;
+  setInitialized: (initialized: boolean) => void;
+  setInitializing: (initializing: boolean) => void;
   logout: () => void;
-  initialize: () => void;
 }
 
 /**
@@ -21,31 +24,30 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   accessToken: null,
   isAuthenticated: false,
+  isInitialized: false,
+  isInitializing: false,
   
   setAuth: (user, accessToken) => {
-    set({ user, accessToken, isAuthenticated: true });
+    set({ user, accessToken, isAuthenticated: true, isInitialized: true, isInitializing: false });
   },
 
   setAccessToken: (accessToken) => {
-    set({ accessToken, isAuthenticated: true });
+    set({ accessToken, isAuthenticated: true, isInitialized: true, isInitializing: false });
   },
 
   setUser: (user) => {
     set({ user });
   },
-  
-  logout: () => {
-    set({ user: null, accessToken: null, isAuthenticated: false });
+
+  setInitialized: (isInitialized) => {
+    set({ isInitialized });
+  },
+
+  setInitializing: (isInitializing) => {
+    set({ isInitializing });
   },
   
-  /**
-   * Initialize from refresh token cookie.
-   * Since the access token is in memory only, we need to call /auth/refresh
-   * on page load to get a new access token from the HttpOnly cookie.
-   * This is handled by the useAuth hook.
-   */
-  initialize: () => {
-    // No-op: access token recovery is handled by useAuth hook
-    // calling the /auth/refresh endpoint on mount.
+  logout: () => {
+    set({ user: null, accessToken: null, isAuthenticated: false, isInitialized: true, isInitializing: false });
   },
 }));

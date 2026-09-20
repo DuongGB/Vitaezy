@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Section } from '@/types';
 
 interface SectionRendererProps {
@@ -6,6 +7,7 @@ interface SectionRendererProps {
 }
 
 export const SectionRenderer: React.FC<SectionRendererProps> = ({ section }) => {
+  const { t } = useTranslation();
   if (!section.visible) return null;
 
   const renderContent = () => {
@@ -19,7 +21,7 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({ section }) => 
                 <h4 className="font-heading font-semibold text-lg text-primary">{item.position}</h4>
                 <div className="flex justify-between text-sm text-gray-600 mb-2">
                   <span className="font-medium">{item.company}</span>
-                  <span>{item.startDate} - {item.endDate || 'Present'}</span>
+                  <span>{item.startDate} - {item.endDate || t('common.present', 'Hiện tại')}</span>
                 </div>
                 <p className="text-gray-700 whitespace-pre-wrap">{item.description}</p>
               </div>
@@ -73,7 +75,7 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({ section }) => 
                 )}
                 {item.link && (
                   <a href={item.link} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">
-                    View Project
+                    {t('common.viewProject', 'Xem dự án')}
                   </a>
                 )}
               </div>

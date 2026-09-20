@@ -11,6 +11,7 @@ import { CvListPage } from '../pages/CvListPage';
 import { CvEditorPage } from '../pages/CvEditorPage';
 import { TemplateGalleryPage } from '../pages/TemplateGalleryPage';
 import { PortfolioManagerPage } from '../pages/PortfolioManagerPage';
+import { PortfolioEditorPage } from '../pages/PortfolioEditorPage';
 import { PublicPortfolioPage } from '../pages/PublicPortfolioPage';
 import { ExportHistoryPage } from '../pages/ExportHistoryPage';
 
@@ -45,6 +46,10 @@ const router = createBrowserRouter([
           {
             path: 'portfolios',
             element: <PortfolioManagerPage />,
+          },
+          {
+            path: 'portfolios/:portfolioId/edit',
+            element: <PortfolioEditorPage />,
           },
           {
             path: 'exports',

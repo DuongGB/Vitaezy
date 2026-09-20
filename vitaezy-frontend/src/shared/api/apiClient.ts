@@ -51,7 +51,12 @@ apiClient.interceptors.response.use(
       originalRequest.url?.includes('/auth/refresh') ||
       originalRequest.url?.includes('/auth/exchange');
 
-    if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
+    // ONLY attempt token refresh if the original request was sent with an Authorization header.
+    // If there was NO Authorization header, the caller is a GUEST.
+    // A 401 for a guest must NOT trigger /auth/refresh, as guests do not have a valid session.
+    const hadAuthHeader = !!originalRequest.headers?.Authorization;
+
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint && hadAuthHeader) {
       if (isRefreshing) {
         // Queue requests while refresh is in progress
         return new Promise((resolve, reject) => {
@@ -83,7 +88,6 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         useAuthStore.getState().logout();
-        window.location.href = '/login';
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

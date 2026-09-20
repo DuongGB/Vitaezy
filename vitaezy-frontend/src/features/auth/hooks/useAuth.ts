@@ -3,33 +3,54 @@ import { useEffect, useCallback } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { authApi } from '../api/authApi';
 
+let sessionPromise: Promise<boolean> | null = null;
+
 /**
- * Custom hook for authentication state management.
- * On mount, attempts to restore the session by refreshing the access token
- * from the HttpOnly refresh token cookie. This handles page reloads gracefully
- * since the access token (memory-only) is lost on refresh.
+ * Singleton function to restore auth session from HttpOnly cookie.
+ * Ensures that even if multiple components mount simultaneously,
+ * ONLY ONE /v1/auth/refresh request is dispatched.
+ * Once checked (even on 401 for guests), it will never retry.
  */
+export const restoreAuthSession = async (): Promise<boolean> => {
+  const { isInitialized, accessToken } = useAuthStore.getState();
+
+  // If already authenticated or initialization already completed (guest or authed), skip!
+  if (accessToken) return true;
+  if (isInitialized) return false;
+
+  // Deduplicate in-flight restore calls across all components
+  if (sessionPromise) {
+    return sessionPromise;
+  }
+
+  sessionPromise = (async () => {
+    useAuthStore.getState().setInitializing(true);
+    try {
+      const tokenResponse = await authApi.refreshToken();
+      useAuthStore.getState().setAccessToken(tokenResponse.accessToken);
+      return true;
+    } catch {
+      // Guest or invalid cookie — normal for visitors, do not retry!
+      useAuthStore.getState().setInitialized(true);
+      return false;
+    } finally {
+      useAuthStore.getState().setInitializing(false);
+      sessionPromise = null;
+    }
+  })();
+
+  return sessionPromise;
+};
+
 export const useAuth = () => {
-  const { user, accessToken, isAuthenticated, logout, setUser } = useAuthStore();
+  const { user, accessToken, isAuthenticated, isInitialized, isInitializing, logout, setUser } = useAuthStore();
 
-  // Attempt to restore session on mount via refresh token cookie
+  // Trigger restore session if not yet initialized
   useEffect(() => {
-    const restoreSession = async () => {
-      // Skip if already authenticated (access token in memory)
-      if (accessToken) return;
-
-      try {
-        // Try to get a new access token from the refresh token cookie
-        const tokenResponse = await authApi.refreshToken();
-        useAuthStore.getState().setAccessToken(tokenResponse.accessToken);
-      } catch {
-        // No valid refresh token cookie — user needs to log in
-        // This is normal for first-time visitors, not an error
-      }
-    };
-
-    restoreSession();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!isInitialized && !isInitializing) {
+      restoreAuthSession();
+    }
+  }, [isInitialized, isInitializing]);
 
   // Fetch user profile when we have an access token but no user data
   const { data, isLoading, isError } = useQuery({
@@ -71,7 +92,8 @@ export const useAuth = () => {
   return {
     user,
     isAuthenticated,
-    isLoading: isLoading && !!accessToken && !user,
+    isInitialized,
+    isLoading: (!isInitialized && isInitializing) || (isLoading && !!accessToken && !user),
     logout: handleLogout,
     logoutAll: handleLogoutAll,
   };

@@ -6,7 +6,7 @@ import { SortableSectionList } from '../features/cv/components/SortableSectionLi
 import { AddSectionModal } from '../features/cv/components/AddSectionModal';
 import { SaveIndicator } from '../features/cv/components/SaveIndicator';
 import { Button } from '../shared/ui/Button';
-import { ArrowLeft, Plus, History, Download } from 'lucide-react';
+import { ArrowLeft, Plus, History, Download, Globe } from 'lucide-react';
 import { SectionType } from '../types';
 import { VersionHistoryPanel } from '../features/export/components/VersionHistoryPanel';
 import { ExportDialog } from '../features/export/components/ExportDialog';
@@ -131,6 +131,15 @@ export const CvEditorPage: React.FC = () => {
               </div>
             )}
           </div>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => navigate('/portfolios')} 
+            className="flex items-center gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
+            title="Xem hoặc thiết kế portfolio từ CV này"
+          >
+            <Globe size={16} /> Portfolio
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setIsVersionPanelOpen(true)} className="flex items-center gap-2">
             <History size={16} /> History
           </Button>

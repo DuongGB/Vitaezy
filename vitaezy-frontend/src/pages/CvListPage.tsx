@@ -4,14 +4,17 @@ import { useTranslation } from 'react-i18next';
 import { useCvList } from '../features/cv/hooks/useCvList';
 import { Button } from '../shared/ui/Button';
 import { CreateCvModal } from '../features/cv/components/CreateCvModal';
-import { Plus, Edit2, Copy, Trash2 } from 'lucide-react';
+import { Plus, Edit2, Copy, Trash2, Globe, FileText } from 'lucide-react';
 import { cn } from '../shared/lib/cn';
 import { CvStatus } from '../types';
+import { CreatePortfolioModal } from '../features/portfolio/components/CreatePortfolioModal';
+import { LoadingSpinner } from '../shared/ui/LoadingSpinner';
 
 export const CvListPage: React.FC = () => {
   const { t } = useTranslation();
-  const { cvs, isLoading, createCv, isCreating, deleteCv, cloneCv } = useCvList();
+  const { cvs, isLoading, isError, createCv, isCreating, deleteCv, cloneCv } = useCvList();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [portfolioTargetCvId, setPortfolioTargetCvId] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const handleCreate = (data: { title: string; targetPosition: string }) => {
@@ -46,27 +49,56 @@ export const CvListPage: React.FC = () => {
     }
   };
 
-  if (isLoading) {
-    return <div className="flex justify-center items-center h-64">{t('common.loading', 'Đang tải dữ liệu...')}</div>;
-  }
-
   return (
-    <div className="container mx-auto py-8 px-4">
-      <div className="flex justify-between items-center mb-8">
+    <div className="container mx-auto px-4 py-8 max-w-5xl">
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">{t('cvList.title', 'Hồ sơ CV của bạn')}</h1>
-          <p className="text-gray-600 mt-2">{t('cvList.subtitle', 'Quản lý các phiên bản CV ứng tuyển cho từng vị trí')}</p>
+          <h1 className="text-3xl font-bold text-gray-900 mb-1">{t('cvList.title', 'Hồ sơ CV của tôi')}</h1>
+          <p className="text-gray-600">{t('cvList.subtitle', 'Quản lý các phiên bản CV ứng tuyển cho từng vị trí')}</p>
         </div>
-        <Button onClick={() => setIsCreateModalOpen(true)} className="flex items-center">
-          <Plus size={18} className="mr-2" /> {t('cvList.btnCreateNew', '+ Tạo CV mới')}
+        <Button 
+          onClick={() => setIsCreateModalOpen(true)} 
+          className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 self-start sm:self-auto px-5 py-2.5 shadow-sm font-medium"
+        >
+          <Plus size={18} /> {t('cvList.btnCreateNew', 'Tạo CV mới')}
         </Button>
       </div>
 
-      {cvs.length === 0 ? (
-        <div className="text-center py-16 bg-gray-50 rounded-lg border border-dashed border-gray-300">
-          <h3 className="text-lg font-medium text-gray-900 mb-2">{t('cvList.emptyTitle', 'Chưa có bản CV nào')}</h3>
-          <p className="text-gray-500 mb-6">{t('cvList.emptyDesc', 'Bắt đầu tạo hồ sơ CV đầu tiên bằng trình soạn thảo chuẩn Word của Vitaezy')}</p>
-          <Button onClick={() => setIsCreateModalOpen(true)}>{t('cvList.btnCreateNew', '+ Tạo CV mới')}</Button>
+      {isLoading ? (
+        <div className="flex justify-center py-16">
+          <LoadingSpinner size="lg" className="text-blue-600" />
+        </div>
+      ) : isError ? (
+        <div className="text-center py-16 bg-white rounded-xl border border-red-200 p-8 shadow-sm">
+          <div className="w-14 h-14 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-xl font-bold">
+            !
+          </div>
+          <h3 className="text-lg font-bold text-gray-900 mb-1">{t('common.errorTitle', 'Không thể tải danh sách CV')}</h3>
+          <p className="text-gray-500 mb-6 max-w-md mx-auto text-sm">
+            {t('common.errorDesc', 'Vui lòng kiểm tra lại kết nối mạng hoặc thử tải lại trang.')}
+          </p>
+          <Button 
+            onClick={() => window.location.reload()} 
+            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 font-medium shadow-sm"
+          >
+            {t('common.retry', 'Thử lại')}
+          </Button>
+        </div>
+      ) : !cvs || cvs.length === 0 ? (
+        <div className="text-center py-16 bg-white rounded-xl border-2 border-dashed border-gray-200 p-8 shadow-sm">
+          <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <FileText className="w-8 h-8 text-blue-600" />
+          </div>
+          <h3 className="text-lg font-bold text-gray-900 mb-1">{t('cvList.emptyTitle', 'Chưa có Hồ sơ CV nào')}</h3>
+          <p className="text-gray-500 mb-6 max-w-md mx-auto text-sm">
+            {t('cvList.emptyDesc', 'Bắt đầu tạo hồ sơ CV đầu tiên bằng trình soạn thảo chuẩn Word của Vitaezy')}
+          </p>
+          <Button 
+            onClick={() => setIsCreateModalOpen(true)} 
+            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 font-medium shadow-sm flex items-center gap-2 mx-auto"
+          >
+            <Plus size={18} /> {t('cvList.btnCreateFirst', 'Tạo CV đầu tiên')}
+          </Button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -90,6 +122,15 @@ export const CvListPage: React.FC = () => {
                 </div>
                 
                 <div className="flex justify-end space-x-2 border-t pt-4">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setPortfolioTargetCvId(cv.id)} 
+                    className="px-2.5 text-blue-600 border-blue-200 hover:bg-blue-50 flex items-center gap-1"
+                    title="Tạo trang Portfolio từ CV này"
+                  >
+                    <Globe size={15} /> <span className="text-xs hidden sm:inline">Portfolio</span>
+                  </Button>
                   <Button variant="outline" size="sm" onClick={() => handleClone(cv.id, cv.title)} className="px-2" title="Clone">
                     <Copy size={16} />
                   </Button>
@@ -111,6 +152,12 @@ export const CvListPage: React.FC = () => {
         onClose={() => setIsCreateModalOpen(false)}
         onSubmit={handleCreate}
         isSubmitting={isCreating}
+      />
+
+      <CreatePortfolioModal
+        isOpen={!!portfolioTargetCvId}
+        onClose={() => setPortfolioTargetCvId(null)}
+        defaultCvId={portfolioTargetCvId || ''}
       />
     </div>
   );

@@ -4,10 +4,12 @@ import { useTemplates } from '../features/portfolio/hooks/useTemplates';
 import { Template, TemplateCategory } from '@/types';
 import { LoadingSpinner } from '@/shared/ui/LoadingSpinner';
 import { Button } from '@/shared/ui/Button';
+import { CreatePortfolioModal } from '../features/portfolio/components/CreatePortfolioModal';
 
 export const TemplateGalleryPage: React.FC = () => {
   const { t } = useTranslation();
   const [selectedCategory, setSelectedCategory] = useState<TemplateCategory | ''>('');
+  const [selectedTemplateForCreate, setSelectedTemplateForCreate] = useState<string | null>(null);
   const { data: templates, isLoading } = useTemplates(selectedCategory || undefined);
 
   const categories: { label: string; value: TemplateCategory | '' }[] = [
@@ -69,6 +71,15 @@ export const TemplateGalleryPage: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-gray-600 text-sm flex-grow mb-4">{template.description}</p>
+                <div className="pt-3 border-t border-gray-100 flex justify-end">
+                  <Button 
+                    size="sm" 
+                    onClick={() => setSelectedTemplateForCreate(template.id)}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+                  >
+                    Dùng mẫu này tạo Portfolio
+                  </Button>
+                </div>
               </div>
             </div>
           ))}
@@ -79,6 +90,12 @@ export const TemplateGalleryPage: React.FC = () => {
           )}
         </div>
       )}
+
+      <CreatePortfolioModal
+        isOpen={!!selectedTemplateForCreate}
+        onClose={() => setSelectedTemplateForCreate(null)}
+        defaultTemplateId={selectedTemplateForCreate || ''}
+      />
     </div>
   );
 };

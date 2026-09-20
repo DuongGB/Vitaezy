@@ -1,18 +1,20 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { usePortfolios, useUpdatePortfolio, useDeletePortfolio } from '../features/portfolio/hooks/usePortfolio';
 import { Button } from '@/shared/ui/Button';
 import { LoadingSpinner } from '@/shared/ui/LoadingSpinner';
 import { Portfolio } from '@/types';
 import { CreatePortfolioModal } from '../features/portfolio/components/CreatePortfolioModal';
-import { ThemeCustomizer } from '../features/portfolio/components/ThemeCustomizer';
 
 export const PortfolioManagerPage: React.FC = () => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
   const { data: portfolios, isLoading } = usePortfolios();
   const updatePortfolio = useUpdatePortfolio();
   const deletePortfolio = useDeletePortfolio();
   
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [editingPortfolioId, setEditingPortfolioId] = useState<string | null>(null);
 
   const handleTogglePublic = (portfolio: Portfolio) => {
     updatePortfolio.mutate({
@@ -22,7 +24,7 @@ export const PortfolioManagerPage: React.FC = () => {
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm('Are you sure you want to delete this portfolio?')) {
+    if (window.confirm(t('portfolio.confirmDelete', 'Bạn có chắc chắn muốn xóa portfolio này không?'))) {
       deletePortfolio.mutate(id);
     }
   };
@@ -30,18 +32,21 @@ export const PortfolioManagerPage: React.FC = () => {
   const handleCopyLink = (slug: string) => {
     const url = `${window.location.origin}/p/${slug}`;
     navigator.clipboard.writeText(url);
-    alert('Link copied to clipboard!');
+    alert(t('portfolio.linkCopied', 'Đã sao chép vào bộ nhớ tạm!'));
   };
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold mb-2">My Portfolios</h1>
-          <p className="text-gray-600">Manage your published portfolios</p>
+          <h1 className="text-3xl font-bold text-gray-900 mb-1">{t('portfolio.title', 'Portfolio của tôi')}</h1>
+          <p className="text-gray-600">{t('portfolio.subtitle', 'Quản lý và thiết kế trang portfolio cá nhân từ các bản CV')}</p>
         </div>
-        <Button onClick={() => setIsCreateModalOpen(true)}>
-          Create Portfolio
+        <Button 
+          onClick={() => setIsCreateModalOpen(true)}
+          className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 self-start sm:self-auto px-5 py-2.5 shadow-sm"
+        >
+          <span className="text-base font-bold">+</span> {t('portfolio.btnCreate', 'Tạo Portfolio mới')}
         </Button>
       </div>
 
@@ -52,10 +57,19 @@ export const PortfolioManagerPage: React.FC = () => {
       ) : (
         <div className="space-y-6">
           {portfolios?.length === 0 ? (
-            <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
-              <p className="text-gray-500 mb-4">You don't have any portfolios yet.</p>
-              <Button onClick={() => setIsCreateModalOpen(true)} variant="outline">
-                Create your first portfolio
+            <div className="text-center py-16 bg-white rounded-xl border-2 border-dashed border-gray-200 p-8 shadow-sm">
+              <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
+                🌐
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 mb-1">{t('portfolio.emptyTitle', 'Chưa có Portfolio nào')}</h3>
+              <p className="text-gray-500 mb-6 max-w-md mx-auto text-sm">
+                {t('portfolio.emptyDesc', 'Bạn có thể tạo trang web portfolio trực tuyến bằng cách liên kết với bất kỳ bản CV nào bạn đã tạo.')}
+              </p>
+              <Button 
+                onClick={() => setIsCreateModalOpen(true)} 
+                className="bg-blue-600 hover:bg-blue-700 text-white px-6"
+              >
+                {t('portfolio.btnCreateFirst', '+ Tạo Portfolio đầu tiên')}
               </Button>
             </div>
           ) : (
@@ -76,9 +90,9 @@ export const PortfolioManagerPage: React.FC = () => {
                         vitaezy.com/p/{portfolio.slug}
                       </a>
                       <span className="text-gray-300">|</span>
-                      <span className="text-gray-500">{portfolio.viewCount} views</span>
+                      <span className="text-gray-500">{portfolio.viewCount} {t('portfolio.views', 'views')}</span>
                       <span className="text-gray-300">|</span>
-                      <span className="text-gray-500">Created: {new Date(portfolio.createdAt).toLocaleDateString()}</span>
+                      <span className="text-gray-500">{t('portfolio.created', 'Ngày tạo')}: {new Date(portfolio.createdAt).toLocaleDateString()}</span>
                     </div>
                   </div>
                   
@@ -87,37 +101,23 @@ export const PortfolioManagerPage: React.FC = () => {
                       onClick={() => handleTogglePublic(portfolio)}
                       className={`px-3 py-1 text-xs font-medium rounded-full ${portfolio.isPublic ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}
                     >
-                      {portfolio.isPublic ? 'Public' : 'Private'}
+                      {portfolio.isPublic ? t('portfolio.statusPublic', 'Công khai') : t('portfolio.statusPrivate', 'Riêng tư')}
                     </button>
                     <Button variant="outline" size="sm" onClick={() => handleCopyLink(portfolio.slug)}>
-                      Copy Link
+                      {t('portfolio.copyLink', 'Copy Link')}
                     </Button>
                     <Button 
-                      variant="outline" 
                       size="sm" 
-                      onClick={() => setEditingPortfolioId(editingPortfolioId === portfolio.id ? null : portfolio.id)}
+                      onClick={() => navigate(`/portfolios/${portfolio.id}/edit`)}
+                      className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
                     >
-                      {editingPortfolioId === portfolio.id ? 'Close Theme' : 'Edit Theme'}
+                      {t('portfolio.btnEdit', 'Chỉnh sửa Portfolio')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => handleDelete(portfolio.id)} className="text-red-600 border-red-200 hover:bg-red-50">
-                      Delete
+                      {t('common.delete', 'Xóa')}
                     </Button>
                   </div>
                 </div>
-
-                {editingPortfolioId === portfolio.id && (
-                  <div className="mt-4 pt-4 border-t border-gray-100">
-                    <ThemeCustomizer 
-                      themeConfig={portfolio.themeConfig}
-                      onChange={(newConfig) => {
-                        updatePortfolio.mutate({
-                          id: portfolio.id,
-                          data: { themeConfig: newConfig }
-                        });
-                      }}
-                    />
-                  </div>
-                )}
               </div>
             ))
           )}
