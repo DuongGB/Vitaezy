@@ -36,6 +36,10 @@ import java.util.UUID;
  * Controller for authentication operations including OAuth2 code exchange,
  * token refresh with rotation, and secure logout with token revocation.
  */
+import com.vitaezy.auth.dto.LoginRequest;
+import com.vitaezy.auth.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -45,6 +49,8 @@ public class AuthController {
     private static final String REFRESH_TOKEN_COOKIE = "vitaezy_refresh_token";
 
     private final UserService userService;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
     private final TokenRevocationService tokenRevocationService;
     private final AuthCodeService authCodeService;
@@ -63,6 +69,25 @@ public class AuthController {
         }
         UserDto userDto = userService.getCurrentUser(userPrincipal.getId());
         return ResponseEntity.ok(userDto);
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<AuthTokenResponse> login(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletResponse httpResponse) {
+
+        User user = userRepository.findByEmailOrProviderId(request.username().trim())
+                .orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException("Tên đăng nhập hoặc mật khẩu không chính xác"));
+
+        if (!user.isEnabled()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        if (user.getPassword() == null || !passwordEncoder.matches(request.password(), user.getPassword())) {
+            throw new org.springframework.security.authentication.BadCredentialsException("Tên đăng nhập hoặc mật khẩu không chính xác");
+        }
+
+        return issueTokenPair(user, httpResponse);
     }
 
     /**

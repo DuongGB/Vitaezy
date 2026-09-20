@@ -20,6 +20,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findByProviderAndProviderId(AuthProvider provider, String providerId);
 
+    @Query("""
+            SELECT u FROM User u
+            WHERE u.email = :identifier OR u.providerId = :identifier
+            """)
+    Optional<User> findByEmailOrProviderId(@Param("identifier") String identifier);
+
     boolean existsByEmail(String email);
 
     /**

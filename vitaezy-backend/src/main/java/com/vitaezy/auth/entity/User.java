@@ -37,4 +37,7 @@ public class User extends BaseAuditEntity {
 
     @Column(nullable = false)
     private boolean enabled = true;
+
+    @Column(name = "password")
+    private String password;
 }
