@@ -9,6 +9,14 @@ interface AuthTokenResponse {
 
 export const authApi = {
   /**
+   * Logs in with username and password (e.g. administrator).
+   */
+  login: async (credentials: { username: string; password: string }): Promise<AuthTokenResponse> => {
+    const response = await apiClient.post('/v1/auth/login', credentials);
+    return response.data;
+  },
+
+  /**
    * Fetches the currently authenticated user's profile.
    */
   getCurrentUser: async (): Promise<User> => {

@@ -14,6 +14,8 @@ import { PortfolioManagerPage } from '../pages/PortfolioManagerPage';
 import { PortfolioEditorPage } from '../pages/PortfolioEditorPage';
 import { PublicPortfolioPage } from '../pages/PublicPortfolioPage';
 import { ExportHistoryPage } from '../pages/ExportHistoryPage';
+import { AdminRoute } from '../features/admin/components/AdminRoute';
+import { AdminUsersPage } from '../pages/AdminUsersPage';
 
 const router = createBrowserRouter([
   {
@@ -54,6 +56,19 @@ const router = createBrowserRouter([
           {
             path: 'exports',
             element: <ExportHistoryPage />,
+          },
+        ],
+      },
+      {
+        element: <AdminRoute />,
+        children: [
+          {
+            path: 'admin',
+            element: <AdminUsersPage />,
+          },
+          {
+            path: 'admin/users',
+            element: <AdminUsersPage />,
           },
         ],
       },

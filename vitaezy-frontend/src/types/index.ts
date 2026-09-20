@@ -1,10 +1,42 @@
+export type Role = 'USER' | 'ADMIN';
+
 export interface User {
   id: string;
   email: string;
   name: string;
   avatarUrl: string | null;
   provider: 'GITHUB' | 'GOOGLE' | 'LOCAL';
+  role: Role;
   createdAt: string;
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl: string | null;
+  provider: 'GITHUB' | 'GOOGLE' | 'LOCAL';
+  role: Role;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminStats {
+  totalUsers: number;
+  activeUsers: number;
+  disabledUsers: number;
+  adminCount: number;
+  userCount: number;
+}
+
+export interface PageResponse<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  last: boolean;
 }
 
 export interface ApiResponse<T> {

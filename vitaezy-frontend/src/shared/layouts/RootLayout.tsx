@@ -2,7 +2,7 @@ import React from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../features/auth/hooks/useAuth';
-import { LayoutDashboard, FileText, Globe, LogOut, ArrowUpRight } from 'lucide-react';
+import { LayoutDashboard, FileText, Globe, LogOut, ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 
 export const RootLayout: React.FC = () => {
@@ -17,6 +17,7 @@ export const RootLayout: React.FC = () => {
   const isCvsActive = pathname.startsWith('/cvs');
   const isPortfoliosActive = pathname.startsWith('/portfolios') || pathname.startsWith('/p/');
   const isTemplatesActive = pathname.startsWith('/templates');
+  const isAdminActive = pathname.startsWith('/admin');
 
   const getNavLinkClass = (isActive: boolean) =>
     isActive
@@ -70,6 +71,15 @@ export const RootLayout: React.FC = () => {
                     <Globe className={`w-3.5 h-3.5 ${isPortfoliosActive ? 'text-white' : 'text-[#787774]'}`} />
                     <span>{t('nav.portfolios', 'Portfolios')}</span>
                   </Link>
+                  {user?.role === 'ADMIN' && (
+                    <Link
+                      to="/admin/users"
+                      className={getNavLinkClass(isAdminActive)}
+                    >
+                      <ShieldCheck className={`w-3.5 h-3.5 ${isAdminActive ? 'text-white' : 'text-[#787774]'}`} />
+                      <span>Quản trị</span>
+                    </Link>
+                  )}
                 </>
               )}
               <Link
@@ -101,6 +111,11 @@ export const RootLayout: React.FC = () => {
                     <span className="text-xs font-medium text-[#111111] hidden sm:inline">
                       {user.name}
                     </span>
+                    {user.role === 'ADMIN' && (
+                      <span className="hidden sm:inline-block px-1.5 py-0.2 rounded-full text-[9px] font-mono uppercase bg-[#111111] text-white tracking-widest">
+                        Admin
+                      </span>
+                    )}
                   </div>
 
                   <button
