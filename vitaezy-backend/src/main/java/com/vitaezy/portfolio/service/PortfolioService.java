@@ -7,6 +7,7 @@ import com.vitaezy.cvbuilder.dto.CvDto;
 import com.vitaezy.cvbuilder.entity.Cv;
 import com.vitaezy.cvbuilder.repository.CvRepository;
 import com.vitaezy.portfolio.dto.CreatePortfolioRequest;
+import com.vitaezy.portfolio.dto.PortfolioDetailDto;
 import com.vitaezy.portfolio.dto.PortfolioDto;
 import com.vitaezy.portfolio.dto.PublicPortfolioDto;
 import com.vitaezy.portfolio.dto.TemplateDto;
@@ -105,6 +106,32 @@ public class PortfolioService {
         }
         
         return PortfolioDto.from(portfolio);
+    }
+
+    @Transactional(readOnly = true)
+    public PortfolioDetailDto getPortfolioDetail(UUID portfolioId, UUID userId) {
+        Portfolio portfolio = portfolioRepository.findById(portfolioId)
+                .orElseThrow(() -> new ResourceNotFoundException("Portfolio", "id", portfolioId));
+
+        if (!portfolio.getUser().getId().equals(userId)) {
+            throw new IllegalArgumentException("Portfolio does not belong to user");
+        }
+
+        return new PortfolioDetailDto(
+                portfolio.getId(),
+                portfolio.getCv() != null ? portfolio.getCv().getId() : null,
+                portfolio.getCv() != null ? portfolio.getCv().getTitle() : null,
+                portfolio.getTemplate() != null ? portfolio.getTemplate().getId() : null,
+                portfolio.getTemplate() != null ? portfolio.getTemplate().getName() : null,
+                portfolio.getSlug(),
+                portfolio.getThemeConfig(),
+                portfolio.isPublic(),
+                portfolio.getViewCount(),
+                portfolio.getCv() != null ? CvDto.from(portfolio.getCv()) : null,
+                portfolio.getTemplate() != null ? TemplateDto.from(portfolio.getTemplate()) : null,
+                portfolio.getCreatedAt(),
+                portfolio.getUpdatedAt()
+        );
     }
 
     @Transactional(readOnly = true)

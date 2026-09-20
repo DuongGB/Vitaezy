@@ -8,6 +8,7 @@ import com.vitaezy.cvbuilder.dto.UpdateSectionRequest;
 import com.vitaezy.cvbuilder.service.SectionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import com.vitaezy.auth.config.UserPrincipal;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -32,7 +33,16 @@ public class SectionController {
 
     private UUID getCurrentUserId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return UUID.fromString(authentication.getName());
+        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal userPrincipal) {
+            return userPrincipal.getId();
+        }
+        if (authentication != null) {
+            try {
+                return UUID.fromString(authentication.getName());
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        throw new IllegalStateException("User not authenticated or invalid user principal");
     }
 
     @GetMapping

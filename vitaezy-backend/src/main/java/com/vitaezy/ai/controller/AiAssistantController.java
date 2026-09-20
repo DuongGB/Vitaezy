@@ -14,6 +14,7 @@ import com.vitaezy.ai.service.SkillSuggesterService;
 import com.vitaezy.common.dto.ApiResponse;
 import com.vitaezy.cvbuilder.dto.CvDto;
 import com.vitaezy.cvbuilder.service.CvService;
+import com.vitaezy.auth.config.UserPrincipal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -38,7 +39,16 @@ public class AiAssistantController {
 
     private UUID getCurrentUserId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return UUID.fromString(authentication.getName());
+        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal userPrincipal) {
+            return userPrincipal.getId();
+        }
+        if (authentication != null) {
+            try {
+                return UUID.fromString(authentication.getName());
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        throw new IllegalStateException("User not authenticated or invalid user principal");
     }
 
     @PostMapping("/rewrite")

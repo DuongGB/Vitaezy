@@ -2,6 +2,7 @@ package com.vitaezy.portfolio.controller;
 
 import com.vitaezy.auth.config.UserPrincipal;
 import com.vitaezy.portfolio.dto.CreatePortfolioRequest;
+import com.vitaezy.portfolio.dto.PortfolioDetailDto;
 import com.vitaezy.portfolio.dto.PortfolioDto;
 import com.vitaezy.portfolio.dto.UpdatePortfolioRequest;
 import com.vitaezy.portfolio.service.PortfolioService;
@@ -40,6 +41,13 @@ public class PortfolioController {
             @PathVariable UUID portfolioId,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
         return ResponseEntity.ok(portfolioService.getPortfolio(portfolioId, userPrincipal.getId()));
+    }
+
+    @GetMapping("/{portfolioId}/detail")
+    public ResponseEntity<PortfolioDetailDto> getPortfolioDetail(
+            @PathVariable UUID portfolioId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        return ResponseEntity.ok(portfolioService.getPortfolioDetail(portfolioId, userPrincipal.getId()));
     }
 
     @PutMapping("/{portfolioId}")
