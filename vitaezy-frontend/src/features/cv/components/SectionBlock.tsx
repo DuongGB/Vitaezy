@@ -5,7 +5,7 @@ import { Section } from '@/types';
 import { SectionFormRenderer } from './forms/SectionFormRenderer';
 import { GripVertical, ChevronDown, ChevronUp, Eye, EyeOff, Trash2 } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
-
+import { notify } from '@/shared/lib/notify';
 
 interface SectionBlockProps {
   section: Section;
@@ -15,6 +15,20 @@ interface SectionBlockProps {
 
 export const SectionBlock: React.FC<SectionBlockProps> = ({ section, onUpdate, onDelete }) => {
   const [isExpanded, setIsExpanded] = React.useState(false);
+
+  const handleDelete = () => {
+    notify.confirm({
+      title: 'Xóa khối nội dung này?',
+      description: `Bạn có chắc muốn xóa khối "${section.title}"? Dữ liệu bên trong khối này sẽ bị loại bỏ.`,
+      confirmText: 'Xóa khối',
+      cancelText: 'Hủy',
+      isDestructive: true,
+      onConfirm: () => {
+        onDelete(section.id);
+        notify.success(`Đã xóa khối "${section.title}"!`);
+      },
+    });
+  };
   
   const {
     attributes,
@@ -68,7 +82,7 @@ export const SectionBlock: React.FC<SectionBlockProps> = ({ section, onUpdate, o
             {section.visible ? <Eye size={18} /> : <EyeOff size={18} />}
           </button>
           <button 
-            onClick={() => onDelete(section.id)}
+            onClick={handleDelete}
             className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-100 rounded"
             title="Delete section"
           >

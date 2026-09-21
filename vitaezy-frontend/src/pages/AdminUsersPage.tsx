@@ -13,11 +13,10 @@ import {
   ChevronRight,
   Shield,
   RefreshCw,
-  AlertCircle,
-  CheckCircle2,
   Lock,
   Unlock,
 } from 'lucide-react';
+import { notify } from '@/shared/lib/notify';
 
 export const AdminUsersPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -28,12 +27,12 @@ export const AdminUsersPage: React.FC = () => {
   const [page, setPage] = useState(0);
   const pageSize = 15;
 
-  // Notification feedback
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-
   const triggerFeedback = (type: 'success' | 'error', message: string) => {
-    setFeedback({ type, message });
-    setTimeout(() => setFeedback(null), 4000);
+    if (type === 'success') {
+      notify.success(message);
+    } else {
+      notify.error(message);
+    }
   };
 
   // 1. Fetch aggregate statistics
@@ -100,33 +99,49 @@ export const AdminUsersPage: React.FC = () => {
 
   const handleToggleStatus = (targetUser: AdminUser) => {
     if (targetUser.id === currentAdmin?.id) {
-      triggerFeedback('error', 'Bạn không thể tự khoá tài khoản quản trị của chính mình.');
+      notify.error('Bạn không thể tự khoá tài khoản quản trị của chính mình.');
       return;
     }
     const nextStatus = !targetUser.enabled;
+    const confirmTitle = nextStatus ? 'Kích hoạt tài khoản' : 'Khóa tài khoản người dùng';
     const confirmMsg = nextStatus
       ? `Bạn có chắc muốn kích hoạt lại tài khoản ${targetUser.email}?`
-      : `Bạn có chắc muốn khoá tài khoản ${targetUser.email}? Người dùng này sẽ không thể đăng nhập.`;
+      : `Bạn có chắc muốn khoá tài khoản ${targetUser.email}? Người dùng này sẽ không thể đăng nhập vào hệ thống.`;
 
-    if (window.confirm(confirmMsg)) {
-      statusMutation.mutate({ userId: targetUser.id, enabled: nextStatus });
-    }
+    notify.confirm({
+      title: confirmTitle,
+      description: confirmMsg,
+      confirmText: nextStatus ? 'Kích hoạt' : 'Khóa tài khoản',
+      cancelText: 'Hủy',
+      isDestructive: !nextStatus,
+      onConfirm: async () => {
+        statusMutation.mutate({ userId: targetUser.id, enabled: nextStatus });
+      },
+    });
   };
 
   const handleToggleRole = (targetUser: AdminUser) => {
     if (targetUser.id === currentAdmin?.id) {
-      triggerFeedback('error', 'Bạn không thể tự giáng chức quản trị của chính mình.');
+      notify.error('Bạn không thể tự giáng chức quản trị của chính mình.');
       return;
     }
     const nextRole: 'USER' | 'ADMIN' = targetUser.role === 'ADMIN' ? 'USER' : 'ADMIN';
+    const confirmTitle = nextRole === 'ADMIN' ? 'Nâng quyền Quản trị viên' : 'Hạ quyền Người dùng';
     const confirmMsg =
       nextRole === 'ADMIN'
-        ? `Nâng quyền ${targetUser.email} lên QUẢN TRỊ VIÊN (ADMIN)?`
+        ? `Nâng quyền ${targetUser.email} lên QUẢN TRỊ VIÊN (ADMIN)? Tài khoản sẽ có toàn quyền can thiệp hệ thống.`
         : `Hạ quyền ${targetUser.email} xuống NGƯỜI DÙNG THƯỜNG (USER)?`;
 
-    if (window.confirm(confirmMsg)) {
-      roleMutation.mutate({ userId: targetUser.id, role: nextRole });
-    }
+    notify.confirm({
+      title: confirmTitle,
+      description: confirmMsg,
+      confirmText: nextRole === 'ADMIN' ? 'Nâng quyền ADMIN' : 'Hạ quyền USER',
+      cancelText: 'Hủy',
+      isDestructive: nextRole === 'USER',
+      onConfirm: async () => {
+        roleMutation.mutate({ userId: targetUser.id, role: nextRole });
+      },
+    });
   };
 
   return (
@@ -159,24 +174,6 @@ export const AdminUsersPage: React.FC = () => {
           <span>Làm mới dữ liệu</span>
         </button>
       </div>
-
-      {/* Feedback Toast Notification */}
-      {feedback && (
-        <div
-          className={`p-3.5 rounded-xl border flex items-center gap-3 text-xs animate-in fade-in duration-200 ${
-            feedback.type === 'success'
-              ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'
-              : 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
-          }`}
-        >
-          {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-          ) : (
-            <AlertCircle className="w-4 h-4 shrink-0" />
-          )}
-          <span>{feedback.message}</span>
-        </div>
-      )}
 
       {/* KPI Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

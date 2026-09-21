@@ -11,6 +11,8 @@ import { CvStatus } from '../types';
 import { CreatePortfolioModal } from '../features/portfolio/components/CreatePortfolioModal';
 import { LoadingSpinner } from '../shared/ui/LoadingSpinner';
 
+import { notify } from '../shared/lib/notify';
+
 export const CvListPage: React.FC = () => {
   const { t } = useTranslation();
   const { cvs, isLoading, isError, createCv, isCreating, deleteCv, cloneCv } = useCvList();
@@ -20,29 +22,75 @@ export const CvListPage: React.FC = () => {
   const navigate = useNavigate();
 
   const handleCreate = (data: { title: string; targetPosition: string }) => {
+    const toastId = notify.loading('Đang khởi tạo hồ sơ CV mới...');
     createCv(data, {
       onSuccess: (res) => {
         setIsCreateModalOpen(false);
+        notify.success('Tạo CV thành công! Đang chuyển đến trình soạn thảo...', { id: toastId });
         if (res.data?.id) {
           navigate(`/cvs/${res.data.id}/edit`);
         }
+      },
+      onError: (err: any) => {
+        notify.error(err?.response?.data?.message || 'Không thể tạo CV. Vui lòng thử lại!', { id: toastId });
       },
     });
   };
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm(t('cvList.confirmDelete', 'Bạn có chắc muốn xóa bản CV này không?'))) {
-      deleteCv(id);
-    }
+    notify.confirm({
+      title: t('cvList.deleteTitle', 'Xác nhận xóa hồ sơ CV'),
+      description: t('cvList.confirmDelete', 'Bạn có chắc muốn xóa bản CV này không? Thao tác này không thể hoàn tác.'),
+      confirmText: t('common.delete', 'Xóa vĩnh viễn'),
+      cancelText: t('common.cancel', 'Hủy'),
+      isDestructive: true,
+      onConfirm: async () => {
+        const toastId = notify.loading('Đang xóa bản CV...');
+        await new Promise<void>((resolve, reject) => {
+          deleteCv(id, {
+            onSuccess: () => {
+              notify.success(t('cvList.deleteSuccess', 'Đã xóa bản CV thành công!'), { id: toastId });
+              resolve();
+            },
+            onError: (err: any) => {
+              notify.error(err?.response?.data?.message || 'Lỗi khi xóa bản CV!', { id: toastId });
+              reject(err);
+            },
+          });
+        });
+      },
+    });
   };
 
   const handleClone = (id: string, currentTitle: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    const newTitle = prompt('Enter new CV title:', `${currentTitle} (Copy)`);
-    if (newTitle) {
-      cloneCv({ cvId: id, title: newTitle });
-    }
+    notify.prompt({
+      title: t('cvList.cloneTitle', 'Nhân bản (Clone) hồ sơ CV'),
+      description: t('cvList.cloneDesc', 'Nhập tiêu đề cho bản CV sao chép mới:'),
+      defaultValue: `${currentTitle} (Bản sao)`,
+      placeholder: 'Tiêu đề CV mới...',
+      confirmText: t('cvList.cloneBtn', 'Nhân bản ngay'),
+      cancelText: t('common.cancel', 'Hủy'),
+      onConfirm: async (newTitle: string) => {
+        const toastId = notify.loading('Đang nhân bản hồ sơ CV...');
+        await new Promise<void>((resolve, reject) => {
+          cloneCv(
+            { cvId: id, title: newTitle },
+            {
+              onSuccess: () => {
+                notify.success(t('cvList.cloneSuccess', 'Đã nhân bản CV thành công!'), { id: toastId });
+                resolve();
+              },
+              onError: (err: any) => {
+                notify.error(err?.response?.data?.message || 'Lỗi khi nhân bản CV!', { id: toastId });
+                reject(err);
+              },
+            }
+          );
+        });
+      },
+    });
   };
 
   const handleOpenPortfolio = (id: string, e?: React.MouseEvent) => {

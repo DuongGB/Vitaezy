@@ -7,6 +7,8 @@ import { LoadingSpinner } from '@/shared/ui/LoadingSpinner';
 import { Portfolio } from '@/types';
 import { CreatePortfolioModal } from '../features/portfolio/components/CreatePortfolioModal';
 
+import { notify } from '@/shared/lib/notify';
+
 export const PortfolioManagerPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -17,22 +19,56 @@ export const PortfolioManagerPage: React.FC = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const handleTogglePublic = (portfolio: Portfolio) => {
-    updatePortfolio.mutate({
-      id: portfolio.id,
-      data: { isPublic: !portfolio.isPublic }
-    });
+    const willBePublic = !portfolio.isPublic;
+    updatePortfolio.mutate(
+      {
+        id: portfolio.id,
+        data: { isPublic: willBePublic },
+      },
+      {
+        onSuccess: () => {
+          notify.success(
+            willBePublic
+              ? 'Portfolio đã được đặt ở chế độ Công khai!'
+              : 'Đã chuyển Portfolio về chế độ Riêng tư!'
+          );
+        },
+        onError: () => {
+          notify.error('Không thể cập nhật trạng thái công khai Portfolio!');
+        },
+      }
+    );
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm(t('portfolio.confirmDelete', 'Bạn có chắc chắn muốn xóa portfolio này không?'))) {
-      deletePortfolio.mutate(id);
-    }
+    notify.confirm({
+      title: t('portfolio.deleteTitle', 'Xác nhận xóa Portfolio'),
+      description: t('portfolio.confirmDelete', 'Bạn có chắc chắn muốn xóa portfolio này không?'),
+      confirmText: t('common.delete', 'Xóa vĩnh viễn'),
+      cancelText: t('common.cancel', 'Hủy'),
+      isDestructive: true,
+      onConfirm: async () => {
+        const toastId = notify.loading('Đang xóa portfolio...');
+        await new Promise<void>((resolve, reject) => {
+          deletePortfolio.mutate(id, {
+            onSuccess: () => {
+              notify.success('Đã xóa portfolio thành công!', { id: toastId });
+              resolve();
+            },
+            onError: (err: any) => {
+              notify.error(err?.response?.data?.message || 'Lỗi khi xóa portfolio!', { id: toastId });
+              reject(err);
+            },
+          });
+        });
+      },
+    });
   };
 
   const handleCopyLink = (slug: string) => {
     const url = `${window.location.origin}/p/${slug}`;
     navigator.clipboard.writeText(url);
-    alert(t('portfolio.linkCopied', 'Đã sao chép vào bộ nhớ tạm!'));
+    notify.success(t('portfolio.linkCopied', 'Đã sao chép liên kết vào bộ nhớ tạm!'));
   };
 
   return (

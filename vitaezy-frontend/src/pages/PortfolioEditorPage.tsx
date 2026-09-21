@@ -10,6 +10,7 @@ import { Button } from '@/shared/ui/Button';
 import { ArrowLeft, ExternalLink, Globe, Lock, Copy, Check } from 'lucide-react';
 import { ThemeConfig } from '@/types';
 import { useAuthStore } from '../features/auth/stores/authStore';
+import { notify } from '@/shared/lib/notify';
 
 const defaultThemeConfig: ThemeConfig = {
   primaryColor: '#2563eb',
@@ -75,6 +76,7 @@ export const PortfolioEditorPage: React.FC = () => {
 
   const handleSave = async () => {
     if (!portfolioId) return;
+    const toastId = notify.loading('Đang lưu thay đổi thiết kế Portfolio...');
     try {
       await updatePortfolioMutation.mutateAsync({
         id: portfolioId,
@@ -86,8 +88,10 @@ export const PortfolioEditorPage: React.FC = () => {
         },
       });
       setIsDirty(false);
-    } catch (err) {
+      notify.success('Đã lưu thiết kế Portfolio thành công!', { id: toastId });
+    } catch (err: any) {
       console.error('Lỗi khi lưu portfolio:', err);
+      notify.error('Lỗi khi lưu portfolio: ' + (err?.message || 'Vui lòng thử lại'), { id: toastId });
     }
   };
 
@@ -96,6 +100,7 @@ export const PortfolioEditorPage: React.FC = () => {
     const url = `${window.location.origin}/p/${localSlug}`;
     navigator.clipboard.writeText(url);
     setCopied(true);
+    notify.success('Đã sao chép liên kết Portfolio vào bộ nhớ tạm!');
     setTimeout(() => setCopied(false), 2000);
   };
 

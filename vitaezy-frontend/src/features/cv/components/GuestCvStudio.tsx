@@ -10,12 +10,12 @@ import { GuestAiAssistant } from '../../ai/components/GuestAiAssistant';
 import { AuthPromptModal } from './AuthPromptModal';
 import { createCv, addSection } from '../api/cvApi';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2 } from 'lucide-react';
+import { notify } from '../../../shared/lib/notify';
 
 export const GuestCvStudio: React.FC = () => {
   const { t } = useTranslation();
-  const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   const {
     title,
@@ -27,7 +27,6 @@ export const GuestCvStudio: React.FC = () => {
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isSavingToBackend, setIsSavingToBackend] = useState(false);
-  const [saveToast, setSaveToast] = useState<string | null>(null);
 
   const handleSaveCv = async () => {
     // STRICT AUTHENTICATION GUARD
@@ -38,6 +37,7 @@ export const GuestCvStudio: React.FC = () => {
 
     // Authenticated user -> Save to backend database
     setIsSavingToBackend(true);
+    const toastId = notify.loading('Đang đồng bộ và lưu CV vào tài khoản...');
     try {
       const cvRes = await createCv({
         title: title || 'Hồ sơ CV Mới',
@@ -55,12 +55,12 @@ export const GuestCvStudio: React.FC = () => {
         });
       }
 
-      setSaveToast(t('editor.saveSuccessToast', 'Đã lưu CV vào tài khoản thành công!'));
+      notify.success(t('editor.saveSuccessToast', 'Đã lưu CV vào tài khoản thành công!'), { id: toastId });
       setTimeout(() => {
         navigate(`/cvs/${newCvId}/edit`);
       }, 1000);
     } catch (err: any) {
-      setSaveToast(t('editor.saveErrorToast', 'Lỗi khi lưu vào máy chủ: ') + (err.message || 'Thử lại sau'));
+      notify.error(t('editor.saveErrorToast', 'Lỗi khi lưu vào máy chủ: ') + (err.message || 'Thử lại sau'), { id: toastId });
     } finally {
       setIsSavingToBackend(false);
     }
@@ -68,13 +68,6 @@ export const GuestCvStudio: React.FC = () => {
 
   return (
     <section id="cv-studio" className="py-6 px-2 sm:px-6 lg:px-8 max-w-6xl mx-auto print:p-0 print:m-0 print:max-w-none">
-      {saveToast && (
-        <div className="mb-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs flex items-center gap-2 font-medium no-print">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-          <span>{saveToast}</span>
-        </div>
-      )}
-
       {/* 1. Word Ribbon & Formatting Toolbar */}
       <WordToolbar
         onOpenImport={() => setIsImportModalOpen(true)}

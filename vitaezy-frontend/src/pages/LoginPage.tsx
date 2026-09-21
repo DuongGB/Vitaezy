@@ -6,6 +6,7 @@ import { useAuth } from '../features/auth/hooks/useAuth';
 import { useAuthStore } from '../features/auth/stores/authStore';
 import { authApi } from '../features/auth/api/authApi';
 import { LanguageSwitcher } from '../shared/components/LanguageSwitcher';
+import { notify } from '../shared/lib/notify';
 
 export const LoginPage: React.FC = () => {
   const { t } = useTranslation();
@@ -51,7 +52,9 @@ export const LoginPage: React.FC = () => {
     setErrorMsg(null);
 
     if (!username.trim() || !password) {
-      setErrorMsg('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.');
+      const msg = 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.';
+      setErrorMsg(msg);
+      notify.warning(msg);
       return;
     }
 
@@ -69,6 +72,8 @@ export const LoginPage: React.FC = () => {
       const profile = await authApi.getCurrentUser();
       useAuthStore.getState().setUser(profile);
 
+      notify.success(`Đăng nhập thành công! Xin chào ${profile.name || profile.email}.`);
+
       // Route accordingly
       if (profile.role === 'ADMIN') {
         navigate('/admin/users');
@@ -76,13 +81,14 @@ export const LoginPage: React.FC = () => {
         navigate('/dashboard');
       }
     } catch (err: any) {
+      let msg = 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại dịch vụ backend.';
       if (err.response?.status === 403) {
-        setErrorMsg('Tài khoản này đã bị tạm khoá hoặc vô hiệu hoá.');
+        msg = 'Tài khoản này đã bị tạm khoá hoặc vô hiệu hoá.';
       } else if (err.response?.status === 401 || err.response?.status === 400) {
-        setErrorMsg('Tên đăng nhập hoặc mật khẩu không chính xác.');
-      } else {
-        setErrorMsg('Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại dịch vụ backend.');
+        msg = 'Tên đăng nhập hoặc mật khẩu không chính xác.';
       }
+      setErrorMsg(msg);
+      notify.error(msg);
     } finally {
       setIsSubmitting(false);
     }

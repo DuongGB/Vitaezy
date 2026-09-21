@@ -14,6 +14,8 @@ import {
   Bookmark
 } from 'lucide-react';
 
+import { notify } from '../../../shared/lib/notify';
+
 interface MultiSourceImportModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -39,13 +41,16 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
 
   const handleFileUpload = async () => {
     if (!selectedFile) {
-      setErrorMsg(t('importModal.dropzoneDesc', 'Vui lòng chọn tệp CV (PDF hoặc DOCX)'));
+      const msg = t('importModal.dropzoneDesc', 'Vui lòng chọn tệp CV (PDF hoặc DOCX)');
+      setErrorMsg(msg);
+      notify.warning(msg);
       return;
     }
 
     setIsLoading(true);
     setErrorMsg(null);
     setSuccessMsg(null);
+    const toastId = notify.loading(t('importModal.parsingFile', 'Đang phân tích và trích xuất dữ liệu tệp CV...'));
 
     try {
       const formData = new FormData();
@@ -111,12 +116,16 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
       }
 
       importDraftSections(importedSections, false);
-      setSuccessMsg(t('importModal.successMessage', 'Trích xuất và đồng bộ dữ liệu thành công!'));
+      const successText = t('importModal.successMessage', 'Trích xuất và đồng bộ dữ liệu thành công!');
+      setSuccessMsg(successText);
+      notify.success(successText, { id: toastId });
       setTimeout(() => {
         onClose();
       }, 1200);
     } catch (err: any) {
-      setErrorMsg(err.message || 'Lỗi khi trích xuất file CV');
+      const errText = err.message || 'Lỗi khi trích xuất file CV';
+      setErrorMsg(errText);
+      notify.error(errText, { id: toastId });
     } finally {
       setIsLoading(false);
     }
@@ -124,13 +133,16 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
 
   const handleGithubImport = async () => {
     if (!githubUsername.trim()) {
-      setErrorMsg(t('importModal.githubInputPlaceholder', 'Vui lòng nhập GitHub username'));
+      const msg = t('importModal.githubInputPlaceholder', 'Vui lòng nhập GitHub username');
+      setErrorMsg(msg);
+      notify.warning(msg);
       return;
     }
 
     setIsLoading(true);
     setErrorMsg(null);
     setSuccessMsg(null);
+    const toastId = notify.loading('Đang tải repositories và kỹ năng từ GitHub...');
 
     try {
       const userRes = await fetch(`https://api.github.com/users/${githubUsername.trim()}`);
@@ -178,12 +190,16 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
       ];
 
       importDraftSections(sectionsToImport, false);
-      setSuccessMsg(t('importModal.successMessage', 'Đã import thành công dữ liệu từ GitHub!'));
+      const successText = t('importModal.successMessage', 'Đã import thành công dữ liệu từ GitHub!');
+      setSuccessMsg(successText);
+      notify.success(successText, { id: toastId });
       setTimeout(() => {
         onClose();
       }, 1200);
     } catch (err: any) {
-      setErrorMsg(err.message || 'Lỗi khi kết nối với GitHub');
+      const errText = err.message || 'Lỗi khi kết nối với GitHub';
+      setErrorMsg(errText);
+      notify.error(errText, { id: toastId });
     } finally {
       setIsLoading(false);
     }
@@ -191,7 +207,9 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
 
   const handleLinkedinImport = () => {
     if (!linkedinText.trim()) {
-      setErrorMsg(t('importModal.linkedinPlaceholder', 'Vui lòng dán nội dung tóm tắt LinkedIn'));
+      const msg = t('importModal.linkedinPlaceholder', 'Vui lòng dán nội dung tóm tắt LinkedIn');
+      setErrorMsg(msg);
+      notify.warning(msg);
       return;
     }
 
@@ -218,12 +236,15 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
         },
       ], false);
 
-      setSuccessMsg(t('importModal.successMessage', 'Đã nhập thành công nội dung LinkedIn vào CV!'));
+      const successText = t('importModal.successMessage', 'Đã nhập thành công nội dung LinkedIn vào CV!');
+      setSuccessMsg(successText);
+      notify.success(successText);
       setTimeout(() => {
         onClose();
       }, 1200);
     } catch {
       setErrorMsg('Không thể xử lý văn bản dán');
+      notify.error('Không thể xử lý văn bản dán');
     } finally {
       setIsLoading(false);
     }
@@ -232,7 +253,9 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
   const handleSelectPreset = (prof: ProfessionType) => {
     setProfession(prof);
     resetToPreset(prof);
-    setSuccessMsg(t('importModal.successMessage', 'Đã nạp thành công bộ mẫu!'));
+    const successText = t('importModal.successMessage', 'Đã nạp thành công bộ mẫu!');
+    setSuccessMsg(successText);
+    notify.success(successText);
     setTimeout(() => {
       onClose();
     }, 1000);

@@ -3,6 +3,8 @@ import { useVersions } from '../hooks/useVersions';
 import { Button } from '@/shared/ui/Button';
 import { History, Save, RotateCcw, X } from 'lucide-react';
 
+import { notify } from '@/shared/lib/notify';
+
 interface VersionHistoryPanelProps {
   cvId: string;
   isOpen: boolean;
@@ -17,16 +19,35 @@ export const VersionHistoryPanel: React.FC<VersionHistoryPanelProps> = ({ cvId, 
   if (!isOpen) return null;
 
   const handleSave = async () => {
-    await createVersion(newLabel || undefined);
-    setNewLabel('');
-    setShowSaveForm(false);
+    const toastId = notify.loading('Đang lưu trữ phiên bản mới...');
+    try {
+      await createVersion(newLabel || undefined);
+      setNewLabel('');
+      setShowSaveForm(false);
+      notify.success('Đã lưu thành công phiên bản mới vào lịch sử!', { id: toastId });
+    } catch (err: any) {
+      notify.error(err?.response?.data?.message || 'Lỗi khi lưu phiên bản!', { id: toastId });
+    }
   };
 
-  const handleRestore = async (versionNumber: number) => {
-    if (window.confirm('Are you sure you want to restore this version? Unsaved changes will be lost.')) {
-      await restoreVersion(versionNumber);
-      onClose();
-    }
+  const handleRestore = (versionNumber: number) => {
+    notify.confirm({
+      title: 'Khôi phục phiên bản CV',
+      description: `Bạn có chắc muốn khôi phục về phiên bản #${versionNumber}? Các thay đổi chưa lưu trên bản hiện tại sẽ bị ghi đè.`,
+      confirmText: 'Khôi phục ngay',
+      cancelText: 'Hủy',
+      isDestructive: true,
+      onConfirm: async () => {
+        const toastId = notify.loading(`Đang khôi phục phiên bản #${versionNumber}...`);
+        try {
+          await restoreVersion(versionNumber);
+          notify.success(`Đã khôi phục thành công phiên bản #${versionNumber}!`, { id: toastId });
+          onClose();
+        } catch (err: any) {
+          notify.error(err?.response?.data?.message || 'Lỗi khi khôi phục phiên bản!', { id: toastId });
+        }
+      },
+    });
   };
 
   return (

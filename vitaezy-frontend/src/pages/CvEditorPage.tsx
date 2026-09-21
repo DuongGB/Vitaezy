@@ -15,6 +15,7 @@ import { SkillSuggestModal } from '../features/ai/components/SkillSuggestModal';
 import { WordDocumentCanvas } from '../features/cv/components/WordDocumentCanvas';
 import { printCvDocument } from '../features/cv/utils/printCv';
 import { useGuestCvStore } from '../features/cv/hooks/useGuestCvStore';
+import { notify } from '../shared/lib/notify';
 
 export const CvEditorPage: React.FC = () => {
   const { cvId } = useParams<{ cvId: string }>();
@@ -73,11 +74,21 @@ export const CvEditorPage: React.FC = () => {
   );
 
   const handleAddSection = (type: SectionType) => {
-    addSection({ 
-      type, 
-      title: type.charAt(0) + type.slice(1).toLowerCase(), 
-      content: {} 
-    });
+    addSection(
+      { 
+        type, 
+        title: type.charAt(0) + type.slice(1).toLowerCase(), 
+        content: {} 
+      },
+      {
+        onSuccess: () => {
+          notify.success('Đã thêm khối nội dung mới vào CV!');
+        },
+        onError: () => {
+          notify.error('Không thể thêm khối nội dung. Vui lòng thử lại!');
+        },
+      }
+    );
   };
 
   const handleReorder = (newSections: any[]) => {
@@ -110,6 +121,7 @@ export const CvEditorPage: React.FC = () => {
   };
 
   const handleExportPdfA4 = () => {
+    notify.info('Đang mở hộp thoại in / xuất PDF khổ A4 chuẩn Word...');
     syncToWordCanvas();
     if (viewMode !== 'preview') {
       setViewMode('preview');

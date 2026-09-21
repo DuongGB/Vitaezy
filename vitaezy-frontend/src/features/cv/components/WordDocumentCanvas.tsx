@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGuestCvStore, WordBorderStyle } from '../hooks/useGuestCvStore';
+import { notify } from '../../../shared/lib/notify';
 import { 
   ArrowUp, 
   ArrowDown, 
@@ -30,7 +31,6 @@ import {
   Highlighter,
   Keyboard,
   X,
-  Check,
   FileText,
   Palette,
   Minus
@@ -121,11 +121,20 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
           if (onOpenLinkDialog) {
             onOpenLinkDialog();
           } else {
-            const url = prompt('Nhập đường dẫn URL (Link):', 'https://');
-            if (url) {
-              document.execCommand('createLink', false, url);
-              handleInput();
-            }
+            notify.prompt({
+              title: 'Chèn liên kết (Hyperlink)',
+              description: 'Nhập đường dẫn trang web (URL):',
+              defaultValue: 'https://',
+              placeholder: 'https://...',
+              confirmText: 'Chèn liên kết',
+              cancelText: 'Hủy',
+              onConfirm: (url) => {
+                editorRef.current?.focus();
+                document.execCommand('createLink', false, url);
+                handleInput();
+                notify.success('Đã chèn liên kết Hyperlink!');
+              },
+            });
           }
           break;
         case 'l':
@@ -263,10 +272,8 @@ export const WordDocumentCanvas: React.FC = () => {
   const [isCustomStyleOpen, setIsCustomStyleOpen] = useState(false);
 
   // Quick Notification Toast
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
   const showToast = (msg: string) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 2500);
+    notify.info(msg);
   };
 
   // Font mapping
@@ -915,14 +922,6 @@ export const WordDocumentCanvas: React.FC = () => {
 
   return (
     <div className="word-canvas-wrapper w-full flex flex-col items-center py-6 px-2 sm:px-4 bg-[#EDECE8] border border-[#CBD5E1] rounded-b-xl relative select-text print:p-0 print:m-0 print:bg-white print:border-none print:min-h-0 print:overflow-visible">
-      {/* Toast Notification */}
-      {toastMsg && (
-        <div className="fixed bottom-14 right-6 z-50 bg-[#111111] text-white text-xs px-3.5 py-2 rounded-lg shadow-xl flex items-center gap-2 border border-slate-700 animate-in fade-in slide-in-from-bottom-3 no-print">
-          <Check className="w-3.5 h-3.5 text-emerald-400" />
-          <span>{toastMsg}</span>
-        </div>
-      )}
-
       {/* FLOATING MINI-TOOLBAR (Appears right above selected text like Word) */}
       {floatingToolbarPos && (
         <div
