@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Section } from '@/types';
 import { useAutoSave } from '../../hooks/useAutoSave';
+import { normalizeSectionItems, syncSectionWithGuestStore } from '../../utils/sectionDataHelper';
+import { Plus, Trash2, Briefcase } from 'lucide-react';
+import { Button } from '../../../../shared/ui/Button';
 
 interface ExperienceFormProps {
   section: Section;
@@ -8,41 +11,148 @@ interface ExperienceFormProps {
 }
 
 export const ExperienceForm: React.FC<ExperienceFormProps> = ({ section, onChange }) => {
-  const [content, setContent] = React.useState(section.content || {});
+  const [items, setItems] = useState<any[]>(() => normalizeSectionItems(section));
 
-  const handleSave = (newContent: any) => {
-    onChange(section.id, newContent);
+  // Sync state whenever section or its content changes externally
+  useEffect(() => {
+    const normalized = normalizeSectionItems(section);
+    setItems(normalized);
+  }, [section.id, section.content]);
+
+  // Auto-save when items change
+  useAutoSave(
+    { items },
+    (savedContent) => {
+      onChange(section.id, savedContent);
+      syncSectionWithGuestStore('EXPERIENCE', savedContent.items as any[]);
+    },
+    800
+  );
+
+  const handleUpdateItem = (index: number, field: string, value: string) => {
+    setItems((prev) => {
+      const next = [...prev];
+      if (next[index]) {
+        next[index] = { ...next[index], [field]: value };
+      }
+      return next;
+    });
   };
 
-  useAutoSave(content, handleSave, 1000);
+  const handleAddItem = () => {
+    const newItem = {
+      id: `exp-${Date.now()}`,
+      company: '',
+      role: '',
+      duration: '2023 - Hiện tại',
+      description: '• Đảm nhận vai trò then chốt và hoàn thành xuất sắc các mục tiêu.\n• Tối ưu hóa quy trình và hiệu năng hệ thống.',
+    };
+    setItems((prev) => [...prev, newItem]);
+  };
 
-  const updateField = (field: string, value: any) => {
-    setContent(prev => ({ ...prev, [field]: value }));
+  const handleRemoveItem = (index: number) => {
+    setItems((prev) => prev.filter((_, i) => i !== index));
   };
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium mb-1">Company</label>
-          <input className="w-full border rounded p-2" value={(content.company as string) || ''} onChange={e => updateField('company', e.target.value)} />
+      {items.map((item, idx) => (
+        <div 
+          key={item.id || idx} 
+          className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-3 transition-all hover:border-blue-200"
+        >
+          {/* Item Header Bar */}
+          <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <Briefcase size={14} className="text-blue-600" />
+              <span>
+                {item.role || item.company ? `${item.role || 'Chức danh'} @ ${item.company || 'Công ty'}` : `Kinh nghiệm #${idx + 1}`}
+              </span>
+            </div>
+            {items.length > 1 && (
+              <button
+                type="button"
+                onClick={() => handleRemoveItem(idx)}
+                className="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors text-xs flex items-center gap-1"
+                title="Xóa mục kinh nghiệm này"
+              >
+                <Trash2 size={13} />
+                <span>Xóa</span>
+              </button>
+            )}
+          </div>
+
+          {/* Form Fields */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Công ty / Doanh nghiệp <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={item.company || ''}
+                onChange={(e) => handleUpdateItem(idx, 'company', e.target.value)}
+                placeholder="VD: VNPAY Financial Technology"
+                className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all bg-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Chức danh / Vị trí đảm nhiệm <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={item.role || item.position || ''}
+                onChange={(e) => {
+                  handleUpdateItem(idx, 'role', e.target.value);
+                  handleUpdateItem(idx, 'position', e.target.value);
+                }}
+                placeholder="VD: Lead Backend Engineer"
+                className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all bg-white font-medium"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Thời gian làm việc
+            </label>
+            <input
+              type="text"
+              value={item.duration || ''}
+              onChange={(e) => handleUpdateItem(idx, 'duration', e.target.value)}
+              placeholder="VD: 2022 - Hiện tại (hoặc 01/2022 - 12/2023)"
+              className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all bg-white"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Mô tả trách nhiệm chính & Thành tựu
+            </label>
+            <textarea
+              rows={3}
+              value={item.description || ''}
+              onChange={(e) => handleUpdateItem(idx, 'description', e.target.value)}
+              placeholder="• Trực tiếp thiết kế kiến trúc hệ thống và xây dựng các API cốt lõi...&#10;• Tối ưu hóa truy vấn cơ sở dữ liệu giúp giảm 40% thời gian phản hồi..."
+              className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all bg-white leading-relaxed resize-y"
+            />
+          </div>
         </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">Position</label>
-          <input className="w-full border rounded p-2" value={(content.position as string) || ''} onChange={e => updateField('position', e.target.value)} />
-        </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">Start Date</label>
-          <input className="w-full border rounded p-2" type="date" value={(content.startDate as string) || ''} onChange={e => updateField('startDate', e.target.value)} />
-        </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">End Date</label>
-          <input className="w-full border rounded p-2" type="date" value={(content.endDate as string) || ''} onChange={e => updateField('endDate', e.target.value)} />
-        </div>
-      </div>
-      <div>
-        <label className="block text-sm font-medium mb-1">Description</label>
-        <textarea className="w-full border rounded p-2 h-24" value={(content.description as string) || ''} onChange={e => updateField('description', e.target.value)} />
+      ))}
+
+      <div className="flex justify-center pt-1">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleAddItem}
+          className="flex items-center gap-1.5 text-xs text-blue-600 border-blue-200 hover:bg-blue-50"
+        >
+          <Plus size={14} />
+          <span>Thêm kinh nghiệm làm việc</span>
+        </Button>
       </div>
     </div>
   );

@@ -33,7 +33,8 @@ import {
   X,
   FileText,
   Palette,
-  Minus
+  Minus,
+  Camera
 } from 'lucide-react';
 import { WordCropMarks } from './WordCropMarks';
 import { computeWordPages, A4_PAGE_HEIGHT_PX } from '../utils/wordPaginationEngine';
@@ -265,6 +266,29 @@ export const WordDocumentCanvas: React.FC = () => {
   const [linkUrl, setLinkUrl] = useState('');
   const [linkText, setLinkText] = useState('');
   const savedSelectionRangeRef = useRef<Range | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      notify.error('Dung lượng ảnh vượt quá 5MB! Vui lòng chọn ảnh nhỏ hơn.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = reader.result as string;
+      updatePersonalInfo({ avatarUrl: base64 });
+      notify.success('Đã cập nhật ảnh đại diện vào CV!');
+    };
+    reader.onerror = () => {
+      notify.error('Không thể đọc file ảnh. Vui lòng thử lại!');
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
 
   // Word Shortcuts Modal
   const [isShortcutModalOpen, setIsShortcutModalOpen] = useState(false);
@@ -1204,7 +1228,7 @@ export const WordDocumentCanvas: React.FC = () => {
             <div 
               key={`word-page-${page.pageNumber}`}
               id={isFirstPage ? 'word-a4-sheet' : undefined}
-              className={`word-page-sheet bg-white text-[#111111] shadow-[0_4px_24px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)] rounded-xs transition-all relative ${fontClass} ${alignClass} mb-8 last:mb-0 print:mb-0 print:shadow-none print:border-none print:m-0 print:w-full print:max-w-full flex flex-col`}
+              className={`word-page-sheet bg-white text-[#111111] shadow-[0_4px_24px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)] rounded-xs transition-all relative ${fontClass} ${alignClass} mb-8 last:mb-0 print:mb-0 print:shadow-none print:border-none print:m-0 flex flex-col`}
               style={{
                 width: '794px', // Standard 210mm at 96 DPI
                 minHeight: `${A4_PAGE_HEIGHT_PX}px`,
@@ -1230,94 +1254,185 @@ export const WordDocumentCanvas: React.FC = () => {
               <div className="relative z-10 flex-1 flex flex-col">
                 {/* HEADER: PERSONAL INFO (Only on Page 1) */}
                 {page.hasHeader && (
-                  <div 
-                    className="cv-personal-header pb-5 mb-5 space-y-2 shrink-0"
-                    style={headerBorderCustomStyle}
-                  >
-                    {/* Full Name */}
-                    <div>
-                      <input
-                        type="text"
-                        value={personalInfo.fullName}
-                        onChange={(e) => updatePersonalInfo({ fullName: e.target.value })}
-                        placeholder={t('canvas.fullNamePlaceholder', 'HỌ VÀ TÊN CỦA BẠN')}
-                        className="w-full text-2xl sm:text-3xl font-extrabold tracking-tight bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded"
+                  <div className="cv-personal-header pb-2 mb-3 shrink-0">
+                    {/* Top Section: Avatar (Left) + Candidate Information (Right) */}
+                    <div className="flex items-start gap-5 sm:gap-6">
+                      {/* 1. Avatar Photo Box */}
+                      <div className="relative group/avatar shrink-0 select-none">
+                        <input
+                          type="file"
+                          ref={avatarInputRef}
+                          accept="image/*"
+                          onChange={handleAvatarFileChange}
+                          className="hidden"
+                        />
+                        
+                        {personalInfo.avatarUrl ? (
+                          <div className="relative w-[114px] h-[142px] sm:w-[124px] sm:h-[152px] bg-white rounded-xs border border-slate-300 shadow-[0_3px_10px_rgba(0,0,0,0.12)] overflow-hidden">
+                            <img
+                              src={personalInfo.avatarUrl}
+                              alt={personalInfo.fullName || 'Ảnh đại diện CV'}
+                              className="w-full h-full object-cover"
+                            />
+                            {/* Hover Overlay Controls (Hidden in Print) */}
+                            <div className="absolute inset-0 bg-black/55 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 no-print p-2">
+                              <button
+                                type="button"
+                                onClick={() => avatarInputRef.current?.click()}
+                                className="w-full py-1 bg-white text-slate-900 hover:bg-blue-50 text-[11px] font-semibold rounded shadow-xs flex items-center justify-center gap-1.5 transition-colors"
+                                title="Chọn ảnh khác từ máy tính"
+                              >
+                                <Camera className="w-3 h-3 text-blue-600" />
+                                <span>Đổi ảnh</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  updatePersonalInfo({ avatarUrl: '' });
+                                  notify.info('Đã gỡ ảnh đại diện khỏi CV');
+                                }}
+                                className="w-full py-0.5 bg-rose-600 text-white hover:bg-rose-700 text-[10px] font-medium rounded shadow-xs flex items-center justify-center gap-1 transition-colors"
+                                title="Xóa ảnh chân dung"
+                              >
+                                <Trash2 className="w-2.5 h-2.5" />
+                                <span>Xóa ảnh</span>
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          /* Placeholder box when no photo is uploaded yet */
+                          <div
+                            onClick={() => avatarInputRef.current?.click()}
+                            className="w-[114px] h-[142px] sm:w-[124px] sm:h-[152px] border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/80 hover:bg-blue-50/30 rounded-xs flex flex-col items-center justify-center p-2 text-center cursor-pointer transition-all no-print group/placeholder"
+                            title="Nhấp để tải lên ảnh thẻ / chân dung chuẩn"
+                          >
+                            <div className="w-9 h-9 rounded-full bg-slate-200 group-hover/placeholder:bg-blue-100 flex items-center justify-center text-slate-500 group-hover/placeholder:text-blue-600 mb-1.5 transition-colors">
+                              <Camera className="w-4 h-4" />
+                            </div>
+                            <span className="text-[11px] font-bold text-slate-700 group-hover/placeholder:text-blue-600 leading-tight">
+                              + Thêm hình ảnh
+                            </span>
+                            <span className="text-[9px] text-slate-400 mt-1">Ảnh thẻ 3x4 / chân dung</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 2. Candidate Information Column */}
+                      <div className="flex-1 min-w-0 flex flex-col justify-start">
+                        {/* Full Name (Uppercase Bold) */}
+                        <div>
+                          <input
+                            type="text"
+                            value={personalInfo.fullName}
+                            onChange={(e) => updatePersonalInfo({ fullName: e.target.value })}
+                            placeholder={t('canvas.fullNamePlaceholder', 'HỌ VÀ TÊN CỦA BẠN')}
+                            className="w-full text-2xl sm:text-[28px] font-extrabold tracking-tight uppercase bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded transition-colors leading-tight"
+                            style={{ color: headerBorderColor || '#111111' }}
+                          />
+                        </div>
+
+                        {/* Target Position / Profession Title (Uppercase Bold) */}
+                        <div className="mt-0.5">
+                          <input
+                            type="text"
+                            value={targetPosition}
+                            onChange={(e) => updateTargetPosition(e.target.value)}
+                            placeholder={t('canvas.targetPositionPlaceholder', 'CHỨC DANH / VỊ TRÍ ỨNG TUYỂN')}
+                            className="w-full text-sm sm:text-base font-bold uppercase tracking-wide text-[#222222] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded transition-colors leading-snug"
+                          />
+                        </div>
+
+                        {/* Stacked Contact Details (Format matching reference image) */}
+                        <div className="mt-2 space-y-0.5 text-xs sm:text-[13px] text-[#333333] font-normal leading-snug">
+                          {/* Portfolio / Website */}
+                          <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.website ? 'print:hidden' : ''}`}>
+                            <span className="text-[#333333] font-normal shrink-0">portfolio:</span>
+                            <input
+                              type="text"
+                              value={personalInfo.website || ''}
+                              onChange={(e) => updatePersonalInfo({ website: e.target.value })}
+                              placeholder="https://devduong.vercel.app"
+                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#222222]"
+                            />
+                          </div>
+
+                          {/* Phone */}
+                          <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.phone ? 'print:hidden' : ''}`}>
+                            <input
+                              type="text"
+                              value={personalInfo.phone}
+                              onChange={(e) => updatePersonalInfo({ phone: e.target.value })}
+                              placeholder="0356309561"
+                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#333333]"
+                            />
+                          </div>
+
+                          {/* Email (Optional line) */}
+                          <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.email ? 'print:hidden' : ''}`}>
+                            <input
+                              type="email"
+                              value={personalInfo.email}
+                              onChange={(e) => updatePersonalInfo({ email: e.target.value })}
+                              placeholder="Email liên hệ (VD: toan.nguyen.dev@vitaezy.io)"
+                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#333333]"
+                            />
+                          </div>
+
+                          {/* GitHub */}
+                          <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.github ? 'print:hidden' : ''}`}>
+                            <input
+                              type="text"
+                              value={personalInfo.github || ''}
+                              onChange={(e) => updatePersonalInfo({ github: e.target.value })}
+                              placeholder="https://github.com/DuongGB"
+                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#333333]"
+                            />
+                          </div>
+
+                          {/* Address / Location */}
+                          <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.location ? 'print:hidden' : ''}`}>
+                            <input
+                              type="text"
+                              value={personalInfo.location}
+                              onChange={(e) => updatePersonalInfo({ location: e.target.value })}
+                              placeholder="Street No. 20, Go Vap District, Ho Chi Minh City"
+                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#333333]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Divider 1: Separates Personal Info from SUMMARY */}
+                    <div 
+                      className="border-b my-3.5 transition-colors"
+                      style={headerBorderCustomStyle}
+                    />
+
+                    {/* SUMMARY Section */}
+                    <div className="space-y-1">
+                      <div 
+                        className="font-extrabold text-xs sm:text-sm tracking-wider uppercase"
                         style={{ color: headerBorderColor || '#111111' }}
-                      />
-                    </div>
+                      >
+                        SUMMARY
+                      </div>
 
-                    {/* Target Position */}
-                    <div>
-                      <input
-                        type="text"
-                        value={targetPosition}
-                        onChange={(e) => updateTargetPosition(e.target.value)}
-                        placeholder={t('canvas.targetPositionPlaceholder', 'Chức danh / Vị trí mục tiêu ứng tuyển...')}
-                        className="w-full text-sm sm:text-base font-semibold text-[#444444] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded"
-                      />
-                    </div>
-
-                    {/* Contact Details Grid */}
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#555555] pt-1">
-                      <input
-                        type="email"
-                        value={personalInfo.email}
-                        onChange={(e) => updatePersonalInfo({ email: e.target.value })}
-                        placeholder={t('canvas.emailPlaceholder', 'Email liên hệ')}
-                        className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded min-w-[150px]"
-                      />
-                      <span className="text-slate-300">•</span>
-                      <input
-                        type="text"
-                        value={personalInfo.phone}
-                        onChange={(e) => updatePersonalInfo({ phone: e.target.value })}
-                        placeholder={t('canvas.phonePlaceholder', 'Số điện thoại')}
-                        className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded min-w-[120px]"
-                      />
-                      <span className="text-slate-300">•</span>
-                      <input
-                        type="text"
-                        value={personalInfo.location}
-                        onChange={(e) => updatePersonalInfo({ location: e.target.value })}
-                        placeholder={t('canvas.locationPlaceholder', 'Địa điểm sinh sống')}
-                        className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded min-w-[120px]"
-                      />
-                      {personalInfo.website !== undefined && (
-                        <>
-                          <span className="text-slate-300">•</span>
-                          <input
-                            type="text"
-                            value={personalInfo.website}
-                            onChange={(e) => updatePersonalInfo({ website: e.target.value })}
-                            placeholder={t('canvas.websitePlaceholder', 'Website / Portfolio')}
-                            className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded min-w-[120px]"
-                          />
-                        </>
-                      )}
-                      {personalInfo.github !== undefined && (
-                        <>
-                          <span className="text-slate-300">•</span>
-                          <input
-                            type="text"
-                            value={personalInfo.github}
-                            onChange={(e) => updatePersonalInfo({ github: e.target.value })}
-                            placeholder={t('canvas.githubPlaceholder', 'GitHub URL')}
-                            className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded min-w-[120px]"
-                          />
-                        </>
-                      )}
-                    </div>
-
-                    {/* Professional Summary (Rich Editable) */}
-                    <div className="pt-1.5">
+                      {/* Rich Content Summary Paragraph */}
                       <WordRichEditor
                         value={personalInfo.summary || ''}
                         onChange={(val) => updatePersonalInfo({ summary: val })}
-                        placeholder={t('canvas.summaryPlaceholder', 'Đoạn tóm tắt năng lực cốt lõi, kinh nghiệm nổi bật và định hướng sự nghiệp... (Bôi đen để in đậm hoặc chèn link)')}
-                        className="text-xs text-[#444444]"
+                        placeholder={t('canvas.summaryPlaceholder', 'Đoạn tóm tắt năng lực cốt lõi, kinh nghiệm chuyên môn và mục tiêu nghề nghiệp...')}
+                        className="text-xs sm:text-[13px] text-[#333333] leading-relaxed text-justify"
                         onOpenLinkDialog={handleOpenLinkModal}
                       />
                     </div>
+
+                    {/* Divider 2: Separates SUMMARY from Next Sections */}
+                    <div 
+                      className="border-b mt-3 mb-4 transition-colors"
+                      style={headerBorderCustomStyle}
+                    />
                   </div>
                 )}
 

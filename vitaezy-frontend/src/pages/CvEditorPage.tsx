@@ -13,8 +13,10 @@ import { ExportDialog } from '../features/export/components/ExportDialog';
 import { JdMatchPanel } from '../features/ai/components/JdMatchPanel';
 import { SkillSuggestModal } from '../features/ai/components/SkillSuggestModal';
 import { WordDocumentCanvas } from '../features/cv/components/WordDocumentCanvas';
+import { CvHeaderEditorCard } from '../features/cv/components/CvHeaderEditorCard';
 import { printCvDocument } from '../features/cv/utils/printCv';
 import { useGuestCvStore } from '../features/cv/hooks/useGuestCvStore';
+import { createDefaultItemForType } from '../features/cv/utils/sectionDataHelper';
 import { notify } from '../shared/lib/notify';
 
 export const CvEditorPage: React.FC = () => {
@@ -58,6 +60,18 @@ export const CvEditorPage: React.FC = () => {
         store.updateTargetPosition(cv.targetPosition);
       }
       if (cv.sections && cv.sections.length > 0) {
+        // Tự động bù đắp dữ liệu nếu khối nội dung trong cơ sở dữ liệu bị trống
+        cv.sections.forEach((sec) => {
+          const content = (sec.content || {}) as Record<string, any>;
+          const hasData = (Array.isArray(content.items) && content.items.length > 0) ||
+            content.company || content.skills || content.institution || content.name || content.title;
+          
+          if (!hasData) {
+            const guestSec = store.sections.find((s) => s.type === sec.type);
+            const fallbackItems = (guestSec?.content as any)?.items || createDefaultItemForType(sec.type);
+            updateSection({ sectionId: sec.id, data: { content: { items: fallbackItems } } });
+          }
+        });
         store.importDraftSections(cv.sections, true);
       }
     }
@@ -74,11 +88,12 @@ export const CvEditorPage: React.FC = () => {
   );
 
   const handleAddSection = (type: SectionType) => {
+    const starterItems = createDefaultItemForType(type);
     addSection(
       { 
         type, 
         title: type.charAt(0) + type.slice(1).toLowerCase(), 
-        content: {} 
+        content: { items: starterItems } 
       },
       {
         onSuccess: () => {
@@ -116,6 +131,16 @@ export const CvEditorPage: React.FC = () => {
   };
 
   const handleSwitchToEditor = () => {
+    // Đồng bộ lại dữ liệu từ Word Canvas về backend nếu có chỉnh sửa trên canvas
+    if (cv && cv.sections) {
+      const store = useGuestCvStore.getState();
+      cv.sections.forEach((sec) => {
+        const guestSec = store.sections.find((s) => s.type === sec.type);
+        if (guestSec && (guestSec.content as any)?.items) {
+          updateSection({ sectionId: sec.id, data: { content: guestSec.content } });
+        }
+      });
+    }
     setViewMode('editor');
     setSearchParams({});
   };
@@ -138,9 +163,9 @@ export const CvEditorPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-gray-50 flex flex-col print:min-h-0 print:bg-white print:p-0 print:m-0 print:block">
       {/* Topbar */}
-      <header className="bg-white border-b px-4 sm:px-6 py-2.5 sticky top-0 z-20 shadow-2xs">
+      <header className="bg-white border-b px-4 sm:px-6 py-2.5 sticky top-0 z-20 shadow-2xs no-print">
         <div className="flex items-center justify-between gap-3 lg:gap-6">
           {/* Left: Back button & Editable Title / Target Position */}
           <div className="flex items-center gap-2.5 min-w-[240px] sm:min-w-[320px] max-w-xl flex-1">
@@ -299,9 +324,9 @@ export const CvEditorPage: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto py-8 px-4">
+      <main className="flex-1 overflow-y-auto py-8 px-4 print:p-0 print:m-0 print:overflow-visible print:bg-white print:block">
         {viewMode === 'preview' ? (
-          <div className="max-w-5xl mx-auto flex flex-col items-center">
+          <div className="max-w-5xl mx-auto flex flex-col items-center print:max-w-none print:w-full print:p-0 print:m-0 print:block">
             {/* Action Bar for A4 Preview */}
             <div className="w-full max-w-[794px] flex items-center justify-between pb-3 mb-4 border-b border-gray-200 no-print">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
@@ -334,7 +359,10 @@ export const CvEditorPage: React.FC = () => {
             <WordDocumentCanvas />
           </div>
         ) : (
-          <div className="max-w-4xl mx-auto">
+          <div className="max-w-4xl mx-auto space-y-4">
+            {/* Header Profile, Avatar & Summary Editor */}
+            <CvHeaderEditorCard onTargetPositionChange={(newTarget) => setLocalTarget(newTarget)} />
+
             {cv.sections.length === 0 ? (
               <div className="text-center py-20 bg-white border border-dashed rounded-xl shadow-sm">
                 <h3 className="text-lg font-medium text-gray-900 mb-2">No sections yet</h3>

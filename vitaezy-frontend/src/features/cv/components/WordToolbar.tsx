@@ -152,6 +152,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
       basics: {
         name: personalInfo.fullName,
         label: targetPosition,
+        image: personalInfo.avatarUrl || undefined,
         email: personalInfo.email,
         phone: personalInfo.phone,
         summary: personalInfo.summary,

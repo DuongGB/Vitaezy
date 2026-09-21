@@ -138,25 +138,37 @@ export const computeWordPages = (
   // 20px safety buffer guarantees content never crosses into the bottom margin or touches crop marks/footer
   const USABLE_PAGE_HEIGHT = Math.max(600, A4_PAGE_HEIGHT_PX - topMargin - bottomMargin - 20);
 
-  // Realistic Header height:
-  // Name (32px) + Position (20px) + space-y-2 (16px)
-  let headerHeight = Math.round((32 + 20 + 16) * fontScale);
-  
-  // Contact details: pt-1 (4px) + lines * 18px
-  const contactParts = [personalInfo.email, personalInfo.phone, personalInfo.location, personalInfo.website, personalInfo.github].filter(Boolean);
-  const contactText = contactParts.join(' • ');
-  const contactLines = countTextLines(contactText, 85);
-  headerHeight += Math.round((4 + contactLines * 18) * fontScale);
+  // Realistic Header height (Avatar on left, Name + Position + Stacked Contacts on right):
+  const hasAvatar = Boolean(personalInfo.avatarUrl);
+  const avatarBoxHeight = hasAvatar ? 148 : 0; // standard portrait avatar box height
 
-  // Professional Summary: pt-1.5 (6px) + p-1 (6px) + lines * 18px
+  // Right column: Name (28px) + Position (22px) + gaps (10px) + stacked contact lines
+  let rightColumnHeight = 28 + 22 + 10;
+  const contactLinesCount = [
+    personalInfo.website ? 1 : 0,
+    personalInfo.phone ? 1 : 0,
+    personalInfo.email ? 1 : 0,
+    personalInfo.github ? 1 : 0,
+    personalInfo.location ? 1 : 0,
+  ].reduce((a, b) => a + b, 0) || 1;
+  rightColumnHeight += contactLinesCount * 18;
+
+  const topHeaderHeight = Math.max(avatarBoxHeight, rightColumnHeight) * fontScale;
+
+  // Top header height + divider 1 (14px)
+  let headerHeight = Math.round(topHeaderHeight + 14);
+
+  // SUMMARY Section: Heading "SUMMARY" (22px) + summary text lines + divider 2 (14px)
   if (personalInfo.summary) {
     const summaryLines = countTextLines(personalInfo.summary, 90);
-    const summaryHeight = Math.round((6 + 6 + summaryLines * 18 * lineHeightScale) * fontScale);
-    headerHeight += summaryHeight;
+    const summaryHeight = Math.round((22 + summaryLines * 18 * lineHeightScale) * fontScale);
+    headerHeight += summaryHeight + 14;
+  } else {
+    headerHeight += 14;
   }
-  
-  // Container padding: pb-5 mb-5 (40px) + border (2px)
-  headerHeight += Math.round(42 * fontScale);
+
+  // Margin/bottom gap below the summary section (pb-2 mb-3 ~ 20px)
+  headerHeight += Math.round(20 * fontScale);
 
   const TITLE_HEIGHT = Math.round(36 * fontScale); // Heading input + pb-1 + mb-3
   const SECTION_PADDING = 16; // p-2.5 on section container (10px top + 10px bottom)

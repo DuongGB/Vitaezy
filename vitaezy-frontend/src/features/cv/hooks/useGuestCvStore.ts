@@ -10,6 +10,7 @@ export interface PersonalInfo {
   phone: string;
   location: string;
   summary: string;
+  avatarUrl?: string;
   website?: string;
   github?: string;
   linkedin?: string;

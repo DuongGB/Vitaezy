@@ -49,26 +49,42 @@
     margin: 0 !important;
     width: 210mm !important;
     height: auto !important;
+    min-height: auto !important;
     overflow: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  /* 1. Hide all web chrome, navigation, headers, footers, and non-CV sections */
-  body > header,
-  #root > header,
+  /* 1. Hide ALL web chrome, navigation, headers, footers, toolbars and non-CV elements */
+  header,
   nav,
   aside,
+  footer,
   .no-print,
   .no-print *,
   .word-toolbar,
   .word-ruler,
-  .floating-island-header {
+  .floating-island-header,
+  #sonner-toast-container,
+  [data-sonner-toaster],
+  [data-sonner-toast] {
     display: none !important;
     visibility: hidden !important;
+    height: 0 !important;
+    width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
   }
 
-  /* 2. Strip background, borders, and margins from CV container wrappers */
+  /* 2. Strip background, borders, paddings and margins from all wrapper containers */
+  #root,
+  #root > div,
+  main,
+  .min-h-screen,
+  .max-w-5xl,
+  .max-w-4xl,
   .word-canvas-wrapper,
   div:has(> #word-a4-sheet),
   div:has(> #cv-printable-area) {
@@ -76,19 +92,22 @@
     border: none !important;
     padding: 0 !important;
     margin: 0 !important;
-    min-height: auto !important;
+    min-height: 0 !important;
+    height: auto !important;
     overflow: visible !important;
     box-shadow: none !important;
     width: 100% !important;
+    max-width: none !important;
     display: block !important;
+    position: static !important;
   }
 
   /* 3. Pure A4 Sheet formatting */
   #word-a4-container {
     transform: none !important;
-    width: 100% !important;
+    width: 210mm !important;
     display: block !important;
-    margin: 0 !important;
+    margin: 0 auto !important;
     padding: 0 !important;
   }
 
@@ -106,7 +125,6 @@
     border: none !important;
     border-radius: 0 !important;
     margin: 0 auto !important;
-    /* Preserve custom interactive margins from inline styles instead of overriding with static 16mm 20mm */
     transform: none !important; /* Discard interactive zoom when printing */
     transform-origin: top left !important;
     background: #ffffff !important;
@@ -114,9 +132,11 @@
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
-    justify-content: flex-start !important; /* Prevent artificial vertical stretching */
+    justify-content: flex-start !important;
+    page-break-before: auto !important;
     page-break-after: always !important;
     break-after: page !important;
+    position: relative !important;
   }
 
   .word-page-sheet:last-child {
@@ -163,4 +183,19 @@
     display: none !important;
     color: transparent !important;
   }
+}
+
+/* Fallback print styles when print mode is triggered via JS class */
+body.is-printing-cv header,
+body.is-printing-cv nav,
+body.is-printing-cv aside,
+body.is-printing-cv footer,
+body.is-printing-cv .no-print {
+  display: none !important;
+}
+
+body.is-printing-cv main {
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
 }
