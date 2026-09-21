@@ -41,6 +41,8 @@ export interface GuestCvState {
   docFont: WordFont;
   docFontSize: WordFontSize;
   docMargins: WordMargins;
+  docMarginTop: number; // in px (default 84px ~ 2.2cm)
+  docMarginBottom: number; // in px (default 84px ~ 2.2cm)
   docLayout: WordLayout;
   docAlign: WordAlign;
   docLineHeight: string;
@@ -70,6 +72,8 @@ export interface GuestCvState {
   setDocFont: (font: WordFont) => void;
   setDocFontSize: (size: WordFontSize) => void;
   setDocMargins: (margins: WordMargins) => void;
+  setDocMarginTop: (top: number) => void;
+  setDocMarginBottom: (bottom: number) => void;
   setDocLayout: (layout: WordLayout) => void;
   setDocAlign: (align: WordAlign) => void;
   setDocLineHeight: (lh: string) => void;
@@ -107,6 +111,8 @@ const getDefaultPreset = (type: ProfessionType = 'TECH') => {
     docFont: fontMap[type],
     docFontSize: '11pt' as WordFontSize,
     docMargins: 'normal' as WordMargins,
+    docMarginTop: 84,
+    docMarginBottom: 84,
     docLayout: 'single' as WordLayout,
     docAlign: 'left' as WordAlign,
     docLineHeight: '1.5',
@@ -235,8 +241,33 @@ export const useGuestCvStore = create<GuestCvState>()(
       // Word formatting actions
       setDocFont: (docFont: WordFont) => set({ docFont }),
       setDocFontSize: (docFontSize: WordFontSize) => set({ docFontSize }),
-      setDocMargins: (docMargins: WordMargins) => set({ docMargins }),
-      setDocLayout: (docLayout: WordLayout) => set({ docLayout }),
+      setDocMargins: (docMargins: WordMargins) => {
+        const topBottom = docMargins === 'narrow' ? 52 : docMargins === 'wide' ? 96 : 84;
+        set({ docMargins, docMarginTop: topBottom, docMarginBottom: topBottom });
+      },
+      setDocMarginTop: (docMarginTop: number) => set({ docMarginTop }),
+      setDocMarginBottom: (docMarginBottom: number) => set({ docMarginBottom }),
+      setDocLayout: (docLayout: WordLayout) => {
+        set((state) => {
+          if (docLayout === 'two-column') {
+            // Intelligent section placement when switching to 2-column mode:
+            // Ensure balanced distribution so Page 1 utilizes available column space!
+            const updatedSections: PresetSection[] = state.sections.map((sec) => {
+              // If already explicitly assigned by user, keep it
+              if (sec.column === 'left' || sec.column === 'right') {
+                return sec;
+              }
+              // Intelligent column assignment based on semantic type:
+              // Left sidebar: Skills, Certifications
+              // Right main: Experience, Projects, Education (placed in main if room available)
+              const defaultCol: 'left' | 'right' = (sec.type === 'SKILL' || sec.type === 'CERTIFICATION') ? 'left' : 'right';
+              return { ...sec, column: defaultCol };
+            });
+            return { docLayout, sections: updatedSections };
+          }
+          return { docLayout };
+        });
+      },
       setDocAlign: (docAlign: WordAlign) => set({ docAlign }),
       setDocLineHeight: (docLineHeight: string) => set({ docLineHeight }),
       setZoomLevel: (zoomLevel: number) => set({ zoomLevel }),

@@ -16,8 +16,8 @@ export const LoginPage: React.FC = () => {
   const [authMode, setAuthMode] = useState<'social' | 'admin'>('social');
 
   // Admin form state
-  const [username, setUsername] = useState('0356309561');
-  const [password, setPassword] = useState('12345678@');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -36,12 +36,14 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  const backendBaseUrl = import.meta.env.VITE_BACKEND_URL || '';
+
   const handleGithubLogin = () => {
-    window.location.href = 'http://localhost:8080/oauth2/authorization/github';
+    window.location.href = `${backendBaseUrl}/oauth2/authorization/github`;
   };
 
   const handleGoogleLogin = () => {
-    window.location.href = 'http://localhost:8080/oauth2/authorization/google';
+    window.location.href = `${backendBaseUrl}/oauth2/authorization/google`;
   };
 
   const handleAdminSubmit = async (e: React.FormEvent) => {
@@ -269,7 +271,7 @@ export const LoginPage: React.FC = () => {
                           type="text"
                           value={username}
                           onChange={(e) => setUsername(e.target.value)}
-                          placeholder="0356309561"
+                          placeholder="admin hoặc email..."
                           className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-[#EAEAEA] bg-[#FBFBFA] focus:bg-white focus:outline-none focus:border-[#111111] transition-colors"
                           required
                         />

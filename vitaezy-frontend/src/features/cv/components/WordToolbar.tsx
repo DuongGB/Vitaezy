@@ -18,7 +18,10 @@ import {
   ZoomIn, 
   ZoomOut, 
   Save, 
-  ChevronDown
+  ChevronDown,
+  ArrowUpDown,
+  Sliders,
+  X
 } from 'lucide-react';
 
 interface WordToolbarProps {
@@ -40,6 +43,8 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
     docFont,
     docFontSize,
     docMargins,
+    docMarginTop,
+    docMarginBottom,
     docLayout,
     docAlign,
     zoomLevel,
@@ -48,6 +53,8 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
     setDocFont,
     setDocFontSize,
     setDocMargins,
+    setDocMarginTop,
+    setDocMarginBottom,
     setDocLayout,
     setDocAlign,
     setZoomLevel,
@@ -58,6 +65,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
 
   const [isComponentMenuOpen, setIsComponentMenuOpen] = useState(false);
   const [isProfessionMenuOpen, setIsProfessionMenuOpen] = useState(false);
+  const [isMarginPopoverOpen, setIsMarginPopoverOpen] = useState(false);
 
   const handleInsertComponent = (type: SectionType, title: string) => {
     let initialContent: Record<string, any> = { items: [] };
@@ -437,6 +445,139 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
             <option value="narrow">{t('editor.marginNarrow', 'Lề: Hẹp (1.2 cm)')}</option>
             <option value="wide">{t('editor.marginWide', 'Lề: Rộng (2.5 cm)')}</option>
           </select>
+
+          {/* Custom Top/Bottom Margin Adjuster Button & Popover */}
+          <div className="relative">
+            <button
+              onClick={() => setIsMarginPopoverOpen(!isMarginPopoverOpen)}
+              className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white hover:bg-slate-50 text-[#111111] text-xs font-medium flex items-center gap-1.5 transition-colors shadow-2xs"
+              title="Tùy chỉnh khoảng cách lề trên và lề dưới (cm / px)"
+            >
+              <ArrowUpDown className="w-3.5 h-3.5 text-blue-600" />
+              <span>Căn lề trên/dưới</span>
+              <span className="text-[10px] text-blue-700 font-mono bg-blue-50 px-1 py-0.5 rounded font-semibold border border-blue-200/60">
+                {(docMarginTop / 37.8).toFixed(1)}/{(docMarginBottom / 37.8).toFixed(1)} cm
+              </span>
+            </button>
+
+            {isMarginPopoverOpen && (
+              <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-80 bg-white border border-slate-300 rounded-xl shadow-2xl p-4 z-50 text-slate-800 animate-in fade-in zoom-in-95 space-y-4">
+                <div className="flex items-center justify-between border-b pb-2">
+                  <div className="flex items-center gap-1.5 font-bold text-xs text-slate-900">
+                    <Sliders className="w-4 h-4 text-blue-600" />
+                    <span>Căn khoảng cách lề Trên & Dưới (Word)</span>
+                  </div>
+                  <button
+                    onClick={() => setIsMarginPopoverOpen(false)}
+                    className="text-slate-400 hover:text-slate-700 p-0.5"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* 1. TOP MARGIN */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-700">Lề Trên (Top Margin):</span>
+                    <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                      {(docMarginTop / 37.8).toFixed(1)} cm ({docMarginTop}px)
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min="36"
+                    max="130"
+                    step="2"
+                    value={docMarginTop}
+                    onChange={(e) => setDocMarginTop(Number(e.target.value))}
+                    className="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg"
+                  />
+                  <div className="flex items-center gap-1">
+                    {[
+                      { label: '1.0 cm', val: 38 },
+                      { label: '1.5 cm', val: 56 },
+                      { label: '2.0 cm', val: 76 },
+                      { label: '2.2 cm', val: 84 },
+                      { label: '2.5 cm', val: 96 },
+                    ].map((p) => (
+                      <button
+                        key={p.label}
+                        onClick={() => setDocMarginTop(p.val)}
+                        className={`flex-1 py-1 rounded text-[10px] font-medium border transition-colors ${
+                          Math.abs(docMarginTop - p.val) <= 4
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 2. BOTTOM MARGIN */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-700">Lề Dưới (Bottom Margin):</span>
+                    <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                      {(docMarginBottom / 37.8).toFixed(1)} cm ({docMarginBottom}px)
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min="36"
+                    max="130"
+                    step="2"
+                    value={docMarginBottom}
+                    onChange={(e) => setDocMarginBottom(Number(e.target.value))}
+                    className="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg"
+                  />
+                  <div className="flex items-center gap-1">
+                    {[
+                      { label: '1.0 cm', val: 38 },
+                      { label: '1.5 cm', val: 56 },
+                      { label: '2.0 cm', val: 76 },
+                      { label: '2.2 cm', val: 84 },
+                      { label: '2.5 cm', val: 96 },
+                    ].map((p) => (
+                      <button
+                        key={p.label}
+                        onClick={() => setDocMarginBottom(p.val)}
+                        className={`flex-1 py-1 rounded text-[10px] font-medium border transition-colors ${
+                          Math.abs(docMarginBottom - p.val) <= 4
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Action buttons */}
+                <div className="flex items-center justify-between pt-2 border-t text-xs">
+                  <button
+                    onClick={() => {
+                      setDocMarginBottom(docMarginTop);
+                    }}
+                    className="text-blue-600 hover:text-blue-800 font-medium text-[11px]"
+                  >
+                    Đồng bộ Lề dưới = Lề trên
+                  </button>
+                  <button
+                    onClick={() => {
+                      setDocMarginTop(84);
+                      setDocMarginBottom(84);
+                    }}
+                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-medium text-[11px]"
+                  >
+                    Về chuẩn (2.2 cm)
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Ruler toggle & Zoom controls */}

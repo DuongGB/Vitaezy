@@ -6,13 +6,14 @@ import { SortableSectionList } from '../features/cv/components/SortableSectionLi
 import { AddSectionModal } from '../features/cv/components/AddSectionModal';
 import { SaveIndicator } from '../features/cv/components/SaveIndicator';
 import { Button } from '../shared/ui/Button';
-import { ArrowLeft, Plus, History, Download, Globe } from 'lucide-react';
+import { ArrowLeft, Plus, History, Download, Globe, LayoutList, FileText, Sparkles, Brain } from 'lucide-react';
 import { SectionType } from '../types';
 import { VersionHistoryPanel } from '../features/export/components/VersionHistoryPanel';
 import { ExportDialog } from '../features/export/components/ExportDialog';
-import { Sparkles, Brain } from 'lucide-react';
 import { JdMatchPanel } from '../features/ai/components/JdMatchPanel';
 import { SkillSuggestModal } from '../features/ai/components/SkillSuggestModal';
+import { CvPreviewRenderer } from '../features/cv/components/CvPreviewRenderer';
+import { useGuestCvStore } from '../features/cv/hooks/useGuestCvStore';
 
 export const CvEditorPage: React.FC = () => {
   const { cvId } = useParams<{ cvId: string }>();
@@ -67,6 +68,21 @@ export const CvEditorPage: React.FC = () => {
   const handleReorder = (newSections: any[]) => {
     const items = newSections.map(s => ({ sectionId: s.id, orderIndex: s.orderIndex }));
     reorderSections(items);
+  };
+
+  const [viewMode, setViewMode] = useState<'editor' | 'preview'>('editor');
+
+  const handleSwitchToPreview = () => {
+    if (cv) {
+      useGuestCvStore.getState().updateTitle(localTitle || cv.title);
+      if (localTarget || cv.targetPosition) {
+        useGuestCvStore.getState().updateTargetPosition(localTarget || cv.targetPosition || '');
+      }
+      if (cv.sections && cv.sections.length > 0) {
+        useGuestCvStore.getState().importDraftSections(cv.sections, true);
+      }
+    }
+    setViewMode('preview');
   };
 
   if (isLoading || !cv) {
@@ -147,6 +163,32 @@ export const CvEditorPage: React.FC = () => {
             <Download size={16} /> Export
           </Button>
 
+          {/* View Mode Toggle: Form vs A4 Paginated Preview */}
+          <div className="flex items-center bg-gray-100 p-1 rounded-lg border border-gray-200">
+            <button
+              onClick={() => setViewMode('editor')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+                viewMode === 'editor' 
+                  ? 'bg-white text-gray-900 shadow-xs font-semibold' 
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <LayoutList size={14} />
+              <span>Soạn thảo (Form)</span>
+            </button>
+            <button
+              onClick={handleSwitchToPreview}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
+                viewMode === 'preview' 
+                  ? 'bg-white text-blue-600 shadow-xs font-semibold' 
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <FileText size={14} />
+              <span>Xem trước A4 (Phân trang)</span>
+            </button>
+          </div>
+
           <SaveIndicator isSaving={isSaving} isDirty={isDirty} lastSaved={lastSaved} />
           
           <select 
@@ -163,36 +205,42 @@ export const CvEditorPage: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto py-8 px-4">
-        <div className="max-w-4xl mx-auto">
-          {cv.sections.length === 0 ? (
-            <div className="text-center py-20 bg-white border border-dashed rounded-xl shadow-sm">
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No sections yet</h3>
-              <p className="text-gray-500 mb-6">Start building your CV by adding a section</p>
-              <Button onClick={() => setIsAddSectionOpen(true)} className="flex items-center mx-auto">
-                <Plus size={18} className="mr-2" /> Add Section
-              </Button>
-            </div>
-          ) : (
-            <>
-              <SortableSectionList 
-                sections={cv.sections.sort((a, b) => a.orderIndex - b.orderIndex)} 
-                onReorder={handleReorder}
-                onUpdate={(id, data) => updateSection({ sectionId: id, data })}
-                onDelete={deleteSection}
-              />
-              
-              <div className="mt-8 flex justify-center">
-                <Button 
-                  variant="outline" 
-                  onClick={() => setIsAddSectionOpen(true)}
-                  className="flex items-center border-dashed border-2 text-gray-600 hover:border-blue-500 hover:text-blue-500"
-                >
+        {viewMode === 'preview' ? (
+          <div className="max-w-5xl mx-auto">
+            <CvPreviewRenderer />
+          </div>
+        ) : (
+          <div className="max-w-4xl mx-auto">
+            {cv.sections.length === 0 ? (
+              <div className="text-center py-20 bg-white border border-dashed rounded-xl shadow-sm">
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No sections yet</h3>
+                <p className="text-gray-500 mb-6">Start building your CV by adding a section</p>
+                <Button onClick={() => setIsAddSectionOpen(true)} className="flex items-center mx-auto">
                   <Plus size={18} className="mr-2" /> Add Section
                 </Button>
               </div>
-            </>
-          )}
-        </div>
+            ) : (
+              <>
+                <SortableSectionList 
+                  sections={cv.sections.sort((a, b) => a.orderIndex - b.orderIndex)} 
+                  onReorder={handleReorder}
+                  onUpdate={(id, data) => updateSection({ sectionId: id, data })}
+                  onDelete={deleteSection}
+                />
+                
+                <div className="mt-8 flex justify-center">
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setIsAddSectionOpen(true)}
+                    className="flex items-center border-dashed border-2 text-gray-600 hover:border-blue-500 hover:text-blue-500"
+                  >
+                    <Plus size={18} className="mr-2" /> Add Section
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </main>
 
       <AddSectionModal 

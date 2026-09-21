@@ -15,12 +15,15 @@ import {
   Wrench,
   FolderGit2,
   Award,
-  BookOpen
+  BookOpen,
+  FileText
 } from 'lucide-react';
+import { usePaginationTracker, A4_PAGE_HEIGHT_PX } from '../hooks/usePaginationTracker';
 
 export const CvPreviewRenderer: React.FC = () => {
   const { profession, targetPosition, personalInfo, sections } = useGuestCvStore();
   const cvPrintRef = useRef<HTMLDivElement>(null);
+  const { totalPages, isSinglePage } = usePaginationTracker(cvPrintRef);
 
   const currentProfMeta = PROFESSIONS[profession];
 
@@ -95,8 +98,13 @@ export const CvPreviewRenderer: React.FC = () => {
           <span className={`text-xs px-2.5 py-1 rounded-full font-semibold border ${currentProfMeta.colorScheme.bgBadge}`}>
             {currentProfMeta.title} Style
           </span>
-          <span className="text-xs text-gray-500 hidden sm:inline">
-            Khổ A4 tiêu chuẩn (Chuẩn ATS)
+          <span className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition-all ${
+            isSinglePage 
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+              : 'bg-amber-50 text-amber-800 border-amber-300'
+          }`}>
+            <FileText className="w-3.5 h-3.5" />
+            <span>{isSinglePage ? '1 Trang A4 (ATS)' : `${totalPages} Trang A4`}</span>
           </span>
         </div>
 
@@ -126,13 +134,15 @@ export const CvPreviewRenderer: React.FC = () => {
         <div 
           ref={cvPrintRef}
           id="cv-printable-area"
-          className={`w-full max-w-[800px] bg-white text-gray-800 shadow-md rounded-lg p-8 sm:p-12 transition-all print:shadow-none print:m-0 print:p-8 print:w-full ${
+          className={`w-full max-w-[800px] bg-white text-gray-800 shadow-md rounded-lg p-8 sm:p-12 transition-all relative print:shadow-none print:m-0 print:p-8 print:w-full ${
             profession === 'ACADEMIC' ? 'font-serif' : 'font-sans'
           }`}
-          style={{ minHeight: '1050px' }}
+          style={{ minHeight: `${A4_PAGE_HEIGHT_PX}px` }}
         >
+
+
           {/* HEADER SECTION */}
-          <header className={`pb-6 mb-6 border-b-2 ${
+          <header className={`cv-auto-page-break pb-6 mb-6 border-b-2 ${
             profession === 'TECH' ? 'border-blue-600' :
             profession === 'CREATIVE' ? 'border-pink-500' :
             profession === 'BUSINESS' ? 'border-teal-600' : 'border-indigo-900'
@@ -204,7 +214,7 @@ export const CvPreviewRenderer: React.FC = () => {
                 const items = (section.content as any)?.items || [];
 
                 return (
-                  <section key={idx} className="space-y-3">
+                  <section key={idx} className="cv-auto-page-break space-y-3">
                     {/* Section Title */}
                     <div className="flex items-center gap-2 border-b border-gray-200 pb-1">
                       {section.type === 'EXPERIENCE' && <Briefcase className="w-4 h-4 text-blue-600" />}
@@ -224,7 +234,7 @@ export const CvPreviewRenderer: React.FC = () => {
                     {section.type === 'EXPERIENCE' && (
                       <div className="space-y-4">
                         {items.map((item: any, i: number) => (
-                          <div key={i} className="text-xs space-y-1">
+                          <div key={i} className="cv-auto-page-break text-xs space-y-1">
                             <div className="flex justify-between items-baseline font-bold text-gray-900 text-sm">
                               <span>{item.role}</span>
                               <span className="text-xs font-normal text-gray-500">{item.duration}</span>
@@ -246,12 +256,12 @@ export const CvPreviewRenderer: React.FC = () => {
                     {section.type === 'EDUCATION' && (
                       <div className="space-y-3">
                         {items.map((item: any, i: number) => (
-                          <div key={i} className="text-xs">
+                          <div key={i} className="cv-auto-page-break text-xs space-y-0.5">
                             <div className="flex justify-between items-baseline font-bold text-gray-900">
                               <span>{item.degree}</span>
-                              <span className="text-gray-500 font-normal">{item.year}</span>
+                              <span className="text-xs font-normal text-gray-500">{item.year}</span>
                             </div>
-                            <div className="text-gray-700">{item.institution}</div>
+                            <div className="text-gray-700 font-medium">{item.institution}</div>
                             {item.score && <div className="text-gray-500 italic mt-0.5">{item.score}</div>}
                           </div>
                         ))}
@@ -260,7 +270,7 @@ export const CvPreviewRenderer: React.FC = () => {
 
                     {/* 3. SKILLS */}
                     {section.type === 'SKILL' && (
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="cv-auto-page-break flex flex-wrap gap-1.5">
                         {items.map((item: any, i: number) => (
                           <span
                             key={i}
@@ -284,7 +294,7 @@ export const CvPreviewRenderer: React.FC = () => {
                     {section.type === 'PROJECT' && (
                       <div className="space-y-3">
                         {items.map((item: any, i: number) => (
-                          <div key={i} className="text-xs space-y-1">
+                          <div key={i} className="cv-auto-page-break text-xs space-y-1">
                             <div className="flex justify-between items-baseline font-bold text-gray-900">
                               <span className="flex items-center gap-1.5">
                                 {item.title}
@@ -310,7 +320,7 @@ export const CvPreviewRenderer: React.FC = () => {
                     {(section.type === 'CERTIFICATION' || section.type === 'CUSTOM') && (
                       <div className="space-y-2">
                         {items.map((item: any, i: number) => (
-                          <div key={i} className="text-xs flex justify-between gap-4">
+                          <div key={i} className="cv-auto-page-break text-xs flex justify-between gap-4">
                             <span className="text-gray-800 font-medium">
                               • {item.name || item.title}
                             </span>

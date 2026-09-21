@@ -84,6 +84,14 @@
   }
 
   /* 3. Pure A4 Sheet formatting */
+  #word-a4-container {
+    transform: none !important;
+    width: 100% !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   #word-a4-sheet,
   #cv-printable-area,
   .word-page-sheet {
@@ -91,7 +99,9 @@
     width: 210mm !important;
     max-width: 210mm !important;
     min-width: 210mm !important;
+    height: 297mm !important;
     min-height: 297mm !important;
+    max-height: 297mm !important;
     box-shadow: none !important;
     border: none !important;
     border-radius: 0 !important;
@@ -101,18 +111,33 @@
     transform-origin: top left !important;
     background: #ffffff !important;
     color: #111111 !important;
-    overflow: visible !important;
-    display: block !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  .word-page-sheet:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
   }
 
   /* 4. Prevent awkward breaks in experiences, educations, or projects across pages */
+  .cv-personal-header,
   .group\/section,
-  .group\/item {
+  .group\/item,
+  .cv-auto-page-break {
+    margin-top: 0 !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
 
   /* 5. Clean inputs & textareas inside CV for print */
+  .word-page-sheet input,
+  .word-page-sheet textarea,
+  .word-page-sheet [contenteditable],
   #word-a4-sheet input,
   #word-a4-sheet textarea,
   #word-a4-sheet [contenteditable],
@@ -127,6 +152,9 @@
   }
 
   /* Hide placeholder hints when printing empty fields */
+  .word-page-sheet input::placeholder,
+  .word-page-sheet textarea::placeholder,
+  .word-page-sheet [contenteditable]:empty::before,
   #word-a4-sheet input::placeholder,
   #word-a4-sheet textarea::placeholder,
   #cv-printable-area input::placeholder,

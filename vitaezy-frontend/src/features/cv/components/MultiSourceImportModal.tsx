@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGuestCvStore } from '../hooks/useGuestCvStore';
+import { apiClient } from '../../../shared/api/apiClient';
 import { ProfessionType, PROFESSIONS } from '../utils/industryPresets';
 import { 
   UploadCloud, 
@@ -53,15 +54,11 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
       let importedSections = [];
 
       try {
-        const res = await fetch('http://localhost:8080/api/v1/cv-parser/parse-file', {
-          method: 'POST',
-          body: formData,
+        const res = await apiClient.post('/v1/cv-parser/parse-file', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
         });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.data && json.data.length > 0) {
-            importedSections = json.data;
-          }
+        if (res.data?.data && res.data.data.length > 0) {
+          importedSections = res.data.data;
         }
       } catch (e) {
         console.warn('Backend parse error, falling back to client parser', e);

@@ -17,12 +17,14 @@ export const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
 
   if (!isOpen) return null;
 
+  const backendBaseUrl = import.meta.env.VITE_BACKEND_URL || '';
+
   const handleGithubLogin = () => {
-    window.location.href = 'http://localhost:8080/oauth2/authorization/github';
+    window.location.href = `${backendBaseUrl}/oauth2/authorization/github`;
   };
 
   const handleGoogleLogin = () => {
-    window.location.href = 'http://localhost:8080/oauth2/authorization/google';
+    window.location.href = `${backendBaseUrl}/oauth2/authorization/google`;
   };
 
   return (

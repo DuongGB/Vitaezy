@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useGuestCvStore } from '../../cv/hooks/useGuestCvStore';
+import { apiClient } from '../../../shared/api/apiClient';
 import { 
   Sparkles, 
   CheckCircle, 
@@ -53,26 +54,19 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
     setRewrittenText(null);
 
     try {
-      const res = await fetch('http://localhost:8080/api/v1/ai/rewrite', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: sourceText,
-          tone: tone,
-          context: targetPosition,
-        }),
+      const res = await apiClient.post('/v1/ai/rewrite', {
+        text: sourceText,
+        tone: tone,
+        context: targetPosition,
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data.data?.rewrittenText) {
-          setRewrittenText(data.data.rewrittenText);
-          setIsRewriting(false);
-          return;
-        }
+      if (res.data?.data?.rewrittenText) {
+        setRewrittenText(res.data.data.rewrittenText);
+        setIsRewriting(false);
+        return;
       }
     } catch {
-      // Fallback
+      // Fallback to demo response for unauthenticated guest
     }
 
     setTimeout(() => {
