@@ -46,6 +46,10 @@ const router = createBrowserRouter([
             element: <CvListPage />,
           },
           {
+            path: 'cvs/:cvId',
+            element: <CvEditorPage />,
+          },
+          {
             path: 'cvs/:cvId/edit',
             element: <CvEditorPage />,
           },

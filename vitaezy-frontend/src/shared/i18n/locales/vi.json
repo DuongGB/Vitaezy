@@ -222,7 +222,19 @@
     "lastUpdated": "Cập nhật lần cuối: ",
     "btnEdit": "Chỉnh sửa",
     "btnDelete": "Xóa",
-    "confirmDelete": "Bạn có chắc muốn xóa bản CV này không?"
+    "confirmDelete": "Bạn có chắc muốn xóa bản CV này không?",
+    "btnViewDetails": "Xem chi tiết",
+    "modalTitle": "Chi tiết Hồ sơ CV",
+    "modalSubtitle": "Thông tin tổng quan và nội dung các mục trong hồ sơ",
+    "targetPosition": "Vị trí ứng tuyển: ",
+    "status": "Trạng thái: ",
+    "createdAt": "Ngày tạo: ",
+    "sectionCount": "{{count}} mục nội dung",
+    "btnEditNow": "Chỉnh sửa CV",
+    "btnPreviewA4": "Xem trước A4",
+    "btnCreatePortfolio": "Tạo Portfolio",
+    "noSections": "Chưa có mục nội dung nào trong CV này.",
+    "sectionDetails": "Danh sách các khối nội dung"
   },
   "templates": {
     "title": "Thư viện Mẫu CV & Portfolio",

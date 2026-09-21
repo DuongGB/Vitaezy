@@ -222,7 +222,19 @@
     "lastUpdated": "Last updated: ",
     "btnEdit": "Edit",
     "btnDelete": "Delete",
-    "confirmDelete": "Are you sure you want to delete this CV profile?"
+    "confirmDelete": "Are you sure you want to delete this CV profile?",
+    "btnViewDetails": "View Details",
+    "modalTitle": "CV Profile Details",
+    "modalSubtitle": "Overview and section breakdown of this CV profile",
+    "targetPosition": "Target Role: ",
+    "status": "Status: ",
+    "createdAt": "Created at: ",
+    "sectionCount": "{{count}} sections",
+    "btnEditNow": "Edit CV in Studio",
+    "btnPreviewA4": "Preview A4",
+    "btnCreatePortfolio": "Create Portfolio",
+    "noSections": "No sections added to this CV profile yet.",
+    "sectionDetails": "Content Sections Breakdown"
   },
   "templates": {
     "title": "CV & Portfolio Template Gallery",
