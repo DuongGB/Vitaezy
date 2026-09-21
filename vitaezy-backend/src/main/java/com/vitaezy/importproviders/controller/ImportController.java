@@ -12,6 +12,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.vitaezy.auth.config.UserPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import java.util.stream.Collectors;
 
 /**
@@ -28,34 +30,34 @@ public class ImportController {
     /**
      * Endpoint for importing from a file upload.
      *
-     * @param userId The ID of the user (ideally from auth token, passed as header/param for now).
+     * @param userPrincipal The authenticated user principal.
      * @param file The uploaded file.
      * @return ApiResponse with list of SectionDrafts.
      */
     @PostMapping("/file")
     public ResponseEntity<ApiResponse<List<SectionDraft>>> importFromFile(
-            @RequestParam("userId") UUID userId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
             @RequestParam("file") MultipartFile file) {
-        List<SectionDraft> drafts = importService.importFromFile(userId, file);
+        List<SectionDraft> drafts = importService.importFromFile(userPrincipal.getId(), file);
         return ResponseEntity.ok(ApiResponse.success(drafts));
     }
 
     /**
      * Endpoint for importing from GitHub.
      *
-     * @param userId The ID of the user.
+     * @param userPrincipal The authenticated user principal.
      * @param requestBody Map containing accessToken.
      * @return ApiResponse with list of SectionDrafts.
      */
     @PostMapping("/github")
     public ResponseEntity<ApiResponse<List<SectionDraft>>> importFromGitHub(
-            @RequestParam("userId") UUID userId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
             @RequestBody Map<String, String> requestBody) {
         String accessToken = requestBody.get("accessToken");
         if (accessToken == null || accessToken.isBlank()) {
             return ResponseEntity.badRequest().body(ApiResponse.error("GitHub accessToken is required"));
         }
-        List<SectionDraft> drafts = importService.importFromGitHub(userId, accessToken);
+        List<SectionDraft> drafts = importService.importFromGitHub(userPrincipal.getId(), accessToken);
         return ResponseEntity.ok(ApiResponse.success(drafts));
     }
 
@@ -63,16 +65,16 @@ public class ImportController {
      * Generic endpoint for importing by source type.
      *
      * @param sourceType The data source type.
-     * @param userId The ID of the user.
+     * @param userPrincipal The authenticated user principal.
      * @param params Source-specific parameters.
      * @return ApiResponse with list of SectionDrafts.
      */
     @PostMapping("/{sourceType}")
     public ResponseEntity<ApiResponse<List<SectionDraft>>> importBySource(
             @PathVariable DataSourceType sourceType,
-            @RequestParam("userId") UUID userId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
             @RequestBody Map<String, String> params) {
-        List<SectionDraft> drafts = importService.importFromSource(userId, sourceType, params);
+        List<SectionDraft> drafts = importService.importFromSource(userPrincipal.getId(), sourceType, params);
         return ResponseEntity.ok(ApiResponse.success(drafts));
     }
 

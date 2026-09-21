@@ -109,6 +109,10 @@ public class AuthController {
         }
 
         User user = userService.getUserById(userId);
+        if (!user.isEnabled()) {
+            log.warn("Exchange code rejected: User {} is disabled", userId);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         return issueTokenPair(user, httpResponse);
     }
 
@@ -162,6 +166,14 @@ public class AuthController {
         // Issue new token pair with the same family
         UUID userId = tokenProvider.getUserIdFromToken(refreshToken);
         User user = userService.getUserById(userId);
+
+        if (!user.isEnabled()) {
+            log.warn("Refresh token rejected: User {} is disabled", userId);
+            tokenRevocationService.revokeAllUserTokens(userId);
+            clearRefreshTokenCookie(httpResponse);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
         return issueTokenPairWithFamily(user, familyId, httpResponse);
     }
 

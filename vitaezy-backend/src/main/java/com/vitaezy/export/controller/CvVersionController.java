@@ -10,6 +10,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import com.vitaezy.auth.config.UserPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -22,34 +25,33 @@ public class CvVersionController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<CvVersionDto>>> getVersions(
-            @PathVariable UUID cvId) {
-        // Mock userId for now - in reality from SecurityContext
-        UUID mockUserId = UUID.fromString("00000000-0000-0000-0000-000000000000"); 
-        return ResponseEntity.ok(ApiResponse.success(cvVersionService.getVersions(cvId, mockUserId)));
+            @PathVariable UUID cvId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        return ResponseEntity.ok(ApiResponse.success(cvVersionService.getVersions(cvId, userPrincipal.getId())));
     }
 
     @PostMapping
     public ResponseEntity<ApiResponse<CvVersionDto>> createVersion(
             @PathVariable UUID cvId,
-            @Valid @RequestBody CreateVersionRequest request) {
-        UUID mockUserId = UUID.fromString("00000000-0000-0000-0000-000000000000"); 
-        return ResponseEntity.ok(ApiResponse.success(cvVersionService.createVersion(cvId, mockUserId, request.label())));
+            @Valid @RequestBody CreateVersionRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        return ResponseEntity.ok(ApiResponse.success(cvVersionService.createVersion(cvId, userPrincipal.getId(), request.label())));
     }
 
     @GetMapping("/{versionNumber}")
     public ResponseEntity<ApiResponse<CvVersionDetailDto>> getVersionDetail(
             @PathVariable UUID cvId,
-            @PathVariable int versionNumber) {
-        UUID mockUserId = UUID.fromString("00000000-0000-0000-0000-000000000000"); 
-        return ResponseEntity.ok(ApiResponse.success(cvVersionService.getVersion(cvId, versionNumber, mockUserId)));
+            @PathVariable int versionNumber,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        return ResponseEntity.ok(ApiResponse.success(cvVersionService.getVersion(cvId, versionNumber, userPrincipal.getId())));
     }
 
     @PostMapping("/{versionNumber}/restore")
     public ResponseEntity<ApiResponse<Void>> restoreVersion(
             @PathVariable UUID cvId,
-            @PathVariable int versionNumber) {
-        UUID mockUserId = UUID.fromString("00000000-0000-0000-0000-000000000000"); 
-        cvVersionService.restoreVersion(cvId, versionNumber, mockUserId);
+            @PathVariable int versionNumber,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        cvVersionService.restoreVersion(cvId, versionNumber, userPrincipal.getId());
         return ResponseEntity.ok(ApiResponse.success("Version restored successfully", null));
     }
 }

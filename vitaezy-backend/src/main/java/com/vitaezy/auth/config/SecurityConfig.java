@@ -51,7 +51,6 @@ public class SecurityConfig {
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/exchange",
                                 "/api/v1/auth/refresh",
-                                "/api/v1/auth/me",
                                 "/oauth2/**",
                                 "/login/oauth2/**",
                                 "/actuator/health",
@@ -82,7 +81,7 @@ public class SecurityConfig {
             configuration.setAllowedOrigins(Arrays.asList("http://localhost:5173"));
         }
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
+        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept-Language", "Origin", "X-Requested-With"));
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

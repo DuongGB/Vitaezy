@@ -94,6 +94,11 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         User user;
         if (userOptional.isPresent()) {
             user = userOptional.get();
+            if (!user.isEnabled()) {
+                log.warn("OAuth login rejected for disabled user: {}", user.getEmail());
+                throw new org.springframework.security.authentication.DisabledException(
+                        "Tài khoản của bạn đã bị tạm khóa. Vui lòng liên hệ quản trị viên.");
+            }
             if (!user.getProvider().equals(authProvider)) {
                 throw new IllegalArgumentException("Looks like you're signed up with " +
                         user.getProvider() + " account. Please use your " + user.getProvider() +

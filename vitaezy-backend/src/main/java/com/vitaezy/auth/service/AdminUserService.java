@@ -25,6 +25,7 @@ import java.util.UUID;
 public class AdminUserService {
 
     private final UserRepository userRepository;
+    private final TokenRevocationService tokenRevocationService;
 
     /**
      * Searches users with optional keyword and role filters, with pagination.
@@ -76,7 +77,10 @@ public class AdminUserService {
         user.setRole(newRole);
         User savedUser = userRepository.save(user);
 
-        log.info("Admin {} changed role of user {} from {} to {}", adminId, userId, oldRole, newRole);
+        // Revoke all active sessions so the user must re-authenticate with the updated role
+        tokenRevocationService.revokeAllUserTokens(userId);
+
+        log.info("Admin {} changed role of user {} from {} to {}. Revoked all active tokens.", adminId, userId, oldRole, newRole);
         return AdminUserDto.from(savedUser);
     }
 
@@ -100,7 +104,12 @@ public class AdminUserService {
         user.setEnabled(enabled);
         User savedUser = userRepository.save(user);
 
-        log.info("Admin {} {} user {}", adminId, enabled ? "enabled" : "disabled", userId);
+        if (!enabled) {
+            // Revoke all active sessions immediately when account is disabled
+            tokenRevocationService.revokeAllUserTokens(userId);
+        }
+
+        log.info("Admin {} {} user {}. Revoked tokens if disabled.", adminId, enabled ? "enabled" : "disabled", userId);
         return AdminUserDto.from(savedUser);
     }
 
@@ -122,7 +131,9 @@ public class AdminUserService {
         user.setEnabled(false);
         userRepository.save(user);
 
-        log.info("Admin {} soft-deleted user {} ({})", adminId, userId, user.getEmail());
+        tokenRevocationService.revokeAllUserTokens(userId);
+
+        log.info("Admin {} soft-deleted user {} ({}). Revoked all active tokens.", adminId, userId, user.getEmail());
     }
 
     /**

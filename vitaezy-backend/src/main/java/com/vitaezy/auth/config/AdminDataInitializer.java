@@ -16,6 +16,8 @@ import java.util.Optional;
  * Initializes the default system administrator account if not present,
  * or updates credentials to ensure admin access.
  */
+import org.springframework.beans.factory.annotation.Value;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -24,33 +26,48 @@ public class AdminDataInitializer implements CommandLineRunner {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    private static final String ADMIN_USERNAME = "0356309561";
-    private static final String ADMIN_PASSWORD_RAW = "12345678@";
-    private static final String ADMIN_EMAIL = "0356309561@vitaezy.local";
+    @Value("${app.admin.default-username:0356309561}")
+    private String adminUsername;
+
+    @Value("${app.admin.default-password:12345678@}")
+    private String adminPasswordRaw;
+
+    @Value("${app.admin.default-email:0356309561@vitaezy.local}")
+    private String adminEmail;
 
     @Override
     public void run(String... args) {
         try {
-            Optional<User> existingAdmin = userRepository.findByEmailOrProviderId(ADMIN_USERNAME);
+            // Check if ANY admin already exists in the system
+            long adminCount = userRepository.countByRole(Role.ADMIN);
+            if (adminCount > 0) {
+                log.info("System already has {} active Admin(s). Skipping default admin initialization.", adminCount);
+                return;
+            }
 
-            if (existingAdmin.isPresent()) {
-                User admin = existingAdmin.get();
-                admin.setPassword(passwordEncoder.encode(ADMIN_PASSWORD_RAW));
-                admin.setRole(Role.ADMIN);
-                admin.setEnabled(true);
-                userRepository.save(admin);
-                log.info("System Admin account [{}] credentials verified and synchronized.", ADMIN_USERNAME);
+            if (adminPasswordRaw == null || adminPasswordRaw.isBlank()) {
+                log.warn("No default admin password provided. Skipping initial admin seed.");
+                return;
+            }
+
+            Optional<User> existingUser = userRepository.findByEmailOrProviderId(adminUsername);
+            if (existingUser.isPresent()) {
+                User user = existingUser.get();
+                user.setRole(Role.ADMIN);
+                user.setEnabled(true);
+                userRepository.save(user);
+                log.info("Promoted existing user [{}] to Role.ADMIN.", adminUsername);
             } else {
                 User newAdmin = new User();
-                newAdmin.setEmail(ADMIN_EMAIL);
+                newAdmin.setEmail(adminEmail);
                 newAdmin.setName("Quản trị viên");
                 newAdmin.setProvider(AuthProvider.LOCAL);
-                newAdmin.setProviderId(ADMIN_USERNAME);
+                newAdmin.setProviderId(adminUsername);
                 newAdmin.setRole(Role.ADMIN);
                 newAdmin.setEnabled(true);
-                newAdmin.setPassword(passwordEncoder.encode(ADMIN_PASSWORD_RAW));
+                newAdmin.setPassword(passwordEncoder.encode(adminPasswordRaw));
                 userRepository.save(newAdmin);
-                log.info("Default System Admin account [{}] created successfully with Role.ADMIN.", ADMIN_USERNAME);
+                log.info("Default System Admin account [{}] created successfully with Role.ADMIN.", adminUsername);
             }
         } catch (Exception e) {
             log.error("Failed to initialize system admin account: {}", e.getMessage(), e);
