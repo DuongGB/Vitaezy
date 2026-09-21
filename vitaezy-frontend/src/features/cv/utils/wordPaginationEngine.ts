@@ -64,8 +64,13 @@ const estimateItemHeight = (
   options: EstimateItemOptions
 ): number => {
   const { fontScale, lineHeightScale, isSidebar, isTwoColMain } = options;
-  const smallCharsPerLine = isSidebar ? 32 : isTwoColMain ? 65 : 90;
-  const bodyCharsPerLine = isSidebar ? 28 : isTwoColMain ? 55 : 85;
+  // Two-column columns are much narrower than the single-column flow, but the
+  // section text still renders at the responsive sm:text-sm (14px) size. The
+  // older estimates were tuned for a full-width single column and therefore
+  // under-counted wrapped lines, which made packed columns overflow the bottom
+  // margin and get clipped in the exported PDF.
+  const smallCharsPerLine = isSidebar ? 26 : isTwoColMain ? 58 : 90;
+  const bodyCharsPerLine = isSidebar ? 20 : isTwoColMain ? 50 : 85;
 
   switch (type) {
     case 'EXPERIENCE': {
@@ -171,7 +176,7 @@ export const computeWordPages = (
   headerHeight += Math.round(20 * fontScale);
 
   const TITLE_HEIGHT = Math.round(36 * fontScale); // Heading input + pb-1 + mb-3
-  const SECTION_PADDING = 16; // p-2.5 on section container (10px top + 10px bottom)
+  const SECTION_PADDING = 20; // p-2.5 on section container (10px top + 10px bottom)
   const SECTION_GAP = 16;     // space-y-4 between sections
   const ADD_BUTTON_HEIGHT = 26; // "+ Add ..." button on the last chunk
 
@@ -179,14 +184,15 @@ export const computeWordPages = (
   const packSectionsIntoPages = (
     sectionList: { sec: any; secIdx: number }[],
     firstPageAvailableHeight: number,
-    columnOptions: { isSidebar?: boolean; isTwoColMain?: boolean } = {}
+    columnOptions: { isSidebar?: boolean; isTwoColMain?: boolean } = {},
+    laterPageHeight: number = USABLE_PAGE_HEIGHT
   ) => {
     const columnPages: { sections: PageSectionItem[] }[] = [];
     let currentPgIdx = 0;
     let currentHeight = 0;
 
     const getAvailableHeight = (pgIdx: number) => {
-      return pgIdx === 0 ? firstPageAvailableHeight : USABLE_PAGE_HEIGHT;
+      return pgIdx === 0 ? firstPageAvailableHeight : laterPageHeight;
     };
 
     const getOrCreateColPage = () => {
@@ -282,7 +288,13 @@ export const computeWordPages = (
   // TWO-COLUMN MODE WITH INTELLIGENT PAGE 1 BALANCING
   // ----------------------------------------------------
   if (options?.docLayout === 'two-column') {
-    const firstPageAvail = Math.max(200, USABLE_PAGE_HEIGHT - headerHeight);
+    // The rendered page-1 header is taller than the conservative estimate above
+    // (real contact lines + summary wrap more), so reserve extra height so the
+    // first-page columns never overflow the bottom margin. Columns also get a
+    // slightly tighter usable space on the following pages.
+    const headerReserve = Math.round(headerHeight * 0.15) + 10;
+    const firstPageAvail = Math.max(200, USABLE_PAGE_HEIGHT - headerHeight - headerReserve);
+    const laterColumnPageHeight = USABLE_PAGE_HEIGHT - 10;
 
     // Initial separation by assigned or semantic column
     let leftList: { sec: any; secIdx: number }[] = [];
@@ -337,8 +349,8 @@ export const computeWordPages = (
       }
     }
 
-    const leftPages = packSectionsIntoPages(leftList, firstPageAvail, { isSidebar: true });
-    const rightPages = packSectionsIntoPages(rightList, firstPageAvail, { isTwoColMain: true });
+    const leftPages = packSectionsIntoPages(leftList, firstPageAvail, { isSidebar: true }, laterColumnPageHeight);
+    const rightPages = packSectionsIntoPages(rightList, firstPageAvail, { isTwoColMain: true }, laterColumnPageHeight);
 
     const maxPgs = Math.max(1, leftPages.length, rightPages.length);
     const resultPages: PageLayoutData[] = [];

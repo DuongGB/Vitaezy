@@ -753,9 +753,12 @@ export const WordDocumentCanvas: React.FC = () => {
                       </span>
                     </div>
 
+                    {/* Overlay (absolute) so it never narrows the text column and
+                        shifts line wrapping — keeps the on-screen A4 preview
+                        pixel-identical to the exported PDF. */}
                     <button
                       onClick={() => handleRemoveItem(idx, origIdx)}
-                      className="opacity-0 group-hover/item:opacity-100 text-slate-400 hover:text-rose-600 no-print text-xs font-bold px-1 transition-opacity shrink-0 ml-1"
+                      className="absolute -right-1.5 top-0 opacity-0 group-hover/item:opacity-100 text-slate-400 hover:text-rose-600 no-print text-xs font-bold p-0.5 rounded transition-opacity"
                       title={t('canvas.removeItemTitle', 'Xóa mục')}
                     >
                       ✕
@@ -910,9 +913,12 @@ export const WordDocumentCanvas: React.FC = () => {
                     }
                     className="flex-1 min-w-0 bg-transparent border-none p-0 font-medium text-slate-800 focus:bg-blue-50/50 focus:outline-none rounded"
                   />
+                  {/* Overlay (absolute) so it never narrows the text column and
+                      shifts line wrapping — keeps the on-screen A4 preview
+                      pixel-identical to the exported PDF. */}
                   <button
                     onClick={() => handleRemoveItem(idx, origIdx)}
-                    className="opacity-0 group-hover/item:opacity-100 text-rose-400 hover:text-rose-600 no-print font-bold shrink-0 text-xs ml-auto"
+                    className="absolute -right-1.5 top-0 opacity-0 group-hover/item:opacity-100 text-rose-400 hover:text-rose-600 no-print font-bold text-xs p-0.5 rounded transition-opacity"
                     title={t('canvas.removeItemTitle', 'Xóa mục')}
                   >
                     ✕

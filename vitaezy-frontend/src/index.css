@@ -144,12 +144,15 @@
     break-after: auto !important;
   }
 
-  /* 4. Prevent awkward breaks in experiences, educations, or projects across pages */
+  /* 4. Prevent awkward breaks in experiences, educations, or projects across pages.
+        NOTE: do NOT reset margin-top here — it destroys Tailwind space-y-* vertical
+        rhythm in print, which made the exported PDF's layout (and bottom margin)
+        differ from the on-screen A4 preview. Each sheet is exactly one A4 page, so
+        break-inside avoidance is handled by the fixed-height sheets themselves. */
   .cv-personal-header,
   .group\/section,
   .group\/item,
   .cv-auto-page-break {
-    margin-top: 0 !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
