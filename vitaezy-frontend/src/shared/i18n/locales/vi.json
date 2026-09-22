@@ -234,7 +234,24 @@
     "btnPreviewA4": "Xem trước A4",
     "btnCreatePortfolio": "Tạo Portfolio",
     "noSections": "Chưa có mục nội dung nào trong CV này.",
-    "sectionDetails": "Danh sách các khối nội dung"
+    "sectionDetails": "Danh sách các khối nội dung",
+    "createModal": {
+      "badge": "CV Builder",
+      "title": "Tạo Hồ sơ CV Mới",
+      "subtitle": "Khởi tạo hồ sơ chuẩn ATS với định dạng văn bản A4 chuyên nghiệp.",
+      "titleLabel": "Tiêu đề Hồ sơ CV",
+      "titlePlaceholder": "Ví dụ: Senior Frontend Engineer CV",
+      "targetPositionLabel": "Vị trí ứng tuyển mục tiêu",
+      "targetPositionPlaceholder": "Ví dụ: Senior Frontend Engineer",
+      "targetPositionHint": "Giúp hệ thống AI gợi ý kỹ năng và căn chỉnh chuẩn ATS.",
+      "suggestionsLabel": "Gợi ý chức danh phổ biến:",
+      "previewTitle": "Xem trước định danh hồ sơ",
+      "previewType": "Khổ giấy A4 tiêu chuẩn",
+      "previewDraft": "Bản nháp mới",
+      "btnCancel": "Hủy",
+      "btnSubmit": "Tạo CV ngay",
+      "btnSubmitting": "Đang khởi tạo..."
+    }
   },
   "templates": {
     "title": "Thư viện Mẫu CV & Portfolio",

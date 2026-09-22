@@ -234,7 +234,24 @@
     "btnPreviewA4": "Preview A4",
     "btnCreatePortfolio": "Create Portfolio",
     "noSections": "No sections added to this CV profile yet.",
-    "sectionDetails": "Content Sections Breakdown"
+    "sectionDetails": "Content Sections Breakdown",
+    "createModal": {
+      "badge": "CV Builder",
+      "title": "Create New CV",
+      "subtitle": "Set up your ATS-friendly CV with standard A4 document formatting.",
+      "titleLabel": "CV Title",
+      "titlePlaceholder": "e.g. Senior Frontend Engineer CV",
+      "targetPositionLabel": "Target Position",
+      "targetPositionPlaceholder": "e.g. Senior Frontend Engineer",
+      "targetPositionHint": "AI uses this target role to optimize keyword suggestions and ATS score.",
+      "suggestionsLabel": "Popular role suggestions:",
+      "previewTitle": "Document Profile Preview",
+      "previewType": "Standard A4 Document",
+      "previewDraft": "New Draft",
+      "btnCancel": "Cancel",
+      "btnSubmit": "Create CV",
+      "btnSubmitting": "Creating..."
+    }
   },
   "templates": {
     "title": "CV & Portfolio Template Gallery",

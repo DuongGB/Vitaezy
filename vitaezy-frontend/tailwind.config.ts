@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import colors from 'tailwindcss/colors';
 
 const config: Config = {
   content: [
@@ -18,6 +19,7 @@ const config: Config = {
         charcoal: '#111111',
         muted: '#787774',
         borderline: '#EAEAEA',
+        primary: colors.blue,
         pastel: {
           blue: '#E1F3FE',
           green: '#EDF3EC',
