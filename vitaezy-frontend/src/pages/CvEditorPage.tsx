@@ -545,17 +545,21 @@ export const CvEditorPage: React.FC = () => {
         onSelect={handleAddSection} 
       />
 
-      <VersionHistoryPanel
-        cvId={cvId!}
-        isOpen={isVersionPanelOpen}
-        onClose={() => setIsVersionPanelOpen(false)}
-      />
+      {isVersionPanelOpen && (
+        <VersionHistoryPanel
+          cvId={cvId!}
+          isOpen={isVersionPanelOpen}
+          onClose={() => setIsVersionPanelOpen(false)}
+        />
+      )}
 
-      <ExportDialog
-        cvId={cvId!}
-        isOpen={isExportDialogOpen}
-        onClose={() => setIsExportDialogOpen(false)}
-      />
+      {isExportDialogOpen && (
+        <ExportDialog
+          cvId={cvId!}
+          isOpen={isExportDialogOpen}
+          onClose={() => setIsExportDialogOpen(false)}
+        />
+      )}
 
       {isJdMatchOpen && (
         <JdMatchPanel

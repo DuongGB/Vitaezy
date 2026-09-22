@@ -9,6 +9,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.net.URI;
 import java.time.Instant;
@@ -26,6 +27,20 @@ public class GlobalExceptionHandler {
 
     public GlobalExceptionHandler(Translator translator) {
         this.translator = translator;
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ProblemDetail handleNoResourceFoundException(NoResourceFoundException ex) {
+        log.warn("Resource or endpoint not found: {}", ex.getResourcePath());
+        String title = translator.toLocale("error.resource_not_found");
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND,
+                "Không tìm thấy tài nguyên hoặc endpoint yêu cầu: " + ex.getResourcePath()
+        );
+        problemDetail.setTitle(title);
+        problemDetail.setType(URI.create("https://api.vitaezy.com/errors/not-found"));
+        problemDetail.setProperty("timestamp", Instant.now());
+        return problemDetail;
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
