@@ -14,6 +14,10 @@ public record CvSummaryDto(
         int sectionCount,
         LocalDateTime updatedAt
 ) {
+    public CvSummaryDto(UUID id, String title, String targetPosition, CvStatus status, Long sectionCount, LocalDateTime updatedAt) {
+        this(id, title, targetPosition, status, sectionCount != null ? sectionCount.intValue() : 0, updatedAt);
+    }
+
     public static CvSummaryDto from(Cv cv) {
         return new CvSummaryDto(
                 cv.getId(),

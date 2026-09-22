@@ -175,7 +175,7 @@ class PortfolioServiceTest {
         CreatePortfolioRequest request = new CreatePortfolioRequest(cvId, null, null, null, false);
 
         assertThatThrownBy(() -> portfolioService.createPortfolio(userId, request))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class)
                 .hasMessageContaining("CV không thuộc quyền sở hữu");
     }
 
@@ -196,7 +196,8 @@ class PortfolioServiceTest {
     @DisplayName("Should return public portfolio and increment view count")
     void shouldGetPublicPortfolioAndIncrementViews() {
         Portfolio portfolio = new Portfolio();
-        portfolio.setId(UUID.randomUUID());
+        UUID portId = UUID.randomUUID();
+        portfolio.setId(portId);
         portfolio.setUser(testUser);
         portfolio.setCv(testCv);
         portfolio.setTemplate(testTemplate);
@@ -205,13 +206,12 @@ class PortfolioServiceTest {
         portfolio.setViewCount(5);
 
         when(portfolioRepository.findBySlug("public-slug")).thenReturn(Optional.of(portfolio));
-        when(portfolioRepository.save(any(Portfolio.class))).thenReturn(portfolio);
 
         PublicPortfolioDto result = portfolioService.getPublicPortfolio("public-slug");
 
         assertThat(result).isNotNull();
         assertThat(result.slug()).isEqualTo("public-slug");
         assertThat(portfolio.getViewCount()).isEqualTo(6);
-        verify(portfolioRepository).save(portfolio);
+        verify(portfolioRepository).incrementViewCount(portId);
     }
 }

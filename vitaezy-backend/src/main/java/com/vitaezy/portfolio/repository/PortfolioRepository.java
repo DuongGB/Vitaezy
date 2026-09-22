@@ -1,14 +1,27 @@
 package com.vitaezy.portfolio.repository;
 
 import com.vitaezy.portfolio.entity.Portfolio;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface PortfolioRepository extends JpaRepository<Portfolio, UUID> {
+    
+    @EntityGraph(attributePaths = {"cv", "template"})
     Optional<Portfolio> findBySlug(String slug);
+
     Optional<Portfolio> findByUserIdAndCvId(UUID userId, UUID cvId);
+
+    @EntityGraph(attributePaths = {"cv", "template"})
     List<Portfolio> findByUserId(UUID userId);
+
+    @Modifying
+    @Query("UPDATE Portfolio p SET p.viewCount = p.viewCount + 1 WHERE p.id = :id")
+    void incrementViewCount(@Param("id") UUID id);
 }

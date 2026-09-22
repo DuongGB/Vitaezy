@@ -77,7 +77,7 @@ public class CvController {
      * Update CV metadata
      */
     @PutMapping("/{cvId}")
-    public ApiResponse<CvDto> updateCv(@PathVariable UUID cvId, @RequestBody UpdateCvRequest request) {
+    public ApiResponse<CvDto> updateCv(@PathVariable UUID cvId, @Valid @RequestBody UpdateCvRequest request) {
         UUID userId = getCurrentUserId();
         return ApiResponse.success("Updated CV successfully", cvService.updateCv(cvId, userId, request));
     }

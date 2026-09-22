@@ -15,6 +15,10 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -151,13 +155,25 @@ public class GlobalExceptionHandler {
         return problemDetail;
     }
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrityViolationException(DataIntegrityViolationException ex) {
+        log.warn("Data integrity violation: {}", ex.getMessage());
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                "Dữ liệu bị trùng lặp hoặc vi phạm ràng buộc hệ thống. Vui lòng kiểm tra lại thông tin."
+        );
+        problemDetail.setTitle("Xung đột dữ liệu");
+        problemDetail.setType(URI.create("https://api.vitaezy.com/errors/conflict"));
+        problemDetail.setProperty("timestamp", Instant.now());
+        return problemDetail;
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGlobalException(Exception ex) {
+        log.error("Unhandled internal server error occurred: ", ex);
         String title = translator.toLocale("error.internal_error");
-        String detail = ex.getMessage() != null && !ex.getMessage().isBlank()
-                ? ex.getMessage()
-                : translator.toLocale("error.internal_error");
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, detail);
+        String safeDetail = "Đã có sự cố bất ngờ xảy ra trên hệ thống. Đội ngũ kỹ thuật đã ghi nhận và đang xử lý.";
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, safeDetail);
         problemDetail.setTitle(title);
         problemDetail.setType(URI.create("https://api.vitaezy.com/errors/internal-error"));
         problemDetail.setProperty("timestamp", Instant.now());

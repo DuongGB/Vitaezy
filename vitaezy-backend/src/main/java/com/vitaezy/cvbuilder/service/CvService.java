@@ -32,10 +32,7 @@ public class CvService {
 
     @Transactional(readOnly = true)
     public List<CvSummaryDto> getUserCvs(UUID userId) {
-        return cvRepository.findByUserIdOrderByUpdatedAtDesc(userId)
-                .stream()
-                .map(CvSummaryDto::from)
-                .collect(Collectors.toList());
+        return cvRepository.findSummariesByUserId(userId);
     }
 
     @Transactional(readOnly = true)

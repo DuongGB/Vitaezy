@@ -60,7 +60,7 @@ public class PortfolioService {
                 .orElseThrow(() -> new ResourceNotFoundException("Cv", "id", request.cvId()));
 
         if (!cv.getUser().getId().equals(userId)) {
-            throw new IllegalArgumentException("CV không thuộc quyền sở hữu của người dùng");
+            throw new org.springframework.security.access.AccessDeniedException("CV không thuộc quyền sở hữu của người dùng");
         }
 
         // Determine template (fallback hierarchy: requested -> default active -> Minimalist Pro -> any active)
@@ -110,7 +110,7 @@ public class PortfolioService {
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio", "id", portfolioId));
 
         if (!portfolio.getUser().getId().equals(userId)) {
-            throw new IllegalArgumentException("Portfolio không thuộc quyền sở hữu của người dùng");
+            throw new org.springframework.security.access.AccessDeniedException("Portfolio không thuộc quyền sở hữu của người dùng");
         }
 
         if (request.templateId() != null) {
@@ -147,7 +147,7 @@ public class PortfolioService {
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio", "id", portfolioId));
 
         if (!portfolio.getUser().getId().equals(userId)) {
-            throw new IllegalArgumentException("Portfolio không thuộc quyền sở hữu của người dùng");
+            throw new org.springframework.security.access.AccessDeniedException("Portfolio không thuộc quyền sở hữu của người dùng");
         }
 
         return PortfolioDto.from(portfolio);
@@ -159,7 +159,7 @@ public class PortfolioService {
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio", "id", portfolioId));
 
         if (!portfolio.getUser().getId().equals(userId)) {
-            throw new IllegalArgumentException("Portfolio không thuộc quyền sở hữu của người dùng");
+            throw new org.springframework.security.access.AccessDeniedException("Portfolio không thuộc quyền sở hữu của người dùng");
         }
 
         return new PortfolioDetailDto(
@@ -191,11 +191,11 @@ public class PortfolioService {
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio", "slug", slug));
 
         if (!portfolio.isPublic()) {
-            throw new IllegalArgumentException("Portfolio này hiện đang ở chế độ riêng tư");
+            throw new org.springframework.security.access.AccessDeniedException("Portfolio này hiện đang ở chế độ riêng tư");
         }
 
         portfolio.setViewCount(portfolio.getViewCount() + 1);
-        portfolioRepository.save(portfolio);
+        portfolioRepository.incrementViewCount(portfolio.getId());
 
         return new PublicPortfolioDto(
                 portfolio.getSlug(),
@@ -212,7 +212,7 @@ public class PortfolioService {
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio", "id", portfolioId));
 
         if (!portfolio.getUser().getId().equals(userId)) {
-            throw new IllegalArgumentException("Portfolio không thuộc quyền sở hữu của người dùng");
+            throw new org.springframework.security.access.AccessDeniedException("Portfolio không thuộc quyền sở hữu của người dùng");
         }
 
         portfolioRepository.delete(portfolio);
@@ -250,12 +250,16 @@ public class PortfolioService {
         if (baseSlug.isBlank() || RESERVED_SLUGS.contains(baseSlug)) {
             baseSlug = "portfolio";
         }
-        String slug = baseSlug;
-        int count = 1;
-        while (portfolioRepository.findBySlug(slug).isPresent() || RESERVED_SLUGS.contains(slug)) {
-            slug = baseSlug + "-" + count++;
+        if (portfolioRepository.findBySlug(baseSlug).isEmpty() && !RESERVED_SLUGS.contains(baseSlug)) {
+            return baseSlug;
         }
-        return slug;
+        // If collision, generate compact unique random suffix to ensure O(1) query performance
+        String randomSuffix = UUID.randomUUID().toString().substring(0, 6);
+        String candidate = baseSlug + "-" + randomSuffix;
+        if (portfolioRepository.findBySlug(candidate).isEmpty() && !RESERVED_SLUGS.contains(candidate)) {
+            return candidate;
+        }
+        return baseSlug + "-" + (System.currentTimeMillis() % 1000000);
     }
 
     private void validateCustomSlug(String slug) {
