@@ -45,18 +45,27 @@ spring:
               - profile
               - email
   ai:
+    retry:
+      max-attempts: 3
+      backoff:
+        initial-interval: 1500ms
+        multiplier: 2
+        max-interval: 6000ms
     openai:
-      api-key: ${OPENAI_API_KEY:sk-placeholder}
+      base-url: ${AI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+      api-key: ${GEMINI_API_KEY:${OPENAI_API_KEY:sk-placeholder}}
       chat:
+        completions-path: ${AI_COMPLETIONS_PATH:/chat/completions}
         options:
-          model: ${AI_MODEL:gpt-4o-mini}
-          temperature: 0.1
+          model: ${AI_MODEL:gemini-2.0-flash}
+          temperature: ${AI_TEMPERATURE:0.1}
 
 app:
   ai:
-    model: ${AI_MODEL:gpt-4o-mini}
-    temperature: 0.1
-    max-tokens: 4096
+    provider: ${AI_PROVIDER:gemini}
+    model: ${AI_MODEL:gemini-2.0-flash}
+    temperature: ${AI_TEMPERATURE:0.1}
+    max-tokens: ${AI_MAX_TOKENS:4096}
     max-retries: 2
   import:
     max-file-size-bytes: 10485760

@@ -85,10 +85,78 @@ public class GlobalExceptionHandler {
         return problemDetail;
     }
 
+    @ExceptionHandler(com.vitaezy.cvparser.exception.CvParsingException.class)
+    public ProblemDetail handleCvParsingException(com.vitaezy.cvparser.exception.CvParsingException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "Không thể trích xuất thông tin CV: " + ex.getMessage()
+        );
+        problemDetail.setTitle("Lỗi phân tích CV");
+        problemDetail.setType(URI.create("https://api.vitaezy.com/errors/cv-parsing-failed"));
+        problemDetail.setProperty("timestamp", Instant.now());
+        return problemDetail;
+    }
+
+    @ExceptionHandler(org.springframework.ai.retry.TransientAiException.class)
+    public ProblemDetail handleTransientAiException(org.springframework.ai.retry.TransientAiException ex) {
+        String rawMsg = ex.getMessage() != null ? ex.getMessage() : "";
+        String userFriendlyMsg;
+
+        if (rawMsg.contains("503") || rawMsg.contains("high demand") || rawMsg.contains("UNAVAILABLE")) {
+            userFriendlyMsg = "Mô hình Google Gemini đang quá tải tạm thời (503 High Demand). Vui lòng thử lại sau vài giây hoặc đổi mô hình sang gemini-2.0-flash.";
+        } else if (rawMsg.contains("429") || rawMsg.contains("quota") || rawMsg.contains("RESOURCE_EXHAUSTED")) {
+            userFriendlyMsg = "Đã đạt giới hạn yêu cầu của Google Gemini API (Rate Limit / Quota). Vui lòng thử lại sau giây lát.";
+        } else {
+            userFriendlyMsg = "Dịch vụ AI tạm thời gián đoạn (" + (ex.getMessage() != null ? ex.getMessage() : "Transient Error") + "). Vui lòng thử lại.";
+        }
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, userFriendlyMsg);
+        problemDetail.setTitle("Dịch vụ AI quá tải");
+        problemDetail.setType(URI.create("https://api.vitaezy.com/errors/ai-temporarily-unavailable"));
+        problemDetail.setProperty("timestamp", Instant.now());
+        return problemDetail;
+    }
+
+    @ExceptionHandler(org.springframework.ai.retry.NonTransientAiException.class)
+    public ProblemDetail handleNonTransientAiException(org.springframework.ai.retry.NonTransientAiException ex) {
+        String rawMsg = ex.getMessage() != null ? ex.getMessage() : "";
+        String userFriendlyMsg;
+
+        if (rawMsg.contains("401") || rawMsg.contains("API_KEY_INVALID") || rawMsg.contains("invalid API key")) {
+            userFriendlyMsg = "GEMINI_API_KEY không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra lại cấu hình key trong file .env.";
+        } else {
+            userFriendlyMsg = "Yêu cầu AI không hợp lệ: " + ex.getMessage();
+        }
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, userFriendlyMsg);
+        problemDetail.setTitle("Lỗi cấu hình AI");
+        problemDetail.setType(URI.create("https://api.vitaezy.com/errors/ai-non-transient-error"));
+        problemDetail.setProperty("timestamp", Instant.now());
+        return problemDetail;
+    }
+
+    @ExceptionHandler(org.springframework.web.client.RestClientResponseException.class)
+    public ProblemDetail handleRestClientResponseException(org.springframework.web.client.RestClientResponseException ex) {
+        HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+        if (status == null) status = HttpStatus.BAD_GATEWAY;
+
+        String message = ex.getStatusCode().value() == 429
+                ? "Dịch vụ AI đang quá tải hạn mức yêu cầu (Rate Limit). Vui lòng thử lại sau giây lát."
+                : "Không thể kết nối đến nhà cung cấp AI (" + ex.getStatusText() + "). Vui lòng kiểm tra lại cấu hình.";
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, message);
+        problemDetail.setTitle("Lỗi dịch vụ AI");
+        problemDetail.setType(URI.create("https://api.vitaezy.com/errors/ai-service-error"));
+        problemDetail.setProperty("timestamp", Instant.now());
+        return problemDetail;
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGlobalException(Exception ex) {
         String title = translator.toLocale("error.internal_error");
-        String detail = translator.toLocale("error.internal_error");
+        String detail = ex.getMessage() != null && !ex.getMessage().isBlank()
+                ? ex.getMessage()
+                : translator.toLocale("error.internal_error");
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, detail);
         problemDetail.setTitle(title);
         problemDetail.setType(URI.create("https://api.vitaezy.com/errors/internal-error"));

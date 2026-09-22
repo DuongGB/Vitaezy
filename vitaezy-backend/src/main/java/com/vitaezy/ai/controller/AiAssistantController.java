@@ -3,6 +3,7 @@ package com.vitaezy.ai.controller;
 import com.vitaezy.ai.dto.BulletPointRequest;
 import com.vitaezy.ai.dto.JdMatchRequest;
 import com.vitaezy.ai.dto.JdMatchResult;
+import com.vitaezy.ai.dto.RawJdMatchRequest;
 import com.vitaezy.ai.dto.RewriteRequest;
 import com.vitaezy.ai.dto.RewriteResult;
 import com.vitaezy.ai.dto.RewriteTone;
@@ -70,6 +71,12 @@ public class AiAssistantController {
         CvDto cvDto = cvService.getCvById(request.cvId(), userId);
         JdMatchResult result = jdMatcherService.matchCvToJob(cvDto, request.jobDescription());
         return ApiResponse.success("CV matched to Job Description successfully", result);
+    }
+
+    @PostMapping("/jd-match-raw")
+    public ApiResponse<JdMatchResult> matchRawJd(@Valid @RequestBody RawJdMatchRequest request) {
+        JdMatchResult result = jdMatcherService.matchRawCvToJob(request.cvContent(), request.jobDescription());
+        return ApiResponse.success("Raw CV content matched to Job Description successfully", result);
     }
 
     @PostMapping("/suggest-skills")

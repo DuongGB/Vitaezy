@@ -55,7 +55,12 @@ public class SecurityConfig {
                                 "/login/oauth2/**",
                                 "/actuator/health",
                                 "/api/v1/templates/**",
-                                "/api/v1/p/**"
+                                "/api/v1/p/**",
+                                "/api/v1/ai/rewrite",
+                                "/api/v1/ai/bullet-points",
+                                "/api/v1/ai/suggest-skills",
+                                "/api/v1/ai/jd-match-raw",
+                                "/api/v1/cv-parser/**"
                         ).permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()

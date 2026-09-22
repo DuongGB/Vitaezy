@@ -5,10 +5,13 @@ import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import org.springframework.retry.annotation.EnableRetry;
+
 /**
- * AI Configuration setup.
+ * AI Configuration setup for Gemini/Spring AI.
  */
 @Configuration
+@EnableRetry
 @org.springframework.boot.context.properties.EnableConfigurationProperties(AiProperties.class)
 public class AiConfig {
 
