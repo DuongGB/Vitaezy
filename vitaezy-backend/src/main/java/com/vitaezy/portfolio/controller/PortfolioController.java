@@ -28,6 +28,12 @@ public class PortfolioController {
         return ResponseEntity.ok(portfolioService.getUserPortfolios(userPrincipal.getId()));
     }
 
+    @GetMapping("/check-slug")
+    public ResponseEntity<java.util.Map<String, Object>> checkSlug(@RequestParam String slug) {
+        boolean available = portfolioService.isSlugAvailable(slug);
+        return ResponseEntity.ok(java.util.Map.of("slug", slug, "available", available));
+    }
+
     @PostMapping
     public ResponseEntity<PortfolioDto> createPortfolio(
             @AuthenticationPrincipal UserPrincipal userPrincipal,

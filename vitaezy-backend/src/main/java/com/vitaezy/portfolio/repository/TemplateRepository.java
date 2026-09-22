@@ -12,4 +12,5 @@ public interface TemplateRepository extends JpaRepository<Template, UUID> {
     List<Template> findByCategoryAndIsActiveTrue(TemplateCategory category);
     List<Template> findByIsActiveTrue();
     Optional<Template> findByName(String name);
+    Optional<Template> findFirstByIsDefaultTrueAndIsActiveTrue();
 }

@@ -3,6 +3,7 @@ package com.vitaezy.portfolio.service;
 import com.vitaezy.auth.entity.User;
 import com.vitaezy.auth.repository.UserRepository;
 import com.vitaezy.common.exception.ResourceNotFoundException;
+import com.vitaezy.common.util.SlugUtils;
 import com.vitaezy.cvbuilder.dto.CvDto;
 import com.vitaezy.cvbuilder.entity.Cv;
 import com.vitaezy.cvbuilder.repository.CvRepository;
@@ -22,19 +23,36 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * Service managing portfolio lifecycle, slug generation with Vietnamese normalization,
+ * template assignment, and visibility.
+ */
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class PortfolioService {
+
+    private static final Set<String> RESERVED_SLUGS = Set.of(
+            "api", "admin", "login", "register", "dashboard", "templates",
+            "portfolios", "cvs", "exports", "settings", "null", "undefined", "p", "check-slug"
+    );
 
     private final PortfolioRepository portfolioRepository;
     private final TemplateRepository templateRepository;
     private final CvRepository cvRepository;
     private final UserRepository userRepository;
 
+    /**
+     * Creates a new portfolio linked to a user's CV.
+     *
+     * @param userId ID of the authenticated user
+     * @param request CreatePortfolioRequest DTO
+     * @return PortfolioDto of the newly created portfolio
+     */
     public PortfolioDto createPortfolio(UUID userId, CreatePortfolioRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
@@ -42,18 +60,35 @@ public class PortfolioService {
                 .orElseThrow(() -> new ResourceNotFoundException("Cv", "id", request.cvId()));
 
         if (!cv.getUser().getId().equals(userId)) {
-            throw new IllegalArgumentException("CV does not belong to user");
+            throw new IllegalArgumentException("CV không thuộc quyền sở hữu của người dùng");
         }
 
+        // Determine template (fallback hierarchy: requested -> default active -> Minimalist Pro -> any active)
         Template template = null;
         if (request.templateId() != null) {
             template = templateRepository.findById(request.templateId())
                     .orElseThrow(() -> new ResourceNotFoundException("Template", "id", request.templateId()));
         } else {
-            template = templateRepository.findByName("Minimalist Pro").orElse(null);
+            template = templateRepository.findFirstByIsDefaultTrueAndIsActiveTrue()
+                    .or(() -> templateRepository.findByName("Minimalist Pro"))
+                    .or(() -> templateRepository.findByIsActiveTrue().stream().findFirst())
+                    .orElse(null);
         }
 
-        String slug = request.slug() != null ? request.slug() : generateSlug(user.getName());
+        // Handle slug validation or automatic generation
+        String slug;
+        if (request.slug() != null && !request.slug().trim().isBlank()) {
+            slug = SlugUtils.slugify(request.slug().trim());
+            validateCustomSlug(slug);
+            if (portfolioRepository.findBySlug(slug).isPresent()) {
+                throw new IllegalArgumentException("Đường dẫn (slug) '" + slug + "' đã được sử dụng. Vui lòng chọn đường dẫn khác.");
+            }
+        } else {
+            String baseName = (user.getName() != null && !user.getName().isBlank())
+                    ? user.getName()
+                    : cv.getTitle();
+            slug = generateSlug(baseName);
+        }
 
         Portfolio portfolio = new Portfolio();
         portfolio.setUser(user);
@@ -61,18 +96,21 @@ public class PortfolioService {
         portfolio.setTemplate(template);
         portfolio.setSlug(slug);
         portfolio.setThemeConfig(request.themeConfig() != null ? request.themeConfig() : new HashMap<>());
-        portfolio.setPublic(false);
-        
+        portfolio.setPublic(Boolean.TRUE.equals(request.isPublic()));
+
         Portfolio saved = portfolioRepository.save(portfolio);
         return PortfolioDto.from(saved);
     }
 
+    /**
+     * Updates portfolio configuration, theme, template, or custom slug.
+     */
     public PortfolioDto updatePortfolio(UUID portfolioId, UUID userId, UpdatePortfolioRequest request) {
         Portfolio portfolio = portfolioRepository.findById(portfolioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio", "id", portfolioId));
-        
+
         if (!portfolio.getUser().getId().equals(userId)) {
-            throw new IllegalArgumentException("Portfolio does not belong to user");
+            throw new IllegalArgumentException("Portfolio không thuộc quyền sở hữu của người dùng");
         }
 
         if (request.templateId() != null) {
@@ -81,8 +119,15 @@ public class PortfolioService {
             portfolio.setTemplate(template);
         }
 
-        if (request.slug() != null) {
-            portfolio.setSlug(request.slug());
+        if (request.slug() != null && !request.slug().trim().isBlank()) {
+            String newSlug = SlugUtils.slugify(request.slug().trim());
+            validateCustomSlug(newSlug);
+            portfolioRepository.findBySlug(newSlug).ifPresent(existing -> {
+                if (!existing.getId().equals(portfolio.getId())) {
+                    throw new IllegalArgumentException("Đường dẫn (slug) '" + newSlug + "' đã được sử dụng. Vui lòng chọn đường dẫn khác.");
+                }
+            });
+            portfolio.setSlug(newSlug);
         }
 
         if (request.themeConfig() != null) {
@@ -100,11 +145,11 @@ public class PortfolioService {
     public PortfolioDto getPortfolio(UUID portfolioId, UUID userId) {
         Portfolio portfolio = portfolioRepository.findById(portfolioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio", "id", portfolioId));
-        
+
         if (!portfolio.getUser().getId().equals(userId)) {
-            throw new IllegalArgumentException("Portfolio does not belong to user");
+            throw new IllegalArgumentException("Portfolio không thuộc quyền sở hữu của người dùng");
         }
-        
+
         return PortfolioDto.from(portfolio);
     }
 
@@ -114,7 +159,7 @@ public class PortfolioService {
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio", "id", portfolioId));
 
         if (!portfolio.getUser().getId().equals(userId)) {
-            throw new IllegalArgumentException("Portfolio does not belong to user");
+            throw new IllegalArgumentException("Portfolio không thuộc quyền sở hữu của người dùng");
         }
 
         return new PortfolioDetailDto(
@@ -144,9 +189,9 @@ public class PortfolioService {
     public PublicPortfolioDto getPublicPortfolio(String slug) {
         Portfolio portfolio = portfolioRepository.findBySlug(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio", "slug", slug));
-        
+
         if (!portfolio.isPublic()) {
-            throw new IllegalArgumentException("Portfolio is not public");
+            throw new IllegalArgumentException("Portfolio này hiện đang ở chế độ riêng tư");
         }
 
         portfolio.setViewCount(portfolio.getViewCount() + 1);
@@ -165,21 +210,63 @@ public class PortfolioService {
     public void deletePortfolio(UUID portfolioId, UUID userId) {
         Portfolio portfolio = portfolioRepository.findById(portfolioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio", "id", portfolioId));
-        
+
         if (!portfolio.getUser().getId().equals(userId)) {
-            throw new IllegalArgumentException("Portfolio does not belong to user");
+            throw new IllegalArgumentException("Portfolio không thuộc quyền sở hữu của người dùng");
         }
-        
+
         portfolioRepository.delete(portfolio);
     }
 
-    public String generateSlug(String userName) {
-        String baseSlug = userName.toLowerCase().replaceAll("[^a-z0-9]+", "-");
+    /**
+     * Checks whether a candidate slug is valid and currently available.
+     *
+     * @param rawSlug The slug candidate to check
+     * @return true if available, false otherwise
+     */
+    @Transactional(readOnly = true)
+    public boolean isSlugAvailable(String rawSlug) {
+        if (rawSlug == null || rawSlug.trim().isBlank()) {
+            return false;
+        }
+        String cleanSlug = SlugUtils.slugify(rawSlug.trim());
+        if (cleanSlug.length() < 3 || cleanSlug.length() > 100) {
+            return false;
+        }
+        if (RESERVED_SLUGS.contains(cleanSlug)) {
+            return false;
+        }
+        return portfolioRepository.findBySlug(cleanSlug).isEmpty();
+    }
+
+    /**
+     * Generates a unique URL-friendly slug based on a name or title.
+     *
+     * @param baseName Name or string to base slug on
+     * @return Unique slug
+     */
+    public String generateSlug(String baseName) {
+        String baseSlug = SlugUtils.slugify(baseName);
+        if (baseSlug.isBlank() || RESERVED_SLUGS.contains(baseSlug)) {
+            baseSlug = "portfolio";
+        }
         String slug = baseSlug;
         int count = 1;
-        while (portfolioRepository.findBySlug(slug).isPresent()) {
+        while (portfolioRepository.findBySlug(slug).isPresent() || RESERVED_SLUGS.contains(slug)) {
             slug = baseSlug + "-" + count++;
         }
         return slug;
+    }
+
+    private void validateCustomSlug(String slug) {
+        if (slug.length() < 3) {
+            throw new IllegalArgumentException("Đường dẫn (slug) phải có ít nhất 3 ký tự hợp lệ");
+        }
+        if (slug.length() > 100) {
+            throw new IllegalArgumentException("Đường dẫn (slug) không được vượt quá 100 ký tự");
+        }
+        if (RESERVED_SLUGS.contains(slug)) {
+            throw new IllegalArgumentException("Đường dẫn (slug) '" + slug + "' là từ khóa hệ thống. Vui lòng chọn đường dẫn khác.");
+        }
     }
 }
