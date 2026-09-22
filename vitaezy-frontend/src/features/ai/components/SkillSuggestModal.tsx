@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useSuggestSkills } from '../hooks/useAi';
 import { SkillSuggestions } from '@/types';
+import { notify } from '@/shared/lib/notify';
 
 interface SkillSuggestModalProps {
   existingSkills: string[];
@@ -14,13 +15,28 @@ export const SkillSuggestModal: React.FC<SkillSuggestModalProps> = ({ existingSk
   const suggestMutation = useSuggestSkills();
 
   const handleSuggest = () => {
-    if (!role.trim()) return;
+    if (!role.trim()) {
+      notify.warning('Vui lòng nhập vị trí hoặc chức danh mục tiêu!');
+      return;
+    }
+
     suggestMutation.mutate(
       { currentRole: role, existingSkills },
       {
-        onSuccess: (data) => setResult(data),
+        onSuccess: (data) => {
+          setResult(data);
+          notify.success('Đã tạo danh sách gợi ý kỹ năng với AI thành công!');
+        },
+        onError: (error) => {
+          notify.apiError(error, 'Không thể gợi ý kỹ năng lúc này. Vui lòng thử lại!');
+        },
       }
     );
+  };
+
+  const handleAddSkillItem = (skill: string) => {
+    onAddSkill(skill);
+    notify.success(`Đã thêm kỹ năng "${skill}" vào CV!`);
   };
 
   const renderSkillList = (skills: string[], title: string, colorClass: string) => (
@@ -30,7 +46,7 @@ export const SkillSuggestModal: React.FC<SkillSuggestModalProps> = ({ existingSk
         {skills.length > 0 ? skills.map(skill => (
           <button
             key={skill}
-            onClick={() => onAddSkill(skill)}
+            onClick={() => handleAddSkillItem(skill)}
             className="text-left px-3 py-2 bg-white rounded border border-gray-200 hover:border-blue-400 hover:text-blue-600 transition-colors text-sm"
           >
             + {skill}

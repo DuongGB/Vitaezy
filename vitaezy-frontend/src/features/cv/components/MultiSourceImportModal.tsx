@@ -123,7 +123,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
         onClose();
       }, 1200);
     } catch (err: any) {
-      const errText = err.message || 'Lỗi khi trích xuất file CV';
+      const errText = err.response?.data?.detail || err.response?.data?.message || err.message || 'Lỗi khi trích xuất file CV';
       setErrorMsg(errText);
       notify.error(errText, { id: toastId });
     } finally {
@@ -197,7 +197,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
         onClose();
       }, 1200);
     } catch (err: any) {
-      const errText = err.message || 'Lỗi khi kết nối với GitHub';
+      const errText = err.response?.data?.detail || err.response?.data?.message || err.message || 'Lỗi khi kết nối với GitHub';
       setErrorMsg(errText);
       notify.error(errText, { id: toastId });
     } finally {

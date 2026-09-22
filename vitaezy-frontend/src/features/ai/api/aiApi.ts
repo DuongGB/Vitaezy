@@ -14,6 +14,10 @@ export const aiApi = {
     const response = await apiClient.post<ApiResponse<JdMatchResult>>('/v1/ai/jd-match', { cvId, jobDescription });
     return response.data.data;
   },
+  matchRawJd: async (cvContent: string, jobDescription: string) => {
+    const response = await apiClient.post<ApiResponse<JdMatchResult>>('/v1/ai/jd-match-raw', { cvContent, jobDescription });
+    return response.data.data;
+  },
   suggestSkills: async (currentRole: string, existingSkills: string[]) => {
     const response = await apiClient.post<ApiResponse<SkillSuggestions>>('/v1/ai/suggest-skills', { currentRole, existingSkills });
     return response.data.data;

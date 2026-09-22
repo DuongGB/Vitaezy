@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useRewriteText } from '../hooks/useAi';
+import { notify } from '@/shared/lib/notify';
 
 interface RewritePopoverProps {
   initialText: string;
@@ -13,10 +14,21 @@ export const RewritePopover: React.FC<RewritePopoverProps> = ({ initialText, onA
   const rewriteMutation = useRewriteText();
 
   const handleRewrite = () => {
+    if (!initialText?.trim()) {
+      notify.warning('Vui lòng chọn hoặc nhập đoạn văn bản cần viết lại!');
+      return;
+    }
+
     rewriteMutation.mutate(
       { text: initialText, tone },
       {
-        onSuccess: (data) => setResult(data.rewrittenText),
+        onSuccess: (data) => {
+          setResult(data.rewrittenText);
+          notify.success('Đã tạo gợi ý viết lại với AI thành công!');
+        },
+        onError: (error) => {
+          notify.apiError(error, 'Không thể viết lại nội dung với AI. Vui lòng thử lại!');
+        },
       }
     );
   };
@@ -58,7 +70,10 @@ export const RewritePopover: React.FC<RewritePopoverProps> = ({ initialText, onA
           </div>
           <div className="flex gap-2">
             <button
-              onClick={() => onAccept(result)}
+              onClick={() => {
+                onAccept(result);
+                notify.success('Đã áp dụng nội dung mới vào văn bản!');
+              }}
               className="flex-1 bg-blue-600 text-white py-1.5 rounded-md text-sm hover:bg-blue-700 font-medium"
             >
               Replace

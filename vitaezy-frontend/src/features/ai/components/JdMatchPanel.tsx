@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useMatchJd } from '../hooks/useAi';
 import { JdMatchResult } from '@/types';
+import { notify } from '@/shared/lib/notify';
 
 interface JdMatchPanelProps {
   cvId: string;
@@ -13,11 +14,21 @@ export const JdMatchPanel: React.FC<JdMatchPanelProps> = ({ cvId, onClose }) => 
   const matchMutation = useMatchJd();
 
   const handleAnalyze = () => {
-    if (!jdText.trim()) return;
+    if (!jdText.trim()) {
+      notify.warning('Vui lòng dán nội dung mô tả công việc (JD) cần so khớp!');
+      return;
+    }
+
     matchMutation.mutate(
       { cvId, jobDescription: jdText },
       {
-        onSuccess: (data) => setResult(data),
+        onSuccess: (data) => {
+          setResult(data);
+          notify.success('Đã phân tích độ khớp CV với JD thành công!');
+        },
+        onError: (error) => {
+          notify.apiError(error, 'Không thể phân tích độ khớp CV với JD. Vui lòng thử lại!');
+        },
       }
     );
   };

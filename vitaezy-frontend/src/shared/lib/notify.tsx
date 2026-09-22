@@ -217,6 +217,26 @@ export const notify = {
     return toast.error(message, options);
   },
 
+  /**
+   * Intelligently extracts message from an API / Axios / ProblemDetail error and displays an error toast
+   */
+  apiError: (error: unknown, fallbackMessage: string = 'Đã có lỗi xảy ra. Vui lòng thử lại!', options?: ExternalToast) => {
+    let message = fallbackMessage;
+    if (error && typeof error === 'object') {
+      const err = error as any;
+      if (err.response?.data?.detail) {
+        message = err.response.data.detail;
+      } else if (err.response?.data?.message) {
+        message = err.response.data.message;
+      } else if (err.response?.data?.title) {
+        message = err.response.data.title;
+      } else if (err.message && typeof err.message === 'string' && !err.message.startsWith('Request failed')) {
+        message = err.message;
+      }
+    }
+    return toast.error(message, options);
+  },
+
   info: (message: string, options?: ExternalToast) => {
     return toast.info(message, options);
   },

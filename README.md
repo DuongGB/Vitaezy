@@ -174,14 +174,16 @@ npm run dev
 | `GITHUB_CLIENT_SECRET` | For OAuth | — | GitHub OAuth App client secret |
 | `GOOGLE_CLIENT_ID` | For OAuth | — | Google OAuth client ID |
 | `GOOGLE_CLIENT_SECRET` | For OAuth | — | Google OAuth client secret |
-| `OPENAI_API_KEY` | For AI | — | OpenAI API key (AI features disabled without it) |
+| `GEMINI_API_KEY` | For AI (Recommended) | — | Google Gemini API key from AI Studio (https://aistudio.google.com/apikey) |
+| `AI_MODEL` | No | `gemini-1.5-flash` | AI model name (`gemini-1.5-flash`, `gemini-2.0-flash`, `gpt-4o-mini`) |
+| `OPENAI_API_KEY` | For AI (Fallback) | — | OpenAI API key (alternative to Gemini) |
 | `R2_ACCOUNT_ID` | For storage | — | Cloudflare R2 account ID |
 | `R2_ACCESS_KEY_ID` | For storage | — | R2 access key |
 | `R2_SECRET_ACCESS_KEY` | For storage | — | R2 secret key |
 | `R2_BUCKET_NAME` | For storage | `vitaezy-bucket` | Storage bucket name |
 
 > [!NOTE]
-> OAuth and AI keys are optional for local development. The app functions without them — social login and AI features will simply be unavailable.
+> OAuth and AI keys are optional for local development. The app functions without them — social login and AI features will simply run in demo/offline mode.
 
 ## API Reference
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useGuestCvStore } from '../../cv/hooks/useGuestCvStore';
 import { apiClient } from '../../../shared/api/apiClient';
+import { notify } from '@/shared/lib/notify';
 import { 
   Sparkles, 
   CheckCircle, 
@@ -49,7 +50,10 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
   if (!isOpen) return null;
 
   const handleRewrite = async () => {
-    if (!sourceText.trim()) return;
+    if (!sourceText.trim()) {
+      notify.warning('Vui lòng nhập nội dung cần viết lại!');
+      return;
+    }
     setIsRewriting(true);
     setRewrittenText(null);
 
@@ -63,10 +67,14 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
       if (res.data?.data?.rewrittenText) {
         setRewrittenText(res.data.data.rewrittenText);
         setIsRewriting(false);
+        notify.success('Đã viết lại nội dung với AI thành công!');
         return;
       }
-    } catch {
-      // Fallback to demo response for unauthenticated guest
+    } catch (err: any) {
+      notify.apiError(
+        err,
+        'Mô hình AI hiện đang quá tải (Google Gemini 503 High Demand). Đang áp dụng mẫu chuẩn hóa cục bộ...'
+      );
     }
 
     setTimeout(() => {
@@ -86,9 +94,37 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
   };
 
   const handleMatchJd = async () => {
-    if (!jdText.trim()) return;
+    if (!jdText.trim()) {
+      notify.warning('Vui lòng dán nội dung mô tả công việc (JD) cần so khớp!');
+      return;
+    }
     setIsMatching(true);
     setMatchResult(null);
+
+    try {
+      const res = await apiClient.post('/v1/ai/jd-match-raw', {
+        cvContent: JSON.stringify(sections),
+        jobDescription: jdText,
+      });
+
+      if (res.data?.data) {
+        const data = res.data.data;
+        setMatchResult({
+          score: data.overallScore || 80,
+          matchingKeywords: data.matchedSkills || [],
+          missingKeywords: data.missingSkills || [],
+          recommendations: data.suggestions || (data.summary ? [data.summary] : []),
+        });
+        setIsMatching(false);
+        notify.success('Đã phân tích độ tương thích CV với JD bằng AI thành công!');
+        return;
+      }
+    } catch (err: any) {
+      notify.apiError(
+        err,
+        'Mô hình AI hiện đang quá tải (Google Gemini 503 High Demand). Đang chuyển sang phân tích ATS cục bộ...'
+      );
+    }
 
     setTimeout(() => {
       const allCvText = JSON.stringify(sections).toLowerCase();
@@ -119,6 +155,7 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
+    notify.success('Đã sao chép nội dung vào bộ nhớ tạm!');
     setTimeout(() => setCopied(false), 1800);
   };
 
