@@ -1,7 +1,18 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Template, ThemeConfig } from '@/types';
-import { Palette, Layout, Settings, Sparkles, ExternalLink, Check } from 'lucide-react';
+import { Template, ThemeConfig, TemplateCategory } from '@/types';
+import { 
+  Palette, 
+  Layout, 
+  Sparkles, 
+  ExternalLink, 
+  Check, 
+  Globe, 
+  Lock, 
+  Sliders,
+  Type,
+  CheckCircle2
+} from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 
 interface PortfolioSettingsSidebarProps {
@@ -15,59 +26,75 @@ interface PortfolioSettingsSidebarProps {
   isPublic: boolean;
   onPublicToggle: (isPublic: boolean) => void;
   cvId: string;
+  cvTitle?: string;
   onSave: () => void;
   isSaving: boolean;
+  isDirty?: boolean;
 }
 
 const fontOptions = [
-  { label: 'Inter', value: "'Inter', sans-serif" },
-  { label: 'Roboto', value: "'Roboto', sans-serif" },
-  { label: 'Open Sans', value: "'Open Sans', sans-serif" },
-  { label: 'Plus Jakarta Sans', value: "'Plus Jakarta Sans', sans-serif" },
+  { label: 'Inter (Hiện đại, Sạch sẽ)', value: "'Inter', sans-serif" },
+  { label: 'Plus Jakarta Sans (Tinh tế)', value: "'Plus Jakarta Sans', sans-serif" },
+  { label: 'Roboto (Cổ điển)', value: "'Roboto', sans-serif" },
+  { label: 'Open Sans (Thân thiện)', value: "'Open Sans', sans-serif" },
 ];
 
 const headingFontOptions = [
-  { label: 'Inter (Sans-serif)', value: "'Inter', sans-serif" },
-  { label: 'Merriweather (Serif)', value: "'Merriweather', serif" },
-  { label: 'Playfair Display (Display)', value: "'Playfair Display', serif" },
-  { label: 'Space Grotesk (Tech)', value: "'Space Grotesk', sans-serif" },
+  { label: 'Inter (Sans-serif Chuẩn)', value: "'Inter', sans-serif" },
+  { label: 'Plus Jakarta Sans (Display)', value: "'Plus Jakarta Sans', sans-serif" },
+  { label: 'Space Grotesk (Tech / Hacker)', value: "'Space Grotesk', sans-serif" },
+  { label: 'Merriweather (Serif Biên tập)', value: "'Merriweather', serif" },
+  { label: 'Playfair Display (Serif Sang trọng)', value: "'Playfair Display', serif" },
 ];
 
 const colorPresets = [
   {
     name: 'Modern Indigo',
+    desc: 'Chuyên nghiệp & Hiện đại',
     primary: '#4f46e5',
     secondary: '#06b6d4',
     background: '#ffffff',
     text: '#1f2937',
   },
   {
+    name: 'Linear Slate',
+    desc: 'Tối giản & Đậm chất Tech',
+    primary: '#38bdf8',
+    secondary: '#818cf8',
+    background: '#0f172a',
+    text: '#f8fafc',
+  },
+  {
     name: 'Emerald Minimal',
+    desc: 'Thanh lịch & Tươi sáng',
     primary: '#059669',
     secondary: '#10b981',
     background: '#f8fafc',
     text: '#0f172a',
   },
   {
-    name: 'Slate Dark',
-    primary: '#38bdf8',
-    secondary: '#818cf8',
-    background: '#0f172a',
-    text: '#f1f5f9',
+    name: 'Obsidian Dark',
+    desc: 'Chế độ tối cho Kỹ sư',
+    primary: '#10b981',
+    secondary: '#6366f1',
+    background: '#18181b',
+    text: '#fafafa',
   },
   {
-    name: 'Sunset Rose',
+    name: 'Boutique Rose',
+    desc: 'Nghệ thuật & Sáng tạo',
     primary: '#e11d48',
     secondary: '#f59e0b',
     background: '#fffbfb',
     text: '#27272a',
   },
   {
-    name: 'Obsidian Code',
-    primary: '#10b981',
-    secondary: '#6366f1',
-    background: '#18181b',
-    text: '#fafafa',
+    name: 'Corporate Navy',
+    desc: 'Kinh doanh & Quản trị',
+    primary: '#1e40af',
+    secondary: '#3b82f6',
+    background: '#ffffff',
+    text: '#111827',
   },
 ];
 
@@ -82,11 +109,14 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
   isPublic,
   onPublicToggle,
   cvId,
+  cvTitle,
   onSave,
   isSaving,
+  isDirty = false,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'theme' | 'template' | 'settings'>('theme');
+  const [categoryFilter, setCategoryFilter] = useState<TemplateCategory | ''>('');
 
   const handleColorChange = (key: keyof ThemeConfig, val: string) => {
     onThemeChange({ ...themeConfig, [key]: val });
@@ -102,134 +132,256 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
     });
   };
 
+  const categories: { label: string; value: TemplateCategory | '' }[] = [
+    { label: 'Tất cả', value: '' },
+    { label: 'Tech', value: 'TECH' },
+    { label: 'Creative', value: 'CREATIVE' },
+    { label: 'Business', value: 'BUSINESS' },
+    { label: 'Academic', value: 'ACADEMIC' },
+  ];
+
+  const filteredTemplates = categoryFilter
+    ? templates.filter((tpl) => tpl.category === categoryFilter)
+    : templates;
+
   return (
-    <div className="w-96 flex flex-col h-full bg-white border-r border-gray-200 shadow-sm flex-shrink-0">
-      {/* Tabs */}
-      <div className="flex border-b border-gray-200 bg-gray-50">
-        <button
-          onClick={() => setActiveTab('theme')}
-          className={`flex-1 py-3 px-2 text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
-            activeTab === 'theme'
-              ? 'border-blue-600 text-blue-600 bg-white'
-              : 'border-transparent text-gray-500 hover:text-gray-900'
-          }`}
-        >
-          <Palette size={15} /> {t('portfolio.editor.tabTheme', 'Thiết kế')}
-        </button>
-        <button
-          onClick={() => setActiveTab('template')}
-          className={`flex-1 py-3 px-2 text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
-            activeTab === 'template'
-              ? 'border-blue-600 text-blue-600 bg-white'
-              : 'border-transparent text-gray-500 hover:text-gray-900'
-          }`}
-        >
-          <Layout size={15} /> {t('portfolio.editor.tabTemplate', 'Mẫu & Bố cục')}
-        </button>
-        <button
-          onClick={() => setActiveTab('settings')}
-          className={`flex-1 py-3 px-2 text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
-            activeTab === 'settings'
-              ? 'border-blue-600 text-blue-600 bg-white'
-              : 'border-transparent text-gray-500 hover:text-gray-900'
-          }`}
-        >
-          <Settings size={15} /> {t('portfolio.editor.tabSettings', 'Cài đặt')}
-        </button>
+    <div className="w-[380px] flex flex-col h-full bg-white border-r border-gray-200 shadow-sm flex-shrink-0 z-10 select-none">
+      
+      {/* Studio Header Segmented Tabs */}
+      <div className="p-3 border-b border-gray-100 bg-gray-50/70">
+        <div className="grid grid-cols-3 gap-1 bg-gray-200/70 p-1 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setActiveTab('theme')}
+            className={`py-2 px-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+              activeTab === 'theme'
+                ? 'bg-white text-gray-900 shadow-xs'
+                : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
+            }`}
+          >
+            <Palette size={14} className={activeTab === 'theme' ? 'text-blue-600' : ''} />
+            <span>{t('portfolio.editor.tabTheme', 'Thiết kế')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('template')}
+            className={`py-2 px-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+              activeTab === 'template'
+                ? 'bg-white text-gray-900 shadow-xs'
+                : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
+            }`}
+          >
+            <Layout size={14} className={activeTab === 'template' ? 'text-blue-600' : ''} />
+            <span>{t('portfolio.editor.tabTemplate', 'Mẫu & Bố cục')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('settings')}
+            className={`py-2 px-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+              activeTab === 'settings'
+                ? 'bg-white text-gray-900 shadow-xs'
+                : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
+            }`}
+          >
+            <Sliders size={14} className={activeTab === 'settings' ? 'text-blue-600' : ''} />
+            <span>{t('portfolio.editor.tabSettings', 'Cài đặt')}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Content Body */}
+      {/* Inspector Scrollable Body */}
       <div className="flex-1 overflow-y-auto p-5 space-y-6">
-        {/* Tab 1: Design / Theme */}
+        
+        {/* ================= TAB 1: THEME & DESIGN ================= */}
         {activeTab === 'theme' && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-fade-in">
+            {/* Curated Presets */}
             <div>
-              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                <Sparkles size={14} className="text-amber-500" /> {t('portfolio.editor.colorPresets', 'Bảng màu Preset')}
-              </h4>
-              <div className="grid grid-cols-1 gap-2">
-                {colorPresets.map((preset) => (
-                  <button
-                    key={preset.name}
-                    onClick={() => applyPreset(preset)}
-                    className="flex items-center justify-between p-2.5 rounded-lg border border-gray-200 hover:border-blue-400 hover:bg-blue-50/40 transition-all text-left group"
-                  >
-                    <span className="text-xs font-medium text-gray-800">{preset.name}</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-4 h-4 rounded-full border border-gray-300" style={{ backgroundColor: preset.background }} />
-                      <span className="w-4 h-4 rounded-full" style={{ backgroundColor: preset.primary }} />
-                      <span className="w-4 h-4 rounded-full" style={{ backgroundColor: preset.secondary }} />
-                    </div>
-                  </button>
-                ))}
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Sparkles size={13} className="text-amber-500" />
+                  <span>{t('portfolio.editor.colorPresets', 'Bảng màu tuyển chọn')}</span>
+                </h4>
+                <span className="text-[10px] text-gray-400 font-mono">6 presets</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {colorPresets.map((preset) => {
+                  const isActive =
+                    themeConfig.primaryColor === preset.primary &&
+                    themeConfig.backgroundColor === preset.background;
+
+                  return (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() => applyPreset(preset)}
+                      className={`p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between h-20 ${
+                        isActive
+                          ? 'border-blue-600 bg-blue-50/40 ring-2 ring-blue-600/20 shadow-xs'
+                          : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50/60'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <span className="text-xs font-bold text-gray-900 truncate pr-1">{preset.name}</span>
+                        {isActive && (
+                          <span className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+                            <Check size={10} strokeWidth={3} />
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Swatch Pill */}
+                      <div className="flex items-center gap-1.5 pt-1">
+                        <span
+                          className="w-5 h-5 rounded-full border border-black/10 shadow-2xs shrink-0"
+                          style={{ backgroundColor: preset.background }}
+                          title="Màu nền"
+                        />
+                        <span
+                          className="w-5 h-5 rounded-full border border-black/10 shadow-2xs shrink-0"
+                          style={{ backgroundColor: preset.primary }}
+                          title="Chủ đạo"
+                        />
+                        <span
+                          className="w-5 h-5 rounded-full border border-black/10 shadow-2xs shrink-0"
+                          style={{ backgroundColor: preset.secondary }}
+                          title="Phụ trợ"
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="border-t border-gray-100 pt-5">
-              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">{t('portfolio.editor.customColors', 'Tùy biến màu sắc')}</h4>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
-                  <span className="block text-xs font-medium text-gray-600 mb-2">{t('portfolio.editor.primaryColor', 'Chủ đạo (Primary)')}</span>
+            {/* Custom Color Tokens */}
+            <div className="border-t border-gray-100 pt-5 space-y-3">
+              <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                {t('portfolio.editor.customColors', 'Tùy biến bảng màu')}
+              </h4>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {/* Primary Color */}
+                <div className="p-2.5 bg-gray-50/80 rounded-xl border border-gray-200 flex flex-col gap-1.5">
+                  <span className="text-[11px] font-medium text-gray-500">Màu chủ đạo</span>
                   <div className="flex items-center gap-2">
+                    <label className="relative cursor-pointer">
+                      <input
+                        type="color"
+                        value={themeConfig.primaryColor || '#2563eb'}
+                        onChange={(e) => handleColorChange('primaryColor', e.target.value)}
+                        className="sr-only"
+                      />
+                      <span
+                        className="w-7 h-7 rounded-lg border border-gray-300 block shadow-2xs hover:scale-105 transition-transform"
+                        style={{ backgroundColor: themeConfig.primaryColor || '#2563eb' }}
+                      />
+                    </label>
                     <input
-                      type="color"
+                      type="text"
                       value={themeConfig.primaryColor || '#2563eb'}
                       onChange={(e) => handleColorChange('primaryColor', e.target.value)}
-                      className="w-8 h-8 rounded border border-gray-300 cursor-pointer p-0.5"
+                      className="w-full text-xs font-mono text-gray-800 bg-white border border-gray-200 rounded px-1.5 py-1 uppercase outline-none focus:border-blue-500"
                     />
-                    <span className="text-xs font-mono text-gray-600 uppercase">{themeConfig.primaryColor}</span>
                   </div>
                 </div>
 
-                <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
-                  <span className="block text-xs font-medium text-gray-600 mb-2">{t('portfolio.editor.secondaryColor', 'Phụ trợ (Secondary)')}</span>
+                {/* Secondary Color */}
+                <div className="p-2.5 bg-gray-50/80 rounded-xl border border-gray-200 flex flex-col gap-1.5">
+                  <span className="text-[11px] font-medium text-gray-500">Màu phụ trợ</span>
                   <div className="flex items-center gap-2">
+                    <label className="relative cursor-pointer">
+                      <input
+                        type="color"
+                        value={themeConfig.secondaryColor || '#06b6d4'}
+                        onChange={(e) => handleColorChange('secondaryColor', e.target.value)}
+                        className="sr-only"
+                      />
+                      <span
+                        className="w-7 h-7 rounded-lg border border-gray-300 block shadow-2xs hover:scale-105 transition-transform"
+                        style={{ backgroundColor: themeConfig.secondaryColor || '#06b6d4' }}
+                      />
+                    </label>
                     <input
-                      type="color"
+                      type="text"
                       value={themeConfig.secondaryColor || '#06b6d4'}
                       onChange={(e) => handleColorChange('secondaryColor', e.target.value)}
-                      className="w-8 h-8 rounded border border-gray-300 cursor-pointer p-0.5"
+                      className="w-full text-xs font-mono text-gray-800 bg-white border border-gray-200 rounded px-1.5 py-1 uppercase outline-none focus:border-blue-500"
                     />
-                    <span className="text-xs font-mono text-gray-600 uppercase">{themeConfig.secondaryColor}</span>
                   </div>
                 </div>
 
-                <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
-                  <span className="block text-xs font-medium text-gray-600 mb-2">{t('portfolio.editor.backgroundColor', 'Màu nền')}</span>
+                {/* Background Color */}
+                <div className="p-2.5 bg-gray-50/80 rounded-xl border border-gray-200 flex flex-col gap-1.5">
+                  <span className="text-[11px] font-medium text-gray-500">Màu nền trang</span>
                   <div className="flex items-center gap-2">
+                    <label className="relative cursor-pointer">
+                      <input
+                        type="color"
+                        value={themeConfig.backgroundColor || '#ffffff'}
+                        onChange={(e) => handleColorChange('backgroundColor', e.target.value)}
+                        className="sr-only"
+                      />
+                      <span
+                        className="w-7 h-7 rounded-lg border border-gray-300 block shadow-2xs hover:scale-105 transition-transform"
+                        style={{ backgroundColor: themeConfig.backgroundColor || '#ffffff' }}
+                      />
+                    </label>
                     <input
-                      type="color"
+                      type="text"
                       value={themeConfig.backgroundColor || '#ffffff'}
                       onChange={(e) => handleColorChange('backgroundColor', e.target.value)}
-                      className="w-8 h-8 rounded border border-gray-300 cursor-pointer p-0.5"
+                      className="w-full text-xs font-mono text-gray-800 bg-white border border-gray-200 rounded px-1.5 py-1 uppercase outline-none focus:border-blue-500"
                     />
-                    <span className="text-xs font-mono text-gray-600 uppercase">{themeConfig.backgroundColor}</span>
                   </div>
                 </div>
 
-                <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
-                  <span className="block text-xs font-medium text-gray-600 mb-2">{t('portfolio.editor.textColor', 'Màu chữ')}</span>
+                {/* Text Color */}
+                <div className="p-2.5 bg-gray-50/80 rounded-xl border border-gray-200 flex flex-col gap-1.5">
+                  <span className="text-[11px] font-medium text-gray-500">Màu chữ chính</span>
                   <div className="flex items-center gap-2">
+                    <label className="relative cursor-pointer">
+                      <input
+                        type="color"
+                        value={themeConfig.textColor || '#111827'}
+                        onChange={(e) => handleColorChange('textColor', e.target.value)}
+                        className="sr-only"
+                      />
+                      <span
+                        className="w-7 h-7 rounded-lg border border-gray-300 block shadow-2xs hover:scale-105 transition-transform"
+                        style={{ backgroundColor: themeConfig.textColor || '#111827' }}
+                      />
+                    </label>
                     <input
-                      type="color"
+                      type="text"
                       value={themeConfig.textColor || '#111827'}
                       onChange={(e) => handleColorChange('textColor', e.target.value)}
-                      className="w-8 h-8 rounded border border-gray-300 cursor-pointer p-0.5"
+                      className="w-full text-xs font-mono text-gray-800 bg-white border border-gray-200 rounded px-1.5 py-1 uppercase outline-none focus:border-blue-500"
                     />
-                    <span className="text-xs font-mono text-gray-600 uppercase">{themeConfig.textColor}</span>
                   </div>
                 </div>
               </div>
             </div>
 
+            {/* Typography Section */}
             <div className="border-t border-gray-100 pt-5 space-y-4">
-              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">{t('portfolio.editor.typography', 'Kiểu chữ & Cỡ chữ')}</h4>
-              <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">{t('portfolio.editor.headingFont', 'Phông tiêu đề (Heading)')}</label>
+              <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
+                <Type size={14} className="text-gray-500" />
+                <span>{t('portfolio.editor.typography', 'Kiểu chữ & Phông chữ')}</span>
+              </h4>
+
+              {/* Heading Font */}
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-gray-700">
+                  {t('portfolio.editor.headingFont', 'Phông tiêu đề (Heading)')}
+                </label>
                 <select
                   value={themeConfig.headingFontFamily || "'Inter', sans-serif"}
                   onChange={(e) => handleColorChange('headingFontFamily', e.target.value)}
-                  className="w-full text-xs rounded-lg border border-gray-300 px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                  className="w-full text-xs rounded-xl border border-gray-300 px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500 outline-none transition-all shadow-2xs"
                 >
                   {headingFontOptions.map((f) => (
                     <option key={f.value} value={f.value}>{f.label}</option>
@@ -237,12 +389,15 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                 </select>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">{t('portfolio.editor.bodyFont', 'Phông nội dung (Body)')}</label>
+              {/* Body Font */}
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-gray-700">
+                  {t('portfolio.editor.bodyFont', 'Phông nội dung (Body)')}
+                </label>
                 <select
                   value={themeConfig.fontFamily || "'Inter', sans-serif"}
                   onChange={(e) => handleColorChange('fontFamily', e.target.value)}
-                  className="w-full text-xs rounded-lg border border-gray-300 px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                  className="w-full text-xs rounded-xl border border-gray-300 px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500 outline-none transition-all shadow-2xs"
                 >
                   {fontOptions.map((f) => (
                     <option key={f.value} value={f.value}>{f.label}</option>
@@ -250,20 +405,24 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                 </select>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">{t('portfolio.editor.fontSize', 'Cỡ chữ cơ bản')}</label>
-                <div className="grid grid-cols-3 gap-2">
+              {/* Base Font Size */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-gray-700">
+                  {t('portfolio.editor.fontSize', 'Cỡ chữ cơ bản')}
+                </label>
+                <div className="grid grid-cols-3 gap-2 bg-gray-100/80 p-1 rounded-xl">
                   {(['small', 'medium', 'large'] as const).map((size) => (
                     <button
                       key={size}
+                      type="button"
                       onClick={() => handleColorChange('fontSize', size)}
-                      className={`py-1.5 text-xs font-medium rounded border capitalize transition-colors ${
+                      className={`py-1.5 text-xs font-semibold rounded-lg transition-all ${
                         themeConfig.fontSize === size
-                          ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold'
-                          : 'border-gray-200 text-gray-700 hover:bg-gray-50'
+                          ? 'bg-white text-gray-900 shadow-xs'
+                          : 'text-gray-500 hover:text-gray-900'
                       }`}
                     >
-                      {size === 'small' ? t('portfolio.editor.sizeSmall', 'Nhỏ') : size === 'medium' ? t('portfolio.editor.sizeMedium', 'Vừa') : t('portfolio.editor.sizeLarge', 'Lớn')}
+                      {size === 'small' ? 'Nhỏ (14px)' : size === 'medium' ? 'Vừa (16px)' : 'Lớn (18px)'}
                     </button>
                   ))}
                 </div>
@@ -272,41 +431,76 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
           </div>
         )}
 
-        {/* Tab 2: Template Selection */}
+        {/* ================= TAB 2: TEMPLATE & LAYOUT ================= */}
         {activeTab === 'template' && (
-          <div className="space-y-4">
+          <div className="space-y-5 animate-fade-in">
             <div>
-              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">{t('portfolio.editor.selectTemplate', 'Chọn Mẫu Portfolio')}</h4>
-              <p className="text-xs text-gray-500 mb-3">{t('portfolio.editor.selectTemplateDesc', 'Chuyển đổi giao diện tức thì giữ nguyên toàn bộ dữ liệu CV.')}</p>
+              <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-1">
+                {t('portfolio.editor.selectTemplate', 'Chọn Mẫu Portfolio')}
+              </h4>
+              <p className="text-xs text-gray-500">
+                Chuyển đổi giao diện tức thì, toàn bộ thông tin CV được giữ nguyên.
+              </p>
             </div>
 
+            {/* Category Filter Pills */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {categories.map((cat) => (
+                <button
+                  key={cat.value}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat.value)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-all ${
+                    categoryFilter === cat.value
+                      ? 'bg-gray-900 text-white shadow-2xs font-semibold'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Template List */}
             <div className="space-y-3">
-              {templates.map((tpl) => {
+              {filteredTemplates.map((tpl) => {
                 const isSelected = selectedTemplateId === tpl.id;
+                const isDark = Boolean(tpl.layoutConfig?.darkMode);
+                const layoutType = (tpl.layoutConfig?.layout as string) || (tpl.layoutConfig?.type as string) || 'single-column';
+
                 return (
                   <div
                     key={tpl.id}
                     onClick={() => onTemplateSelect(tpl.id)}
-                    className={`cursor-pointer rounded-xl border-2 p-3 transition-all flex flex-col gap-2 relative ${
+                    className={`cursor-pointer rounded-2xl border-2 p-3.5 transition-all flex flex-col gap-2 relative ${
                       isSelected
-                        ? 'border-blue-600 bg-blue-50/30 shadow-sm'
-                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                        ? 'border-blue-600 bg-blue-50/40 shadow-xs ring-2 ring-blue-600/20'
+                        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50/60 bg-white'
                     }`}
                   >
-                    {isSelected && (
-                      <span className="absolute top-2 right-2 bg-blue-600 text-white rounded-full p-1 shadow">
-                        <Check size={12} strokeWidth={3} />
-                      </span>
-                    )}
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-gray-900">{tpl.name}</span>
+                          {isDark && (
+                            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-900 text-cyan-300">
+                              Dark
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] uppercase font-mono text-gray-400 tracking-wider">
+                          {tpl.category} • {layoutType === 'two-column' ? '2 Cột' : layoutType === 'masonry' ? 'Bento Grid' : '1 Cột'}
+                        </span>
+                      </div>
 
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-sm text-gray-900">{tpl.name}</span>
-                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-gray-100 text-gray-600">
-                        {tpl.category}
-                      </span>
+                      {isSelected && (
+                        <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                          <Check size={12} strokeWidth={3} />
+                        </span>
+                      )}
                     </div>
 
-                    <p className="text-xs text-gray-500 line-clamp-2">{tpl.description}</p>
+                    <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">{tpl.description}</p>
                   </div>
                 );
               })}
@@ -314,79 +508,125 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
           </div>
         )}
 
-        {/* Tab 3: Settings & Publishing */}
+        {/* ================= TAB 3: SETTINGS & PUBLISHING ================= */}
         {activeTab === 'settings' && (
-          <div className="space-y-6">
-            <div>
-              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">{t('portfolio.editor.urlSlug', 'Đường dẫn trang web (Slug)')}</h4>
-              <div className="space-y-1.5">
-                <div className="flex rounded-lg shadow-sm border border-gray-300 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500">
-                  <span className="inline-flex items-center px-2.5 bg-gray-100 text-gray-500 text-xs border-r border-gray-300 font-mono">
-                    /p/
-                  </span>
-                  <input
-                    type="text"
-                    value={slug}
-                    onChange={(e) => onSlugChange(e.target.value)}
-                    className="flex-1 px-3 py-2 text-xs font-mono outline-none"
-                    placeholder="my-portfolio"
-                  />
-                </div>
-                <p className="text-[11px] text-gray-500">
-                  {t('portfolio.editor.publicUrl', 'Đường dẫn công khai')}: <span className="font-semibold text-gray-700">vitaezy.com/p/{slug || '...'}</span>
-                </p>
+          <div className="space-y-6 animate-fade-in">
+            {/* Slug Configuration */}
+            <div className="space-y-2">
+              <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                {t('portfolio.editor.urlSlug', 'Đường dẫn trang web (Slug)')}
+              </h4>
+              
+              <div className="flex rounded-xl border border-gray-300 overflow-hidden focus-within:ring-2 focus-within:ring-blue-500 shadow-2xs">
+                <span className="inline-flex items-center px-3 bg-gray-50 text-gray-500 text-xs border-r border-gray-200 font-mono select-none">
+                  vitaezy.com/p/
+                </span>
+                <input
+                  type="text"
+                  value={slug}
+                  onChange={(e) => onSlugChange(e.target.value)}
+                  className="flex-1 px-3 py-2 text-xs font-mono outline-none text-gray-900"
+                  placeholder="my-portfolio"
+                />
               </div>
-            </div>
 
-            <div className="border-t border-gray-100 pt-5">
-              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">{t('portfolio.editor.publishingStatus', 'Trạng thái xuất bản')}</h4>
-              <div className="flex items-center justify-between p-3 rounded-lg border border-gray-200 bg-gray-50">
-                <div>
-                  <div className="text-xs font-bold text-gray-900">
-                    {isPublic ? t('portfolio.statusPublic', 'Đang Công khai') : t('portfolio.statusPrivate', 'Chế độ Riêng tư')}
-                  </div>
-                  <div className="text-[11px] text-gray-500">
-                    {isPublic ? t('portfolio.statusPublicDesc', 'Ai có link cũng có thể truy cập') : t('portfolio.statusPrivateDesc', 'Chỉ bạn mới có thể xem trước')}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onPublicToggle(!isPublic)}
-                  className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    isPublic ? 'bg-blue-600' : 'bg-gray-300'
-                  }`}
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      isPublic ? 'translate-x-5' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-              </div>
-            </div>
-
-            <div className="border-t border-gray-100 pt-5">
-              <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">{t('portfolio.editor.sourceCv', 'Bản CV nguồn')}</h4>
-              <p className="text-xs text-gray-500 mb-3">
-                {t('portfolio.editor.sourceCvDesc', 'Nội dung các mục (kinh nghiệm, kỹ năng, dự án) được đồng bộ từ bản CV đã chọn.')}
+              <p className="text-[11px] text-gray-500">
+                Đường dẫn trực tiếp: <strong className="text-gray-800 font-mono">vitaezy.com/p/{slug || '...'}</strong>
               </p>
-              <a
-                href={`/cvs/${cvId}/edit`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs text-blue-600 font-semibold hover:underline"
-              >
-                {t('portfolio.editor.openSourceCv', 'Mở trình sửa CV nguồn')} <ExternalLink size={13} />
-              </a>
+            </div>
+
+            {/* Publishing Status Toggle */}
+            <div className="border-t border-gray-100 pt-5 space-y-3">
+              <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                {t('portfolio.editor.publishingStatus', 'Trạng thái xuất bản')}
+              </h4>
+
+              <div className={`p-4 rounded-xl border transition-all flex items-center justify-between ${
+                isPublic ? 'border-emerald-200 bg-emerald-50/50' : 'border-gray-200 bg-gray-50/80'
+              }`}>
+                <div className="flex items-center gap-3">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                    isPublic ? 'bg-emerald-600 text-white shadow-xs' : 'bg-gray-200 text-gray-600'
+                  }`}>
+                    {isPublic ? <Globe size={18} /> : <Lock size={18} />}
+                  </div>
+                  <div>
+                    <h5 className="text-xs font-bold text-gray-900">
+                      {isPublic ? 'Đang Công khai (Public)' : 'Chế độ Riêng tư (Private)'}
+                    </h5>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      {isPublic
+                        ? 'Bất kỳ ai có đường link đều có thể xem trang.'
+                        : 'Chỉ bạn mới có thể xem trang khi đăng nhập.'}
+                    </p>
+                  </div>
+                </div>
+
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={isPublic}
+                    onChange={(e) => onPublicToggle(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                </label>
+              </div>
+            </div>
+
+            {/* Linked CV Source */}
+            <div className="border-t border-gray-100 pt-5 space-y-3">
+              <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                {t('portfolio.editor.sourceCv', 'Bản CV nguồn đồng bộ')}
+              </h4>
+
+              <div className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/60 space-y-2">
+                <div className="text-xs">
+                  <span className="text-gray-400 block text-[10px] uppercase font-mono">Tiêu đề CV:</span>
+                  <span className="font-bold text-gray-900 truncate block">{cvTitle || 'Bản CV liên kết'}</span>
+                </div>
+
+                <p className="text-[11px] text-gray-500 leading-relaxed">
+                  Các mục nội dung (kinh nghiệm, kỹ năng, dự án) được tự động nạp từ bản CV này.
+                </p>
+
+                <a
+                  href={`/cvs/${cvId}/edit`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs text-blue-600 font-semibold hover:text-blue-800 transition-colors pt-1"
+                >
+                  <span>Chỉnh sửa nội dung bản CV này</span>
+                  <ExternalLink size={12} />
+                </a>
+              </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* Footer / Save Action */}
-      <div className="p-4 border-t border-gray-200 bg-gray-50 flex items-center justify-between">
-        <span className="text-[11px] text-gray-500">{t('portfolio.editor.autoUpdateNotice', 'Tự động cập nhật Live Preview')}</span>
-        <Button size="sm" onClick={onSave} isLoading={isSaving}>
+      {/* Sticky Bottom Actions */}
+      <div className="p-4 border-t border-gray-200 bg-gray-50/90 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-1.5 text-xs">
+          {isDirty ? (
+            <span className="flex items-center gap-1 text-amber-600 font-medium">
+              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+              <span>Chưa lưu (Ctrl+S)</span>
+            </span>
+          ) : (
+            <span className="flex items-center gap-1 text-emerald-600 font-medium">
+              <CheckCircle2 size={13} />
+              <span>Đã đồng bộ</span>
+            </span>
+          )}
+        </div>
+
+        <Button
+          size="sm"
+          onClick={onSave}
+          isLoading={isSaving}
+          className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-5 shadow-xs font-semibold"
+        >
           {t('portfolio.editor.btnSave', 'Lưu thay đổi')}
         </Button>
       </div>

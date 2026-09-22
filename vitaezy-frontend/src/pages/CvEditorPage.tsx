@@ -1,13 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useCvEditor } from '../features/cv/hooks/useCvEditor';
 import { useAutoSave } from '../features/cv/hooks/useAutoSave';
 import { SortableSectionList } from '../features/cv/components/SortableSectionList';
 import { AddSectionModal } from '../features/cv/components/AddSectionModal';
 import { SaveIndicator } from '../features/cv/components/SaveIndicator';
 import { Button } from '../shared/ui/Button';
-import { ArrowLeft, Plus, History, Download, Globe, LayoutList, FileText, Sparkles, Brain, Printer } from 'lucide-react';
-import { SectionType } from '../types';
+import { 
+  ArrowLeft, 
+  Plus, 
+  History, 
+  Download, 
+  Globe, 
+  LayoutList, 
+  FileText, 
+  Sparkles, 
+  Brain, 
+  Printer, 
+  ChevronDown
+} from 'lucide-react';
+import { SectionType, CvStatus } from '../types';
 import { VersionHistoryPanel } from '../features/export/components/VersionHistoryPanel';
 import { ExportDialog } from '../features/export/components/ExportDialog';
 import { JdMatchPanel } from '../features/ai/components/JdMatchPanel';
@@ -18,11 +31,18 @@ import { printCvDocument } from '../features/cv/utils/printCv';
 import { useGuestCvStore } from '../features/cv/hooks/useGuestCvStore';
 import { createDefaultItemForType } from '../features/cv/utils/sectionDataHelper';
 import { notify } from '../shared/lib/notify';
+import { usePortfolios } from '../features/portfolio/hooks/usePortfolio';
+import { CreatePortfolioModal } from '../features/portfolio/components/CreatePortfolioModal';
+import { LanguageSwitcher } from '../shared/components/LanguageSwitcher';
+import { useAuth } from '../features/auth/hooks/useAuth';
+import { LoadingSpinner } from '../shared/ui/LoadingSpinner';
 
 export const CvEditorPage: React.FC = () => {
+  const { t } = useTranslation();
   const { cvId } = useParams<{ cvId: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAuth();
   
   const { 
     cv, 
@@ -39,19 +59,45 @@ export const CvEditorPage: React.FC = () => {
 
   const [localTitle, setLocalTitle] = useState('');
   const [localTarget, setLocalTarget] = useState('');
-  const [localStatus, setLocalStatus] = useState('');
+  const [localStatus, setLocalStatus] = useState<CvStatus>('DRAFT');
   const [isAddSectionOpen, setIsAddSectionOpen] = useState(false);
   const [isVersionPanelOpen, setIsVersionPanelOpen] = useState(false);
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+  const [isPortfolioModalOpen, setIsPortfolioModalOpen] = useState(false);
   const [isJdMatchOpen, setIsJdMatchOpen] = useState(false);
   const [isSkillSuggestOpen, setIsSkillSuggestOpen] = useState(false);
   const [aiMenuOpen, setAiMenuOpen] = useState(false);
+  const aiMenuRef = useRef<HTMLDivElement>(null);
+
+  const { data: portfolios = [] } = usePortfolios();
+  const existingPortfolio = portfolios.find((p) => p.cvId === cvId);
+
+  const handleOpenPortfolio = () => {
+    if (existingPortfolio) {
+      navigate(`/portfolios/${existingPortfolio.id}/edit`);
+    } else {
+      setIsPortfolioModalOpen(true);
+    }
+  };
+
+  // Close AI dropdown on click outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (aiMenuRef.current && !aiMenuRef.current.contains(event.target as Node)) {
+        setAiMenuOpen(false);
+      }
+    };
+    if (aiMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [aiMenuOpen]);
 
   useEffect(() => {
     if (cv) {
       setLocalTitle(cv.title);
       setLocalTarget(cv.targetPosition || '');
-      setLocalStatus(cv.status);
+      setLocalStatus(cv.status || 'DRAFT');
 
       // Auto-sync into Word Canvas store so A4 preview renders the exact CV data immediately
       const store = useGuestCvStore.getState();
@@ -60,7 +106,6 @@ export const CvEditorPage: React.FC = () => {
         store.updateTargetPosition(cv.targetPosition);
       }
       if (cv.sections && cv.sections.length > 0) {
-        // Tự động bù đắp dữ liệu nếu khối nội dung trong cơ sở dữ liệu bị trống
         cv.sections.forEach((sec) => {
           const content = (sec.content || {}) as Record<string, any>;
           const hasData = (Array.isArray(content.items) && content.items.length > 0) ||
@@ -86,6 +131,28 @@ export const CvEditorPage: React.FC = () => {
     },
     1000
   );
+
+  const handleManualSave = useCallback(() => {
+    if (!cv) return;
+    updateCv({
+      title: localTitle || cv.title,
+      targetPosition: localTarget,
+      status: localStatus,
+    });
+    notify.success(t('common.saved', 'Đã lưu hồ sơ CV thành công!'));
+  }, [cv, localTitle, localTarget, localStatus, updateCv, t]);
+
+  // Global hotkey Ctrl+S / Cmd+S
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        handleManualSave();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleManualSave]);
 
   const handleAddSection = (type: SectionType) => {
     const starterItems = createDefaultItemForType(type);
@@ -131,7 +198,6 @@ export const CvEditorPage: React.FC = () => {
   };
 
   const handleSwitchToEditor = () => {
-    // Đồng bộ lại dữ liệu từ Word Canvas về backend nếu có chỉnh sửa trên canvas
     if (cv && cv.sections) {
       const store = useGuestCvStore.getState();
       cv.sections.forEach((sec) => {
@@ -159,216 +225,292 @@ export const CvEditorPage: React.FC = () => {
   };
 
   if (isLoading || !cv) {
-    return <div className="flex justify-center items-center h-screen">Loading Editor...</div>;
+    return (
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#FBFBFA] gap-3">
+        <LoadingSpinner size="lg" className="text-blue-600" />
+        <p className="text-xs font-mono text-gray-500">Đang khởi tạo CV Studio...</p>
+      </div>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col print:min-h-0 print:bg-white print:p-0 print:m-0 print:block">
-      {/* Topbar */}
-      <header className="bg-white border-b px-4 sm:px-6 py-2.5 sticky top-0 z-20 shadow-2xs no-print">
-        <div className="flex items-center justify-between gap-3 lg:gap-6">
-          {/* Left: Back button & Editable Title / Target Position */}
-          <div className="flex items-center gap-2.5 min-w-[240px] sm:min-w-[320px] max-w-xl flex-1">
-            <button 
-              onClick={() => navigate('/cvs')}
-              className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors shrink-0"
-              title="Quay lại danh sách CV"
-            >
-              <ArrowLeft size={18} />
-            </button>
-            
-            <div className="flex-1 min-w-0 flex flex-col justify-center">
+    <div className="h-screen w-screen flex flex-col bg-[#F4F4F6] overflow-hidden select-none print:h-auto print:w-auto print:overflow-visible print:bg-white">
+      
+      {/* Studio Unified Header 56px */}
+      <header className="h-14 bg-white border-b border-gray-200/90 px-3 sm:px-6 flex items-center justify-between z-30 shadow-2xs shrink-0 no-print">
+        
+        {/* Left: Back + Brand mark + Editable Title/Target + Status */}
+        <div className="flex items-center gap-2.5 min-w-0 flex-1 max-w-xl">
+          <button 
+            type="button"
+            onClick={() => navigate('/cvs')}
+            className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-colors shrink-0"
+            title="Về danh sách Hồ sơ CV"
+          >
+            <ArrowLeft size={18} />
+          </button>
+
+          {/* Logo Mark */}
+          <div className="hidden sm:flex items-center gap-1.5 pr-3 border-r border-gray-200 shrink-0">
+            <span className="font-serif italic font-bold text-base text-gray-900">Vitaezy</span>
+            <span className="px-1.5 py-0.2 rounded text-[9px] font-mono uppercase bg-blue-50 text-blue-700 font-semibold border border-blue-100">
+              CV Studio
+            </span>
+          </div>
+          
+          {/* Inline Editable Title, Target and Live Status */}
+          <div className="flex-1 min-w-0 flex flex-col justify-center">
+            <div className="flex items-center gap-2">
               <input
                 type="text"
                 value={localTitle}
                 onChange={(e) => setLocalTitle(e.target.value)}
-                className="text-base sm:text-lg font-bold text-gray-900 bg-transparent hover:bg-gray-100/80 focus:bg-white focus:ring-1 focus:ring-blue-300 rounded px-1.5 py-0.5 outline-none w-full transition-all tracking-tight"
-                placeholder="Tiêu đề CV (VD: CV Senior Full-Stack Developer)"
+                className="text-xs sm:text-sm font-bold text-gray-900 bg-transparent hover:bg-gray-100/70 focus:bg-white focus:ring-1 focus:ring-blue-300 rounded px-1.5 py-0.5 outline-none w-full max-w-[200px] sm:max-w-xs transition-all tracking-tight"
+                placeholder="Tiêu đề CV (VD: CV Senior Engineer)"
               />
-              <div className="flex items-center gap-2 text-xs text-gray-500 px-1.5 min-w-0">
-                <input
-                  type="text"
-                  value={localTarget}
-                  onChange={(e) => setLocalTarget(e.target.value)}
-                  className="text-xs text-gray-500 hover:text-gray-800 bg-transparent hover:bg-gray-100/80 focus:bg-white focus:ring-1 focus:ring-blue-300 rounded outline-none transition-all flex-1 min-w-[100px] truncate"
-                  placeholder="Vị trí mục tiêu (VD: Senior Full-Stack Engineer)"
-                />
-                <span className="text-gray-300 shrink-0">•</span>
-                <div className="shrink-0 flex items-center">
-                  <SaveIndicator isSaving={isSaving} isDirty={isDirty} lastSaved={lastSaved} />
-                </div>
+              
+              {/* Status Pill Switcher */}
+              <select 
+                value={localStatus}
+                onChange={(e) => setLocalStatus(e.target.value as CvStatus)}
+                className={`text-[10px] font-semibold uppercase tracking-wider rounded-full px-2 py-0.5 border outline-none cursor-pointer transition-colors ${
+                  localStatus === 'PUBLISHED'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : localStatus === 'ARCHIVED'
+                    ? 'bg-gray-100 text-gray-600 border-gray-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                }`}
+                title="Thay đổi trạng thái tài liệu"
+              >
+                <option value="DRAFT">DRAFT</option>
+                <option value="PUBLISHED">PUBLISHED</option>
+                <option value="ARCHIVED">ARCHIVED</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2 text-[11px] text-gray-500 px-1.5 min-w-0">
+              <input
+                type="text"
+                value={localTarget}
+                onChange={(e) => setLocalTarget(e.target.value)}
+                className="text-[11px] text-gray-500 hover:text-gray-800 bg-transparent hover:bg-gray-100/70 focus:bg-white focus:ring-1 focus:ring-blue-300 rounded outline-none transition-all flex-1 min-w-[80px] max-w-[160px] truncate"
+                placeholder="Vị trí mục tiêu..."
+              />
+              <span className="text-gray-300 shrink-0 hidden sm:inline">•</span>
+              <div className="shrink-0 flex items-center">
+                <SaveIndicator isSaving={isSaving} isDirty={isDirty} lastSaved={lastSaved} />
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Right: Actions Toolbar */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* AI Tools */}
-            <div className="relative">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => setAiMenuOpen(!aiMenuOpen)} 
-                className="flex items-center gap-1.5 text-xs text-purple-700 border-purple-200 hover:bg-purple-50 h-8 px-2.5"
-              >
-                <Sparkles size={14} className="text-purple-600" />
-                <span className="hidden md:inline">AI Tools</span>
-              </Button>
-              
-              {aiMenuOpen && (
-                <div className="absolute right-0 mt-2 w-56 bg-white rounded-md shadow-lg border border-gray-100 py-1 z-50">
-                  <button 
-                    onClick={() => { setIsJdMatchOpen(true); setAiMenuOpen(false); }}
-                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 flex items-center gap-2"
-                  >
-                    <Brain size={16} className="text-purple-500" /> Match Job Description
-                  </button>
-                  <button 
-                    onClick={() => { setIsSkillSuggestOpen(true); setAiMenuOpen(false); }}
-                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 flex items-center gap-2"
-                  >
-                    <Sparkles size={16} className="text-purple-500" /> Suggest Skills
-                  </button>
+        {/* Center: View Mode Switcher (Pill Style) */}
+        <div className="hidden md:flex items-center bg-[#F4F4F6] p-0.5 rounded-full border border-gray-200/80 shadow-2xs">
+          <button
+            type="button"
+            onClick={handleSwitchToEditor}
+            className={`px-3 py-1 text-xs font-medium rounded-full transition-all flex items-center gap-1.5 ${
+              viewMode === 'editor' 
+                ? 'bg-white text-gray-900 shadow-2xs font-semibold' 
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+            title="Chế độ soạn thảo theo từng khối"
+          >
+            <LayoutList size={13} />
+            <span>Soạn thảo khối</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleSwitchToPreview}
+            className={`px-3 py-1 text-xs font-medium rounded-full transition-all flex items-center gap-1.5 ${
+              viewMode === 'preview' 
+                ? 'bg-white text-blue-600 shadow-2xs font-semibold' 
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+            title="Xem trước khổ A4 chuẩn Microsoft Word"
+          >
+            <FileText size={13} />
+            <span>Bản in A4</span>
+          </button>
+        </div>
+
+        {/* Right: Actions Toolbar & User Meta */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          
+          {/* AI Tools Popover */}
+          <div className="relative" ref={aiMenuRef}>
+            <button
+              type="button"
+              onClick={() => setAiMenuOpen(!aiMenuOpen)}
+              className="flex items-center gap-1.5 text-xs font-medium text-purple-700 bg-purple-50/70 border border-purple-200/80 hover:bg-purple-100/80 rounded-xl px-2.5 py-1.5 h-8 transition-colors shadow-2xs"
+              title="Công cụ trí tuệ nhân tạo hỗ trợ CV"
+            >
+              <Sparkles size={13} className="text-purple-600" />
+              <span className="hidden lg:inline">AI Studio</span>
+              <ChevronDown size={12} className="text-purple-500 opacity-70" />
+            </button>
+            
+            {aiMenuOpen && (
+              <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-gray-100 py-1.5 z-50 animate-in fade-in-50 zoom-in-95 duration-100">
+                <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-400 border-b border-gray-100">
+                  AI CV Assistance
+                </div>
+                <button 
+                  type="button"
+                  onClick={() => { setIsJdMatchOpen(true); setAiMenuOpen(false); }}
+                  className="w-full text-left px-3.5 py-2.5 text-xs text-gray-700 hover:bg-purple-50 hover:text-purple-700 flex items-center gap-2.5 transition-colors"
+                >
+                  <Brain size={15} className="text-purple-600 shrink-0" />
+                  <div>
+                    <div className="font-medium">Match Job Description</div>
+                    <div className="text-[10px] text-gray-400">Đối chiếu yêu cầu công việc</div>
+                  </div>
+                </button>
+                <button 
+                  type="button"
+                  onClick={() => { setIsSkillSuggestOpen(true); setAiMenuOpen(false); }}
+                  className="w-full text-left px-3.5 py-2.5 text-xs text-gray-700 hover:bg-purple-50 hover:text-purple-700 flex items-center gap-2.5 transition-colors"
+                >
+                  <Sparkles size={15} className="text-purple-600 shrink-0" />
+                  <div>
+                    <div className="font-medium">Suggest Skills</div>
+                    <div className="text-[10px] text-gray-400">Gợi ý kỹ năng chuyên sâu</div>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Linked Portfolio Studio Action */}
+          <button 
+            type="button"
+            onClick={handleOpenPortfolio} 
+            className="flex items-center gap-1.5 text-xs font-medium text-blue-700 bg-blue-50/70 border border-blue-200/80 hover:bg-blue-100/80 rounded-xl px-2.5 py-1.5 h-8 transition-colors shadow-2xs"
+            title={existingPortfolio ? 'Mở trang chỉnh sửa Portfolio của CV này' : 'Tạo Portfolio mới từ bản CV này'}
+          >
+            <Globe size={13} className="text-blue-600" />
+            <span className="hidden xl:inline">{existingPortfolio ? 'Sửa Portfolio' : 'Tạo Portfolio'}</span>
+          </button>
+
+          {/* Version History */}
+          <button 
+            type="button"
+            onClick={() => setIsVersionPanelOpen(true)} 
+            className="p-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-100 border border-gray-200/80 rounded-xl h-8 w-8 flex items-center justify-center transition-colors shadow-2xs"
+            title="Lịch sử các phiên bản"
+          >
+            <History size={14} />
+          </button>
+
+          {/* Print / Export A4 (Primary Dark) */}
+          <button 
+            type="button"
+            onClick={handleExportPdfA4} 
+            className="flex items-center gap-1.5 text-xs font-semibold bg-[#111111] hover:bg-[#2A2A2A] text-white rounded-xl px-3 py-1.5 h-8 transition-all shadow-2xs"
+            title="In hoặc Lưu dạng PDF khổ A4 chuẩn Word (Ctrl+P)"
+          >
+            <Printer size={13} />
+            <span className="hidden sm:inline">Xuất PDF</span>
+          </button>
+
+          {/* Export JSON / More */}
+          <button 
+            type="button"
+            onClick={() => setIsExportDialogOpen(true)} 
+            className="p-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-100 border border-gray-200/80 rounded-xl h-8 w-8 flex items-center justify-center transition-colors shadow-2xs"
+            title="Xuất file JSON Resume hoặc định dạng khác"
+          >
+            <Download size={14} />
+          </button>
+
+          {/* Language Switcher */}
+          <div className="hidden sm:block border-l border-gray-200 pl-2">
+            <LanguageSwitcher variant="toggle" />
+          </div>
+
+          {/* User Avatar */}
+          {user && (
+            <div className="shrink-0 pl-1">
+              {user.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.name}
+                  className="w-7 h-7 rounded-full border border-gray-200 object-cover"
+                />
+              ) : (
+                <div className="w-7 h-7 rounded-full bg-gray-900 text-white flex items-center justify-center text-xs font-bold">
+                  {user.name?.[0]?.toUpperCase() || 'U'}
                 </div>
               )}
             </div>
-
-            {/* Portfolio */}
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => navigate('/portfolios')} 
-              className="flex items-center gap-1.5 text-xs text-blue-600 border-blue-200 hover:bg-blue-50 h-8 px-2.5"
-              title="Xem hoặc thiết kế portfolio từ CV này"
-            >
-              <Globe size={14} />
-              <span className="hidden xl:inline">Portfolio</span>
-            </Button>
-
-            {/* History */}
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => setIsVersionPanelOpen(true)} 
-              className="flex items-center gap-1.5 text-xs text-gray-700 hover:bg-gray-100 h-8 px-2.5"
-              title="Lịch sử phiên bản"
-            >
-              <History size={14} />
-              <span className="hidden xl:inline">History</span>
-            </Button>
-
-            {/* Print / Export A4 */}
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={handleExportPdfA4} 
-              className="flex items-center gap-1.5 text-xs text-slate-800 hover:text-blue-700 border-slate-300 hover:border-blue-300 hover:bg-blue-50/50 shadow-2xs h-8 px-2.5 font-medium"
-              title="In hoặc Lưu dạng PDF khổ A4 chuẩn Word (Ctrl+P)"
-            >
-              <Printer size={14} className="text-blue-600" />
-              <span className="hidden sm:inline">Xuất PDF</span>
-            </Button>
-
-            {/* Export JSON / More */}
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => setIsExportDialogOpen(true)} 
-              className="flex items-center gap-1.5 text-xs text-gray-700 hover:bg-gray-100 h-8 px-2.5"
-              title="Xuất file JSON Resume hoặc định dạng khác"
-            >
-              <Download size={14} />
-              <span className="hidden xl:inline">Export</span>
-            </Button>
-
-            {/* View Mode Toggle: Form vs A4 Paginated Preview */}
-            <div className="flex items-center bg-gray-100 p-0.5 rounded-lg border border-gray-200 ml-1">
-              <button
-                onClick={handleSwitchToEditor}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
-                  viewMode === 'editor' 
-                    ? 'bg-white text-gray-900 shadow-2xs font-semibold' 
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-                title="Chế độ soạn thảo theo từng khối"
-              >
-                <LayoutList size={13} />
-                <span className="hidden sm:inline">Soạn thảo</span>
-              </button>
-              <button
-                onClick={handleSwitchToPreview}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
-                  viewMode === 'preview' 
-                    ? 'bg-white text-blue-600 shadow-2xs font-semibold' 
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-                title="Xem trước khổ A4 chuẩn Microsoft Word"
-              >
-                <FileText size={13} />
-                <span className="hidden sm:inline">Bản in A4</span>
-              </button>
-            </div>
-
-            {/* Status Select */}
-            <select 
-              value={localStatus}
-              onChange={(e) => setLocalStatus(e.target.value)}
-              className="border-gray-200 bg-gray-50 text-gray-700 rounded-md text-xs font-medium h-8 px-2 focus:border-blue-400 focus:bg-white focus:ring focus:ring-blue-100 outline-none"
-            >
-              <option value="DRAFT">Draft</option>
-              <option value="PUBLISHED">Published</option>
-              <option value="ARCHIVED">Archived</option>
-            </select>
-          </div>
+          )}
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 overflow-y-auto py-8 px-4 print:p-0 print:m-0 print:overflow-visible print:bg-white print:block">
+      {/* Main Studio Canvas Workspace */}
+      <main className={`flex-1 overflow-y-auto ${
+        viewMode === 'preview'
+          ? 'py-8 px-4 bg-[#F4F4F6] bg-[radial-gradient(#d4d4d8_1px,transparent_1px)] [background-size:16px_16px]'
+          : 'py-8 px-4 bg-[#FBFBFA]'
+      } print:p-0 print:m-0 print:overflow-visible print:bg-white print:block`}>
+        
         {viewMode === 'preview' ? (
           <div className="max-w-5xl mx-auto flex flex-col items-center print:max-w-none print:w-full print:p-0 print:m-0 print:block">
             {/* Action Bar for A4 Preview */}
-            <div className="w-full max-w-[794px] flex items-center justify-between pb-3 mb-4 border-b border-gray-200 no-print">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <div className="w-full max-w-[794px] flex items-center justify-between pb-3 mb-5 border-b border-gray-200/80 no-print">
+              <div className="flex items-center gap-2 text-xs font-semibold text-gray-700">
                 <FileText className="w-4 h-4 text-blue-600" />
-                <span>Khổ giấy A4 chuẩn Microsoft Word (WYSIWYG 1:1)</span>
+                <span>Khổ giấy A4 tiêu chuẩn (WYSIWYG 1:1)</span>
               </div>
+              
               <div className="flex items-center gap-2">
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={handleSwitchToEditor}
-                  className="flex items-center gap-1.5 text-xs text-slate-700 hover:text-blue-600 h-8"
+                  className="flex items-center gap-1.5 text-xs text-gray-700 hover:text-blue-600 rounded-xl h-8"
                   title="Chuyển về giao diện soạn thảo theo khối"
                 >
-                  <LayoutList size={14} />
+                  <LayoutList size={13} />
                   <span>Soạn thảo chi tiết</span>
                 </Button>
+                
                 <Button
                   size="sm"
                   onClick={handleExportPdfA4}
-                  className="flex items-center gap-1.5 bg-[#111111] text-white hover:bg-slate-800 text-xs shadow-xs h-8"
+                  className="flex items-center gap-1.5 bg-[#111111] text-white hover:bg-[#2A2A2A] text-xs shadow-xs rounded-xl h-8 font-medium"
                   title="In hoặc Lưu file PDF chuẩn khổ A4"
                 >
-                  <Printer size={14} />
+                  <Printer size={13} />
                   <span>In / Tải PDF (Ctrl+P)</span>
                 </Button>
               </div>
             </div>
 
-            <WordDocumentCanvas />
+            {/* Document Paper Container */}
+            <div className="shadow-[0_12px_40px_-8px_rgba(0,0,0,0.12)] rounded-sm">
+              <WordDocumentCanvas />
+            </div>
           </div>
         ) : (
-          <div className="max-w-4xl mx-auto space-y-4">
+          <div className="max-w-4xl mx-auto space-y-5">
             {/* Header Profile, Avatar & Summary Editor */}
             <CvHeaderEditorCard onTargetPositionChange={(newTarget) => setLocalTarget(newTarget)} />
 
             {cv.sections.length === 0 ? (
-              <div className="text-center py-20 bg-white border border-dashed rounded-xl shadow-sm">
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No sections yet</h3>
-                <p className="text-gray-500 mb-6">Start building your CV by adding a section</p>
-                <Button onClick={() => setIsAddSectionOpen(true)} className="flex items-center mx-auto">
-                  <Plus size={18} className="mr-2" /> Add Section
+              <div className="text-center py-20 bg-white border-2 border-dashed border-[#EAEAEA] rounded-2xl shadow-xs p-8">
+                <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+                  <FileText size={24} />
+                </div>
+                <h3 className="text-base font-serif font-bold text-gray-900 mb-1">Chưa có khối nội dung nào</h3>
+                <p className="text-xs text-gray-500 mb-5 max-w-sm mx-auto">
+                  Khởi tạo bản CV chuyên nghiệp bằng cách thêm các mục học vấn, kinh nghiệm làm việc hoặc kỹ năng.
+                </p>
+                <Button 
+                  onClick={() => setIsAddSectionOpen(true)} 
+                  className="bg-[#111111] hover:bg-[#2A2A2A] text-white px-5 py-2 rounded-xl text-xs font-semibold shadow-xs inline-flex items-center"
+                >
+                  <Plus size={15} className="mr-1.5" /> Thêm khối nội dung
                 </Button>
               </div>
             ) : (
@@ -380,14 +522,15 @@ export const CvEditorPage: React.FC = () => {
                   onDelete={deleteSection}
                 />
                 
-                <div className="mt-8 flex justify-center">
-                  <Button 
-                    variant="outline" 
+                <div className="mt-8 flex justify-center pb-12">
+                  <button 
+                    type="button"
                     onClick={() => setIsAddSectionOpen(true)}
-                    className="flex items-center border-dashed border-2 text-gray-600 hover:border-blue-500 hover:text-blue-500"
+                    className="flex items-center gap-2 px-6 py-2.5 rounded-full border-2 border-dashed border-gray-300 hover:border-[#111111] text-xs font-semibold text-gray-600 hover:text-gray-900 bg-white hover:bg-gray-50 shadow-2xs transition-all"
                   >
-                    <Plus size={18} className="mr-2" /> Add Section
-                  </Button>
+                    <Plus size={15} />
+                    <span>Thêm khối nội dung (Section)</span>
+                  </button>
                 </div>
               </>
             )}
@@ -395,6 +538,7 @@ export const CvEditorPage: React.FC = () => {
         )}
       </main>
 
+      {/* Modals & Slide-over Panels */}
       <AddSectionModal 
         isOpen={isAddSectionOpen} 
         onClose={() => setIsAddSectionOpen(false)} 
@@ -424,7 +568,6 @@ export const CvEditorPage: React.FC = () => {
         <SkillSuggestModal
           existingSkills={cv.sections.filter(s => s.type === 'SKILL').flatMap(s => (s.content as any).items?.map((i: any) => i.name) || [])}
           onAddSkill={(skill) => {
-            // Very simple addition logic to find first SKILL section and append
             const skillSection = cv.sections.find(s => s.type === 'SKILL');
             if (skillSection) {
               const currentItems = (skillSection.content as any).items || [];
@@ -449,6 +592,12 @@ export const CvEditorPage: React.FC = () => {
           onClose={() => setIsSkillSuggestOpen(false)}
         />
       )}
+
+      <CreatePortfolioModal
+        isOpen={isPortfolioModalOpen}
+        onClose={() => setIsPortfolioModalOpen(false)}
+        defaultCvId={cvId}
+      />
     </div>
   );
 };

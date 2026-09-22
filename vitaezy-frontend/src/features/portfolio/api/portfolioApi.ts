@@ -1,6 +1,26 @@
 import { apiClient } from '@/shared/api/apiClient';
 import { Portfolio, PortfolioDetail, PublicPortfolio, Template, ThemeConfig } from '@/types';
 
+export interface CreatePortfolioPayload {
+  cvId: string;
+  templateId?: string;
+  slug?: string;
+  themeConfig?: ThemeConfig;
+  isPublic?: boolean;
+}
+
+export interface UpdatePortfolioPayload {
+  templateId?: string;
+  slug?: string;
+  themeConfig?: ThemeConfig;
+  isPublic?: boolean;
+}
+
+export interface SlugAvailabilityResponse {
+  slug: string;
+  available: boolean;
+}
+
 export const portfolioApi = {
   getTemplates: async (): Promise<Template[]> => {
     const response = await apiClient.get<Template[]>('/v1/templates');
@@ -32,12 +52,12 @@ export const portfolioApi = {
     return response.data;
   },
 
-  createPortfolio: async (data: { cvId: string; templateId?: string; slug?: string; themeConfig?: ThemeConfig }): Promise<Portfolio> => {
+  createPortfolio: async (data: CreatePortfolioPayload): Promise<Portfolio> => {
     const response = await apiClient.post<Portfolio>('/v1/portfolios', data);
     return response.data;
   },
 
-  updatePortfolio: async (id: string, data: { templateId?: string; slug?: string; themeConfig?: ThemeConfig; isPublic?: boolean }): Promise<Portfolio> => {
+  updatePortfolio: async (id: string, data: UpdatePortfolioPayload): Promise<Portfolio> => {
     const response = await apiClient.put<Portfolio>(`/v1/portfolios/${id}`, data);
     return response.data;
   },
@@ -49,5 +69,10 @@ export const portfolioApi = {
   getPublicPortfolio: async (slug: string): Promise<PublicPortfolio> => {
     const response = await apiClient.get<PublicPortfolio>(`/v1/p/${slug}`);
     return response.data;
-  }
+  },
+
+  checkSlugAvailability: async (slug: string): Promise<SlugAvailabilityResponse> => {
+    const response = await apiClient.get<SlugAvailabilityResponse>(`/v1/p/check-slug?slug=${encodeURIComponent(slug)}`);
+    return response.data;
+  },
 };

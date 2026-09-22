@@ -2,7 +2,16 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Section, Template, ThemeConfig } from '@/types';
 import { TemplateRenderer } from './TemplateRenderer';
-import { Monitor, Tablet, Smartphone } from 'lucide-react';
+import { 
+  Monitor, 
+  Tablet, 
+  Smartphone, 
+  ExternalLink, 
+  Lock, 
+  RotateCcw,
+  ZoomIn,
+  ZoomOut
+} from 'lucide-react';
 
 interface PortfolioLivePreviewProps {
   sections: Section[];
@@ -11,6 +20,7 @@ interface PortfolioLivePreviewProps {
   userName?: string;
   userAvatar?: string | null;
   cvTitle?: string;
+  slug?: string;
 }
 
 export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
@@ -20,76 +30,245 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
   userName,
   userAvatar,
   cvTitle,
+  slug,
 }) => {
   const { t } = useTranslation();
   const [deviceMode, setDeviceMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [zoomLevel, setZoomLevel] = useState<number>(100);
 
-  const getContainerWidth = () => {
-    switch (deviceMode) {
-      case 'mobile':
-        return 'max-w-[400px] shadow-2xl rounded-2xl border-[8px] border-gray-800 overflow-hidden my-6';
-      case 'tablet':
-        return 'max-w-[768px] shadow-xl rounded-xl border-[6px] border-gray-700 overflow-hidden my-6';
-      case 'desktop':
-      default:
-        return 'w-full max-w-5xl shadow-lg rounded-lg my-4';
-    }
+  const displayUrl = slug ? `vitaezy.com/p/${slug}` : 'vitaezy.com/p/preview';
+
+  const handleZoom = (delta: number) => {
+    setZoomLevel((prev) => Math.min(Math.max(prev + delta, 60), 120));
   };
 
+  const resetZoom = () => setZoomLevel(100);
+
   return (
-    <div className="flex-1 flex flex-col h-full bg-gray-100 overflow-hidden">
-      {/* Device Toolbar */}
-      <div className="bg-white border-b border-gray-200 px-4 py-2 flex items-center justify-between text-xs text-gray-500">
-        <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-lg">
+    <div className="flex-1 flex flex-col h-full bg-[#F4F4F6] relative overflow-hidden select-none">
+      
+      {/* Studio Workbench Canvas Toolbar */}
+      <div className="h-12 bg-white/95 backdrop-blur-md border-b border-gray-200/80 px-4 flex items-center justify-between z-10 shrink-0 shadow-2xs">
+        
+        {/* Device Switcher Segmented Control */}
+        <div className="flex items-center gap-1 bg-gray-100/90 p-0.5 rounded-xl border border-gray-200/60">
           <button
+            type="button"
             onClick={() => setDeviceMode('desktop')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
               deviceMode === 'desktop'
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-500 hover:text-gray-900'
+                ? 'bg-white text-gray-900 shadow-xs'
+                : 'text-gray-500 hover:text-gray-900 hover:bg-gray-200/50'
             }`}
           >
-            <Monitor size={14} /> {t('portfolio.editor.deviceDesktop', 'Desktop')}
+            <Monitor size={14} className={deviceMode === 'desktop' ? 'text-blue-600' : ''} />
+            <span>{t('portfolio.editor.deviceDesktop', 'Desktop')}</span>
           </button>
+          
           <button
+            type="button"
             onClick={() => setDeviceMode('tablet')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
               deviceMode === 'tablet'
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-500 hover:text-gray-900'
+                ? 'bg-white text-gray-900 shadow-xs'
+                : 'text-gray-500 hover:text-gray-900 hover:bg-gray-200/50'
             }`}
           >
-            <Tablet size={14} /> {t('portfolio.editor.deviceTablet', 'Tablet (768px)')}
+            <Tablet size={14} className={deviceMode === 'tablet' ? 'text-blue-600' : ''} />
+            <span>{t('portfolio.editor.deviceTablet', 'Tablet (768px)')}</span>
           </button>
+          
           <button
+            type="button"
             onClick={() => setDeviceMode('mobile')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
               deviceMode === 'mobile'
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-500 hover:text-gray-900'
+                ? 'bg-white text-gray-900 shadow-xs'
+                : 'text-gray-500 hover:text-gray-900 hover:bg-gray-200/50'
             }`}
           >
-            <Smartphone size={14} /> {t('portfolio.editor.deviceMobile', 'Mobile (375px)')}
+            <Smartphone size={14} className={deviceMode === 'mobile' ? 'text-blue-600' : ''} />
+            <span>{t('portfolio.editor.deviceMobile', 'Mobile (390px)')}</span>
           </button>
         </div>
 
+        {/* Center: Live Sync status indicator */}
+        <div className="hidden lg:flex items-center gap-2 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200/60 rounded-full text-[11px] font-medium">
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          <span>Live Studio Sync</span>
+        </div>
+
+        {/* Right Tools: Zoom & Open Link */}
         <div className="flex items-center gap-2">
-          <span className="inline-block w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-          <span className="text-gray-600 font-medium">{t('portfolio.editor.livePreview', 'Xem trực tiếp')}</span>
+          {/* Zoom controls */}
+          <div className="flex items-center gap-1 bg-gray-100/90 p-0.5 rounded-lg border border-gray-200/60 text-gray-600">
+            <button
+              type="button"
+              onClick={() => handleZoom(-10)}
+              className="p-1 hover:text-gray-900 hover:bg-white rounded transition-colors"
+              title="Thu nhỏ"
+            >
+              <ZoomOut size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={resetZoom}
+              className="text-[11px] font-mono font-medium px-1.5 hover:text-gray-900"
+              title="Đặt lại 100%"
+            >
+              {zoomLevel}%
+            </button>
+            <button
+              type="button"
+              onClick={() => handleZoom(10)}
+              className="p-1 hover:text-gray-900 hover:bg-white rounded transition-colors"
+              title="Phóng to"
+            >
+              <ZoomIn size={13} />
+            </button>
+            {zoomLevel !== 100 && (
+              <button
+                type="button"
+                onClick={resetZoom}
+                className="p-1 hover:text-gray-900 text-gray-400 hover:bg-white rounded transition-colors border-l border-gray-200"
+                title="Khôi phục zoom"
+              >
+                <RotateCcw size={11} />
+              </button>
+            )}
+          </div>
+
+          {slug && (
+            <a
+              href={`/p/${slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 shadow-2xs transition-colors"
+              title="Xem trang thực tế trên tab mới"
+            >
+              <ExternalLink size={12} />
+              <span className="hidden sm:inline">Mở tab</span>
+            </a>
+          )}
         </div>
       </div>
 
-      {/* Preview Viewport */}
-      <div className="flex-1 overflow-y-auto p-4 flex justify-center items-start">
-        <div className={`transition-all duration-300 w-full ${getContainerWidth()} bg-white min-h-[500px]`}>
-          <TemplateRenderer
-            sections={sections}
-            template={template}
-            themeConfig={themeConfig}
-            userName={userName}
-            userAvatar={userAvatar}
-            cvTitle={cvTitle}
-          />
+      {/* Architectural Studio Grid Canvas Area */}
+      <div 
+        className="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start"
+        style={{
+          backgroundImage: 'radial-gradient(#d4d4d8 1px, transparent 1px)',
+          backgroundSize: '20px 20px',
+        }}
+      >
+        <div 
+          className="transition-transform duration-200 ease-out origin-top flex justify-center w-full"
+          style={{ transform: `scale(${zoomLevel / 100})` }}
+        >
+          {/* DESKTOP FRAME: Realistic macOS Browser Window */}
+          {deviceMode === 'desktop' && (
+            <div className="w-full max-w-5xl bg-white rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.12)] border border-gray-300/80 overflow-hidden flex flex-col my-2 transition-all">
+              {/* Browser Window Chrome Topbar */}
+              <div className="h-10 bg-[#FAFAFA] border-b border-gray-200 px-4 flex items-center justify-between shrink-0 select-none">
+                {/* Traffic light dots */}
+                <div className="flex items-center gap-2 w-20">
+                  <span className="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E] inline-block shadow-2xs" />
+                  <span className="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123] inline-block shadow-2xs" />
+                  <span className="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29] inline-block shadow-2xs" />
+                </div>
+
+                {/* Simulated URL pill */}
+                <div className="flex-1 max-w-md mx-auto">
+                  <div className="bg-white border border-gray-200/80 rounded-lg py-1 px-3 flex items-center justify-center gap-1.5 text-xs text-gray-500 font-mono shadow-2xs">
+                    <Lock size={11} className="text-emerald-600" />
+                    <span className="text-gray-400">https://</span>
+                    <span className="text-gray-800 font-medium truncate">{displayUrl}</span>
+                  </div>
+                </div>
+
+                {/* Right filler */}
+                <div className="w-20 flex justify-end">
+                  <span className="text-[10px] font-mono uppercase text-gray-400 tracking-wider">Preview</span>
+                </div>
+              </div>
+
+              {/* Viewport Content */}
+              <div className="overflow-y-auto max-h-[calc(100vh-170px)] bg-white">
+                <TemplateRenderer
+                  sections={sections}
+                  template={template}
+                  themeConfig={themeConfig}
+                  userName={userName}
+                  userAvatar={userAvatar}
+                  cvTitle={cvTitle}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* TABLET FRAME: Modern iPad Bezel */}
+          {deviceMode === 'tablet' && (
+            <div className="w-[768px] bg-slate-900 rounded-[32px] p-3.5 shadow-[0_25px_60px_rgba(0,0,0,0.2)] border-4 border-slate-700 my-4 transition-all">
+              <div className="bg-white rounded-[20px] overflow-hidden flex flex-col border border-gray-200">
+                {/* Simulated Tablet Status bar */}
+                <div className="h-6 bg-gray-50/90 border-b border-gray-100 px-4 flex items-center justify-between text-[10px] font-mono text-gray-500">
+                  <span>9:41 AM</span>
+                  <div className="flex items-center gap-1.5">
+                    <Lock size={10} className="text-gray-400" />
+                    <span className="text-gray-700 truncate max-w-[200px]">{displayUrl}</span>
+                  </div>
+                  <span>100%</span>
+                </div>
+
+                {/* Tablet Content */}
+                <div className="overflow-y-auto max-h-[720px] bg-white">
+                  <TemplateRenderer
+                    sections={sections}
+                    template={template}
+                    themeConfig={themeConfig}
+                    userName={userName}
+                    userAvatar={userAvatar}
+                    cvTitle={cvTitle}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MOBILE FRAME: Modern iPhone Chassis with Dynamic Island */}
+          {deviceMode === 'mobile' && (
+            <div className="w-[390px] bg-slate-950 rounded-[48px] p-3 shadow-[0_30px_70px_rgba(0,0,0,0.25)] border-[6px] border-slate-800 my-4 transition-all relative">
+              <div className="bg-white rounded-[36px] overflow-hidden flex flex-col border border-gray-300 relative">
+                
+                {/* Dynamic Island Notch */}
+                <div className="h-8 bg-white border-b border-gray-100 flex items-center justify-center relative shrink-0">
+                  <div className="w-24 h-4 bg-slate-900 rounded-full flex items-center justify-end px-2">
+                    <span className="w-2 h-2 rounded-full bg-slate-800" />
+                  </div>
+                </div>
+
+                {/* Mobile Content */}
+                <div className="overflow-y-auto max-h-[680px] bg-white">
+                  <TemplateRenderer
+                    sections={sections}
+                    template={template}
+                    themeConfig={themeConfig}
+                    userName={userName}
+                    userAvatar={userAvatar}
+                    cvTitle={cvTitle}
+                  />
+                </div>
+
+                {/* Home Indicator bar */}
+                <div className="h-5 bg-white flex items-center justify-center shrink-0">
+                  <div className="w-32 h-1 bg-slate-300 rounded-full" />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

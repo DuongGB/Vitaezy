@@ -1,6 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { portfolioApi } from '../api/portfolioApi';
-import { ThemeConfig } from '@/types';
+import { portfolioApi, CreatePortfolioPayload, UpdatePortfolioPayload } from '../api/portfolioApi';
 
 export const usePortfolios = () => {
   return useQuery({
@@ -21,7 +20,7 @@ export const useCreatePortfolio = () => {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: (data: { cvId: string; templateId?: string; slug?: string; themeConfig?: ThemeConfig }) => portfolioApi.createPortfolio(data),
+    mutationFn: (data: CreatePortfolioPayload) => portfolioApi.createPortfolio(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['portfolios'] });
     },
@@ -32,11 +31,10 @@ export const useUpdatePortfolio = () => {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: { templateId?: string; slug?: string; themeConfig?: ThemeConfig; isPublic?: boolean } }) => 
+    mutationFn: ({ id, data }: { id: string; data: UpdatePortfolioPayload }) => 
       portfolioApi.updatePortfolio(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['portfolios'] });
-      // Invalidate specific public portfolio if needed
     },
   });
 };
@@ -58,5 +56,16 @@ export const usePublicPortfolio = (slug: string) => {
     queryFn: () => portfolioApi.getPublicPortfolio(slug),
     enabled: !!slug,
     retry: false, // Don't retry on 404
+  });
+};
+
+export const useCheckSlug = (slug: string) => {
+  const clean = slug?.trim();
+  return useQuery({
+    queryKey: ['check-slug', clean],
+    queryFn: () => portfolioApi.checkSlugAvailability(clean),
+    enabled: !!clean && clean.length >= 3,
+    staleTime: 3000,
+    retry: false,
   });
 };

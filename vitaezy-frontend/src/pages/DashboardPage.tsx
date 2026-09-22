@@ -1,14 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { Button } from '../shared/ui/Button';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Briefcase, Download, Plus, ArrowRight, User as UserIcon } from 'lucide-react';
+import { FileText, Briefcase, Download, Plus, User as UserIcon } from 'lucide-react';
+import { CreatePortfolioModal } from '../features/portfolio/components/CreatePortfolioModal';
 
 export const DashboardPage: React.FC = () => {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [isCreatePortfolioModalOpen, setIsCreatePortfolioModalOpen] = useState(false);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -87,12 +89,17 @@ export const DashboardPage: React.FC = () => {
             </p>
           </div>
           <div className="space-y-2">
-            <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-2" onClick={() => navigate('/portfolios')}>
-              {t('dashboard.btnPortfolio', 'Quản lý Portfolio')} <ArrowRight className="w-4 h-4" />
+            <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-2" onClick={() => setIsCreatePortfolioModalOpen(true)}>
+              <Plus className="w-4 h-4" /> {t('portfolio.btnCreate', 'Tạo Portfolio mới')}
             </Button>
-            <Button className="w-full" variant="outline" onClick={() => navigate('/templates')}>
-              {t('dashboard.btnTemplates', 'Xem Thư viện Mẫu')}
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button className="w-full" variant="outline" size="sm" onClick={() => navigate('/portfolios')}>
+                {t('dashboard.btnPortfolio', 'Quản lý')}
+              </Button>
+              <Button className="w-full" variant="outline" size="sm" onClick={() => navigate('/templates')}>
+                {t('dashboard.btnTemplates', 'Mẫu đẹp')}
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -113,6 +120,11 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <CreatePortfolioModal
+        isOpen={isCreatePortfolioModalOpen}
+        onClose={() => setIsCreatePortfolioModalOpen(false)}
+      />
     </div>
   );
 };

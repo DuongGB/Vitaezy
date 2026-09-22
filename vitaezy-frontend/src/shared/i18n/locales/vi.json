@@ -306,9 +306,15 @@
     },
     "modal": {
       "title": "Tạo Portfolio Mới",
+      "badge": "Portfolio Builder",
       "step1": "Bước 1: Chọn một bản CV",
+      "step1Title": "Chọn một bản CV làm dữ liệu nguồn",
       "step2": "Bước 2: Chọn mẫu giao diện",
+      "step2Title": "Chọn phong cách thiết kế",
       "step3": "Bước 3: Tùy chỉnh đường dẫn (Tùy chọn)",
+      "step3Title": "Thiết lập đường dẫn và chế độ hiển thị",
+      "selectCvWarning": "Vui lòng chọn một bản CV để tiếp tục",
+      "selectTemplateWarning": "Vui lòng chọn một mẫu giao diện",
       "loadingCvs": "Đang tải danh sách CV của bạn...",
       "noCvs": "Không tìm thấy bản CV nào. Vui lòng tạo CV trước.",
       "loadingTemplates": "Đang tải danh sách mẫu...",
@@ -316,7 +322,7 @@
       "slugHint": "Để trống để hệ thống tự động tạo mã định danh duy nhất.",
       "btnBack": "Quay lại",
       "btnNext": "Tiếp tục",
-      "btnSubmit": "Tạo Portfolio"
+      "btnSubmit": "Khởi tạo Portfolio"
     },
     "public": {
       "notFound": "Không tìm thấy Portfolio hoặc đang ở chế độ riêng tư.",

@@ -2,20 +2,32 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCvList } from '../features/cv/hooks/useCvList';
+import { usePortfolios } from '../features/portfolio/hooks/usePortfolio';
 import { Button } from '../shared/ui/Button';
 import { CreateCvModal } from '../features/cv/components/CreateCvModal';
 import { CvDetailModal } from '../features/cv/components/CvDetailModal';
-import { Plus, Edit2, Copy, Trash2, Globe, FileText, Eye } from 'lucide-react';
-import { cn } from '../shared/lib/cn';
+import { 
+  Plus, 
+  Copy, 
+  Trash2, 
+  Globe, 
+  FileText, 
+  Eye, 
+  Calendar, 
+  Sparkles, 
+  Sliders, 
+  Layers
+} from 'lucide-react';
 import { CvStatus } from '../types';
 import { CreatePortfolioModal } from '../features/portfolio/components/CreatePortfolioModal';
 import { LoadingSpinner } from '../shared/ui/LoadingSpinner';
-
 import { notify } from '../shared/lib/notify';
 
 export const CvListPage: React.FC = () => {
   const { t } = useTranslation();
   const { cvs, isLoading, isError, createCv, isCreating, deleteCv, cloneCv } = useCvList();
+  const { data: portfolios = [] } = usePortfolios();
+  
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedCvId, setSelectedCvId] = useState<string | null>(null);
   const [portfolioTargetCvId, setPortfolioTargetCvId] = useState<string | null>(null);
@@ -37,11 +49,11 @@ export const CvListPage: React.FC = () => {
     });
   };
 
-  const handleDelete = (id: string, e: React.MouseEvent) => {
+  const handleDelete = (id: string, title: string, e: React.MouseEvent) => {
     e.stopPropagation();
     notify.confirm({
       title: t('cvList.deleteTitle', 'Xác nhận xóa hồ sơ CV'),
-      description: t('cvList.confirmDelete', 'Bạn có chắc muốn xóa bản CV này không? Thao tác này không thể hoàn tác.'),
+      description: `Bạn có chắc muốn xóa bản CV "${title}" không? Thao tác này không thể hoàn tác.`,
       confirmText: t('common.delete', 'Xóa vĩnh viễn'),
       cancelText: t('common.cancel', 'Hủy'),
       isDestructive: true,
@@ -93,181 +105,235 @@ export const CvListPage: React.FC = () => {
     });
   };
 
-  const handleOpenPortfolio = (id: string, e?: React.MouseEvent) => {
+  const handleOpenPortfolio = (cvId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setPortfolioTargetCvId(id);
+    const existing = portfolios.find((p) => p.cvId === cvId);
+    if (existing) {
+      navigate(`/portfolios/${existing.id}/edit`);
+    } else {
+      setPortfolioTargetCvId(cvId);
+    }
   };
 
-  const getStatusColor = (status: CvStatus) => {
+  const getStatusBadge = (status: CvStatus) => {
     switch (status) {
-      case 'PUBLISHED': return 'bg-green-100 text-green-800';
-      case 'ARCHIVED': return 'bg-gray-100 text-gray-800';
-      case 'DRAFT': default: return 'bg-yellow-100 text-yellow-800';
+      case 'PUBLISHED':
+        return (
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span>PUBLISHED</span>
+          </span>
+        );
+      case 'ARCHIVED':
+        return (
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200">
+            <span>ARCHIVED</span>
+          </span>
+        );
+      case 'DRAFT':
+      default:
+        return (
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+            <span>DRAFT</span>
+          </span>
+        );
     }
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-5xl">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-1">{t('cvList.title', 'Hồ sơ CV của tôi')}</h1>
-          <p className="text-gray-600">{t('cvList.subtitle', 'Quản lý các phiên bản CV ứng tuyển cho từng vị trí')}</p>
-        </div>
-        <Button 
-          onClick={() => setIsCreateModalOpen(true)} 
-          className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 self-start sm:self-auto px-5 py-2.5 shadow-sm font-medium"
-        >
-          <Plus size={18} /> {t('cvList.btnCreateNew', 'Tạo CV mới')}
-        </Button>
-      </div>
+    <div className="min-h-screen bg-[#FBFBFA] text-[#111111] pb-24">
+      
+      {/* Editorial Hero Header (Matching Portfolio UI) */}
+      <section className="pt-20 pb-12 sm:pt-24 sm:pb-16 border-b border-[#EAEAEA] bg-white">
+        <div className="max-w-5xl mx-auto px-6 text-center space-y-5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[10px] uppercase tracking-[0.2em] font-mono text-[#787774] bg-[#F7F6F3] border border-[#EAEAEA]">
+            <Sparkles size={11} className="text-blue-600" />
+            <span>[ 01. CURATED CV DOSSIER & ARCHITECTURE ]</span>
+          </div>
 
-      {isLoading ? (
-        <div className="flex justify-center py-16">
-          <LoadingSpinner size="lg" className="text-blue-600" />
-        </div>
-      ) : isError ? (
-        <div className="text-center py-16 bg-white rounded-xl border border-red-200 p-8 shadow-sm">
-          <div className="w-14 h-14 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-xl font-bold">
-            !
-          </div>
-          <h3 className="text-lg font-bold text-gray-900 mb-1">{t('common.errorTitle', 'Không thể tải danh sách CV')}</h3>
-          <p className="text-gray-500 mb-6 max-w-md mx-auto text-sm">
-            {t('common.errorDesc', 'Vui lòng kiểm tra lại kết nối mạng hoặc thử tải lại trang.')}
+          <h1 className="text-3xl sm:text-5xl font-serif text-[#111111] leading-tight tracking-tight">
+            {t('cvList.title', 'Hồ sơ CV của tôi')}
+          </h1>
+
+          <p className="text-sm sm:text-base text-[#787774] max-w-2xl mx-auto leading-relaxed">
+            {t('cvList.subtitle', 'Quản lý, tối ưu hoá và tùy chỉnh các bản CV chuẩn mực cho từng vị trí nghề nghiệp.')}
           </p>
-          <Button 
-            onClick={() => window.location.reload()} 
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 font-medium shadow-sm"
-          >
-            {t('common.retry', 'Thử lại')}
-          </Button>
-        </div>
-      ) : !cvs || cvs.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-xl border-2 border-dashed border-gray-200 p-8 shadow-sm">
-          <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
-            <FileText className="w-8 h-8 text-blue-600" />
-          </div>
-          <h3 className="text-lg font-bold text-gray-900 mb-1">{t('cvList.emptyTitle', 'Chưa có Hồ sơ CV nào')}</h3>
-          <p className="text-gray-500 mb-6 max-w-md mx-auto text-sm">
-            {t('cvList.emptyDesc', 'Bắt đầu tạo hồ sơ CV đầu tiên bằng trình soạn thảo chuẩn Word của Vitaezy')}
-          </p>
-          <Button 
-            onClick={() => setIsCreateModalOpen(true)} 
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 font-medium shadow-sm flex items-center gap-2 mx-auto"
-          >
-            <Plus size={18} /> {t('cvList.btnCreateFirst', 'Tạo CV đầu tiên')}
-          </Button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {cvs.map((cv) => (
-            <div 
-              key={cv.id} 
-              onClick={() => setSelectedCvId(cv.id)}
-              className="bg-white border rounded-xl shadow-xs hover:shadow-lg hover:border-blue-400/80 transition-all duration-200 p-6 flex flex-col h-full cursor-pointer group relative"
+
+          <div className="pt-2">
+            <Button 
+              onClick={() => setIsCreateModalOpen(true)}
+              className="bg-[#111111] hover:bg-[#2A2A2A] text-white px-6 py-2.5 rounded-full text-xs font-semibold inline-flex items-center gap-2 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
             >
-              {/* Top Row: Title & Status */}
-              <div className="flex justify-between items-start mb-3 gap-2">
-                <h3 className="text-lg font-bold text-gray-900 line-clamp-1 group-hover:text-blue-600 transition-colors">
-                  {cv.title}
-                </h3>
-                <span className={cn('text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0', getStatusColor(cv.status))}>
-                  {cv.status}
-                </span>
-              </div>
-              
-              {/* Target Position */}
-              {cv.targetPosition ? (
-                <div className="mb-4">
-                  <span className="inline-flex items-center text-xs font-medium text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md line-clamp-1">
-                    🎯 {cv.targetPosition}
-                  </span>
-                </div>
-              ) : (
-                <div className="mb-4">
-                  <span className="text-xs text-gray-400 italic">Chưa xác định vị trí</span>
-                </div>
-              )}
-
-              {/* Click hint badge */}
-              <div className="mb-4 flex items-center gap-1 text-[11px] text-blue-600 font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-                <Eye size={13} />
-                <span>Nhấp để xem chi tiết hồ sơ</span>
-              </div>
-              
-              {/* Card Footer */}
-              <div className="mt-auto pt-4 flex flex-col space-y-3">
-                <div className="flex justify-between text-xs text-gray-500">
-                  <span className="font-medium bg-gray-50 px-2 py-0.5 rounded border border-gray-100">
-                    {cv.sectionCount} Sections
-                  </span>
-                  <span>{t('cvList.lastUpdated', 'Cập nhật: ')}{new Date(cv.updatedAt).toLocaleDateString()}</span>
-                </div>
-                
-                {/* Actions Toolbar */}
-                <div className="flex justify-between items-center border-t border-gray-100 pt-3 gap-1">
-                  <div className="flex items-center space-x-1">
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      onClick={(e) => handleOpenPortfolio(cv.id, e)} 
-                      className="px-2 text-blue-600 border-blue-200 hover:bg-blue-50 h-8"
-                      title="Tạo trang Portfolio từ CV này"
-                    >
-                      <Globe size={14} />
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      onClick={(e) => handleClone(cv.id, cv.title, e)} 
-                      className="px-2 text-gray-600 hover:bg-gray-100 h-8" 
-                      title="Nhân bản (Clone)"
-                    >
-                      <Copy size={14} />
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      onClick={(e) => handleDelete(cv.id, e)} 
-                      className="px-2 text-red-600 hover:text-red-700 hover:bg-red-50 h-8" 
-                      title={t('common.delete', 'Xóa')}
-                    >
-                      <Trash2 size={14} />
-                    </Button>
-                  </div>
-
-                  <div className="flex items-center space-x-1.5">
-                    <Button 
-                      variant="outline"
-                      size="sm" 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedCvId(cv.id);
-                      }} 
-                      className="px-2.5 text-xs text-slate-700 hover:text-blue-600 hover:border-blue-300 h-8 flex items-center gap-1"
-                      title="Xem chi tiết"
-                    >
-                      <Eye size={14} />
-                      <span className="hidden sm:inline">{t('cvList.btnViewDetails', 'Xem chi tiết')}</span>
-                    </Button>
-                    <Button 
-                      size="sm" 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/cvs/${cv.id}/edit`);
-                      }} 
-                      className="px-3 text-xs bg-blue-600 hover:bg-blue-700 text-white h-8 flex items-center gap-1 shadow-2xs font-medium"
-                      title="Chỉnh sửa CV"
-                    >
-                      <Edit2 size={13} />
-                      <span>{t('common.edit', 'Chỉnh sửa')}</span>
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
+              <Plus size={15} />
+              <span>{t('cvList.btnCreateNew', 'Tạo CV mới')}</span>
+            </Button>
+          </div>
         </div>
-      )}
+      </section>
+
+      {/* Main Content Area */}
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center py-24 gap-3">
+            <LoadingSpinner size="lg" className="text-[#111111]" />
+            <p className="text-xs font-mono text-[#787774]">Đang tải danh sách hồ sơ CV của bạn...</p>
+          </div>
+        ) : isError ? (
+          <div className="text-center py-16 bg-white rounded-3xl border border-red-200 p-8 max-w-xl mx-auto shadow-xs">
+            <div className="w-14 h-14 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-xl font-bold">
+              !
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 font-serif mb-1">
+              {t('common.errorTitle', 'Không thể tải danh sách CV')}
+            </h3>
+            <p className="text-gray-500 mb-6 text-xs sm:text-sm leading-relaxed">
+              {t('common.errorDesc', 'Vui lòng kiểm tra lại kết nối mạng hoặc thử tải lại trang.')}
+            </p>
+            <Button 
+              onClick={() => window.location.reload()} 
+              className="bg-[#111111] hover:bg-[#2A2A2A] text-white px-6 py-2 rounded-full text-xs font-semibold shadow-xs"
+            >
+              {t('common.retry', 'Thử lại')}
+            </Button>
+          </div>
+        ) : !cvs || cvs.length === 0 ? (
+          <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-[#EAEAEA] p-8 max-w-2xl mx-auto space-y-4">
+            <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-2xs">
+              <FileText size={28} />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 font-serif">
+              {t('cvList.emptyTitle', 'Chưa có Hồ sơ CV nào')}
+            </h3>
+            <p className="text-gray-500 max-w-md mx-auto text-xs sm:text-sm leading-relaxed">
+              {t('cvList.emptyDesc', 'Bắt đầu tạo hồ sơ CV đầu tiên bằng trình soạn thảo chuẩn Word của Vitaezy')}
+            </p>
+            <div className="pt-2">
+              <Button 
+                onClick={() => setIsCreateModalOpen(true)} 
+                className="bg-[#111111] hover:bg-[#2A2A2A] text-white px-6 py-2.5 rounded-full text-xs font-semibold shadow-xs"
+              >
+                {t('cvList.btnCreateFirst', '+ Tạo CV đầu tiên')}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {cvs.map((cv) => {
+              const linkedPortfolio = portfolios.find((p) => p.cvId === cv.id);
+
+              return (
+                <div 
+                  key={cv.id} 
+                  onClick={() => setSelectedCvId(cv.id)}
+                  className="bg-white rounded-2xl border border-[#EAEAEA] p-6 hover:border-[#CCCCCC] hover:shadow-[0_12px_36px_-6px_rgba(0,0,0,0.06)] transition-all duration-200 flex flex-col justify-between group space-y-5 cursor-pointer relative"
+                >
+                  {/* Card Header: Section count pill + Status + Title + Target position */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#F7F6F3] text-[#787774] border border-[#EAEAEA] flex items-center gap-1">
+                        <Layers size={11} className="text-gray-400" />
+                        <span>{cv.sectionCount} khối nội dung</span>
+                      </span>
+
+                      {getStatusBadge(cv.status)}
+                    </div>
+
+                    <div>
+                      <h2 className="text-lg font-bold text-gray-900 truncate font-serif group-hover:text-blue-600 transition-colors">
+                        {cv.title}
+                      </h2>
+
+                      {/* Target Position Chip */}
+                      <div className="mt-2 min-h-[26px] flex items-center">
+                        {cv.targetPosition ? (
+                          <span className="inline-flex items-center text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200/80 px-2.5 py-1 rounded-lg truncate max-w-full">
+                            🎯 {cv.targetPosition}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-gray-400 italic">
+                            Chưa đặt vị trí mục tiêu
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Card Middle: Linked Portfolio Status Indicator */}
+                  <div className="p-2.5 rounded-xl bg-[#F7F6F3] border border-[#EAEAEA] text-xs font-mono flex items-center justify-between">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Globe size={13} className={linkedPortfolio ? "text-emerald-600 shrink-0" : "text-gray-400 shrink-0"} />
+                      <span className="truncate text-[11px] text-gray-600">
+                        {linkedPortfolio ? `p/${linkedPortfolio.slug}` : 'Chưa gắn trang Portfolio'}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenPortfolio(cv.id, e)}
+                      className="text-[11px] text-blue-600 hover:text-blue-800 font-sans font-semibold shrink-0 transition-colors"
+                    >
+                      {linkedPortfolio ? 'Mở web' : '+ Tạo web'}
+                    </button>
+                  </div>
+
+                  {/* Card Footer: Metadata & Actions */}
+                  <div className="pt-3 border-t border-[#F7F6F3] flex flex-col space-y-3">
+                    <div className="flex items-center justify-between text-[#787774] text-[11px] font-mono">
+                      <span className="flex items-center gap-1">
+                        <Calendar size={12} />
+                        <span>{new Date(cv.updatedAt).toLocaleDateString()}</span>
+                      </span>
+
+                      <span className="text-[11px] text-gray-400 group-hover:text-blue-600 transition-colors flex items-center gap-1 font-sans">
+                        <Eye size={12} />
+                        <span>Xem chi tiết</span>
+                      </span>
+                    </div>
+
+                    {/* Action Buttons Toolbar */}
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      {/* Secondary Actions */}
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={(e) => handleClone(cv.id, cv.title, e)}
+                          className="p-2 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-colors"
+                          title="Nhân bản (Clone) CV"
+                        >
+                          <Copy size={14} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => handleDelete(cv.id, cv.title, e)}
+                          className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
+                          title="Xóa hồ sơ CV"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+
+                      {/* Primary Action: Go to CV Studio */}
+                      <Button
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/cvs/${cv.id}/edit`);
+                        }}
+                        className="bg-[#111111] hover:bg-[#2A2A2A] text-white text-xs px-3.5 py-1.5 rounded-xl font-medium flex items-center gap-1.5 shadow-2xs"
+                      >
+                        <Sliders size={13} />
+                        <span>Chỉnh sửa Studio</span>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </main>
 
       {/* CV Detail Modal */}
       <CvDetailModal
@@ -275,9 +341,10 @@ export const CvListPage: React.FC = () => {
         cvId={selectedCvId}
         onClose={() => setSelectedCvId(null)}
         onEditCv={(id) => navigate(`/cvs/${id}/edit`)}
-        onOpenPortfolio={(id) => setPortfolioTargetCvId(id)}
+        onOpenPortfolio={(id) => handleOpenPortfolio(id)}
       />
 
+      {/* Create CV Modal */}
       <CreateCvModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
@@ -285,6 +352,7 @@ export const CvListPage: React.FC = () => {
         isSubmitting={isCreating}
       />
 
+      {/* Create Portfolio Modal */}
       <CreatePortfolioModal
         isOpen={!!portfolioTargetCvId}
         onClose={() => setPortfolioTargetCvId(null)}
@@ -293,4 +361,3 @@ export const CvListPage: React.FC = () => {
     </div>
   );
 };
-

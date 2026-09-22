@@ -19,6 +19,18 @@ export const RootLayout: React.FC = () => {
   const isTemplatesActive = pathname.startsWith('/templates');
   const isAdminActive = pathname.startsWith('/admin');
 
+  const isStudioEditor = 
+    (pathname.includes('/portfolios/') && pathname.includes('/edit')) ||
+    (pathname.startsWith('/cvs/') && (pathname.includes('/edit') || Boolean(pathname.match(/^\/cvs\/[^/]+$/))));
+
+  if (isStudioEditor) {
+    return (
+      <main className="h-screen w-screen overflow-hidden flex flex-col bg-[#FBFBFA]">
+        <Outlet />
+      </main>
+    );
+  }
+
   const getNavLinkClass = (isActive: boolean) =>
     `whitespace-nowrap shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 leading-none ${
       isActive

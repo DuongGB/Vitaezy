@@ -6,7 +6,19 @@ import { Button } from '@/shared/ui/Button';
 import { LoadingSpinner } from '@/shared/ui/LoadingSpinner';
 import { Portfolio } from '@/types';
 import { CreatePortfolioModal } from '../features/portfolio/components/CreatePortfolioModal';
-
+import { 
+  Globe, 
+  Lock, 
+  ExternalLink, 
+  Copy, 
+  Check, 
+  Trash2, 
+  Sliders, 
+  Eye, 
+  Plus, 
+  Sparkles, 
+  Calendar
+} from 'lucide-react';
 import { notify } from '@/shared/lib/notify';
 
 export const PortfolioManagerPage: React.FC = () => {
@@ -17,6 +29,7 @@ export const PortfolioManagerPage: React.FC = () => {
   const deletePortfolio = useDeletePortfolio();
   
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
   const handleTogglePublic = (portfolio: Portfolio) => {
     const willBePublic = !portfolio.isPublic;
@@ -40,10 +53,10 @@ export const PortfolioManagerPage: React.FC = () => {
     );
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = (id: string, title: string) => {
     notify.confirm({
       title: t('portfolio.deleteTitle', 'Xác nhận xóa Portfolio'),
-      description: t('portfolio.confirmDelete', 'Bạn có chắc chắn muốn xóa portfolio này không?'),
+      description: `Bạn có chắc chắn muốn xóa trang Portfolio "${title}" không? Hành động này không thể hoàn tác.`,
       confirmText: t('common.delete', 'Xóa vĩnh viễn'),
       cancelText: t('common.cancel', 'Hủy'),
       isDestructive: true,
@@ -68,98 +81,200 @@ export const PortfolioManagerPage: React.FC = () => {
   const handleCopyLink = (slug: string) => {
     const url = `${window.location.origin}/p/${slug}`;
     navigator.clipboard.writeText(url);
+    setCopiedSlug(slug);
     notify.success(t('portfolio.linkCopied', 'Đã sao chép liên kết vào bộ nhớ tạm!'));
+    setTimeout(() => setCopiedSlug(null), 2000);
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-5xl">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-1">{t('portfolio.title', 'Portfolio của tôi')}</h1>
-          <p className="text-gray-600">{t('portfolio.subtitle', 'Quản lý và thiết kế trang portfolio cá nhân từ các bản CV')}</p>
-        </div>
-        <Button 
-          onClick={() => setIsCreateModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 self-start sm:self-auto px-5 py-2.5 shadow-sm"
-        >
-          <span className="text-base font-bold">+</span> {t('portfolio.btnCreate', 'Tạo Portfolio mới')}
-        </Button>
-      </div>
+    <div className="min-h-screen bg-[#FBFBFA] text-[#111111] pb-24">
+      
+      {/* Editorial Hero Header */}
+      <section className="pt-20 pb-12 sm:pt-24 sm:pb-16 border-b border-[#EAEAEA] bg-white">
+        <div className="max-w-5xl mx-auto px-6 text-center space-y-5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[10px] uppercase tracking-[0.2em] font-mono text-[#787774] bg-[#F7F6F3] border border-[#EAEAEA]">
+            <Sparkles size={11} className="text-blue-600" />
+            <span>[ 03. PORTFOLIO SHOWCASE & WEB PRESENCE ]</span>
+          </div>
 
-      {isLoading ? (
-        <div className="flex justify-center py-12">
-          <LoadingSpinner />
+          <h1 className="text-3xl sm:text-5xl font-serif text-[#111111] leading-tight tracking-tight">
+            {t('portfolio.title', 'Portfolio của tôi')}
+          </h1>
+
+          <p className="text-sm sm:text-base text-[#787774] max-w-2xl mx-auto leading-relaxed">
+            {t('portfolio.subtitle', 'Quản lý, xuất bản và tùy biến giao diện website cá nhân trực tuyến từ các bản CV của bạn.')}
+          </p>
+
+          <div className="pt-2">
+            <Button 
+              onClick={() => setIsCreateModalOpen(true)}
+              className="bg-[#111111] hover:bg-[#2A2A2A] text-white px-6 py-2.5 rounded-full text-xs font-semibold inline-flex items-center gap-2 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+            >
+              <Plus size={15} />
+              <span>{t('portfolio.btnCreate', 'Tạo Portfolio mới')}</span>
+            </Button>
+          </div>
         </div>
-      ) : (
-        <div className="space-y-6">
-          {portfolios?.length === 0 ? (
-            <div className="text-center py-16 bg-white rounded-xl border-2 border-dashed border-gray-200 p-8 shadow-sm">
-              <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
-                🌐
-              </div>
-              <h3 className="text-lg font-bold text-gray-900 mb-1">{t('portfolio.emptyTitle', 'Chưa có Portfolio nào')}</h3>
-              <p className="text-gray-500 mb-6 max-w-md mx-auto text-sm">
-                {t('portfolio.emptyDesc', 'Bạn có thể tạo trang web portfolio trực tuyến bằng cách liên kết với bất kỳ bản CV nào bạn đã tạo.')}
-              </p>
-              <Button 
-                onClick={() => setIsCreateModalOpen(true)} 
-                className="bg-blue-600 hover:bg-blue-700 text-white px-6"
-              >
-                {t('portfolio.btnCreateFirst', '+ Tạo Portfolio đầu tiên')}
-              </Button>
-            </div>
-          ) : (
-            portfolios?.map((portfolio: Portfolio) => (
-              <div key={portfolio.id} className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
-                  <div>
-                    <h2 className="text-xl font-bold text-gray-900 mb-1">
-                      {portfolio.cvTitle} <span className="text-gray-400 font-normal text-sm">({portfolio.templateName})</span>
-                    </h2>
-                    <div className="flex items-center gap-3 text-sm">
-                      <a 
-                        href={`/p/${portfolio.slug}`} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-blue-600 hover:underline flex items-center gap-1"
-                      >
-                        vitaezy.com/p/{portfolio.slug}
-                      </a>
-                      <span className="text-gray-300">|</span>
-                      <span className="text-gray-500">{portfolio.viewCount} {t('portfolio.views', 'views')}</span>
-                      <span className="text-gray-300">|</span>
-                      <span className="text-gray-500">{t('portfolio.created', 'Ngày tạo')}: {new Date(portfolio.createdAt).toLocaleDateString()}</span>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-2">
-                    <button 
-                      onClick={() => handleTogglePublic(portfolio)}
-                      className={`px-3 py-1 text-xs font-medium rounded-full ${portfolio.isPublic ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}
-                    >
-                      {portfolio.isPublic ? t('portfolio.statusPublic', 'Công khai') : t('portfolio.statusPrivate', 'Riêng tư')}
-                    </button>
-                    <Button variant="outline" size="sm" onClick={() => handleCopyLink(portfolio.slug)}>
-                      {t('portfolio.copyLink', 'Copy Link')}
-                    </Button>
-                    <Button 
-                      size="sm" 
-                      onClick={() => navigate(`/portfolios/${portfolio.id}/edit`)}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
-                    >
-                      {t('portfolio.btnEdit', 'Chỉnh sửa Portfolio')}
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => handleDelete(portfolio.id)} className="text-red-600 border-red-200 hover:bg-red-50">
-                      {t('common.delete', 'Xóa')}
-                    </Button>
-                  </div>
+      </section>
+
+      {/* Main Content Area */}
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center py-24 gap-3">
+            <LoadingSpinner size="lg" className="text-[#111111]" />
+            <p className="text-xs font-mono text-[#787774]">Đang tải danh sách portfolio của bạn...</p>
+          </div>
+        ) : (
+          <div>
+            {portfolios?.length === 0 ? (
+              <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-[#EAEAEA] p-8 max-w-2xl mx-auto space-y-4">
+                <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-2xs">
+                  <Globe size={28} />
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 font-serif">
+                  {t('portfolio.emptyTitle', 'Chưa có Portfolio nào')}
+                </h3>
+                <p className="text-gray-500 max-w-md mx-auto text-xs sm:text-sm leading-relaxed">
+                  {t('portfolio.emptyDesc', 'Bạn có thể xuất bản một trang web portfolio chuyên nghiệp bằng cách liên kết với bất kỳ bản CV nào bạn đã tạo.')}
+                </p>
+                <div className="pt-2">
+                  <Button 
+                    onClick={() => setIsCreateModalOpen(true)} 
+                    className="bg-[#111111] hover:bg-[#2A2A2A] text-white px-6 py-2.5 rounded-full text-xs font-semibold shadow-xs"
+                  >
+                    {t('portfolio.btnCreateFirst', '+ Tạo Portfolio đầu tiên')}
+                  </Button>
                 </div>
               </div>
-            ))
-          )}
-        </div>
-      )}
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {portfolios?.map((portfolio: Portfolio) => {
+                  const isCopied = copiedSlug === portfolio.slug;
 
+                  return (
+                    <div 
+                      key={portfolio.id} 
+                      className="bg-white rounded-2xl border border-[#EAEAEA] p-6 hover:border-[#CCCCCC] hover:shadow-[0_12px_36px_-6px_rgba(0,0,0,0.06)] transition-all duration-200 flex flex-col justify-between group space-y-5"
+                    >
+                      {/* Card Header: Title + Template Tag + Public Toggle */}
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#F7F6F3] text-[#787774] border border-[#EAEAEA]">
+                                {portfolio.templateName || 'Minimalist Pro'}
+                              </span>
+                            </div>
+                            <h2 className="text-lg font-bold text-gray-900 truncate font-serif group-hover:text-blue-600 transition-colors">
+                              {portfolio.cvTitle}
+                            </h2>
+                          </div>
+
+                          {/* Visibility Pill Switch */}
+                          <button 
+                            type="button"
+                            onClick={() => handleTogglePublic(portfolio)}
+                            className={`px-3 py-1 text-xs font-medium rounded-full flex items-center gap-1.5 transition-all shrink-0 ${
+                              portfolio.isPublic 
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' 
+                                : 'bg-gray-100 text-gray-600 border border-gray-200 hover:bg-gray-200'
+                            }`}
+                            title="Bấm để chuyển đổi trạng thái Công khai / Riêng tư"
+                          >
+                            {portfolio.isPublic ? (
+                              <>
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                <span>{t('portfolio.statusPublic', 'Công khai')}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Lock size={11} />
+                                <span>{t('portfolio.statusPrivate', 'Riêng tư')}</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        {/* Interactive URL Chip */}
+                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#F7F6F3] border border-[#EAEAEA] text-xs font-mono">
+                          <div className="flex items-center gap-2 min-w-0 pr-2">
+                            <Globe size={13} className="text-blue-600 shrink-0" />
+                            <a 
+                              href={`/p/${portfolio.slug}`} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="text-gray-700 hover:text-blue-600 truncate hover:underline"
+                            >
+                              vitaezy.com/p/{portfolio.slug}
+                            </a>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleCopyLink(portfolio.slug)}
+                              className="p-1 hover:bg-white rounded text-gray-500 hover:text-gray-900 transition-colors"
+                              title="Sao chép liên kết"
+                            >
+                              {isCopied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                            </button>
+                            <a
+                              href={`/p/${portfolio.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="p-1 hover:bg-white rounded text-gray-500 hover:text-gray-900 transition-colors"
+                              title="Mở tab mới"
+                            >
+                              <ExternalLink size={13} />
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Card Footer: Metadata & Actions */}
+                      <div className="pt-3 border-t border-[#F7F6F3] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-3 text-[#787774] text-[11px] font-mono">
+                          <span className="flex items-center gap-1">
+                            <Eye size={12} />
+                            <span>{portfolio.viewCount} views</span>
+                          </span>
+                          <span>•</span>
+                          <span className="flex items-center gap-1">
+                            <Calendar size={12} />
+                            <span>{new Date(portfolio.createdAt).toLocaleDateString()}</span>
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Button 
+                            size="sm" 
+                            onClick={() => navigate(`/portfolios/${portfolio.id}/edit`)}
+                            className="bg-[#111111] hover:bg-[#2A2A2A] text-white text-xs px-3.5 py-1.5 rounded-xl font-medium flex items-center gap-1.5 shadow-2xs"
+                          >
+                            <Sliders size={13} />
+                            <span>{t('portfolio.btnEdit', 'Chỉnh sửa Studio')}</span>
+                          </Button>
+
+                          <button 
+                            type="button"
+                            onClick={() => handleDelete(portfolio.id, portfolio.cvTitle)}
+                            className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
+                            title="Xóa portfolio"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* Modal tạo Portfolio mới */}
       <CreatePortfolioModal 
         isOpen={isCreateModalOpen} 
         onClose={() => setIsCreateModalOpen(false)} 
