@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../features/auth/stores/authStore';
 import { authApi } from '../features/auth/api/authApi';
 import { createCv, addSection } from '../features/cv/api/cvApi';
 import { LoadingSpinner } from '../shared/ui/LoadingSpinner';
+import { queryClient } from '../shared/api/queryClient';
 
 /**
  * OAuth2 callback page.
@@ -16,6 +17,7 @@ export const CallbackPage = () => {
   const navigate = useNavigate();
   const setAuth = useAuthStore((state) => state.setAuth);
   const [error, setError] = useState<string | null>(null);
+  const exchangeAttemptedRef = useRef(false);
 
   useEffect(() => {
     const handleCallback = async () => {
@@ -26,6 +28,12 @@ export const CallbackPage = () => {
         return;
       }
 
+      // Guard against React 18 StrictMode double-mount or re-renders
+      if (exchangeAttemptedRef.current) {
+        return;
+      }
+      exchangeAttemptedRef.current = true;
+
       try {
         // Exchange the auth code for an access token
         const tokenResponse = await authApi.exchangeCode(code);
@@ -35,6 +43,9 @@ export const CallbackPage = () => {
         
         // Fetch user profile with the new access token
         const user = await authApi.getCurrentUser();
+
+        // Seed query cache so useAuth's useQuery does not trigger redundant /v1/auth/me call
+        queryClient.setQueryData(['currentUser'], user);
         setAuth(user, tokenResponse.accessToken);
 
         // CHECK IF THERE IS AN EXPLICIT REQUEST TO MIGRATE GUEST DRAFT

@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { useAuthStore } from '../../features/auth/stores/authStore';
+import { queryClient } from './queryClient';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
@@ -88,6 +89,7 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         useAuthStore.getState().logout();
+        queryClient.clear();
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

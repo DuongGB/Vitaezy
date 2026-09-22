@@ -5,6 +5,7 @@ import { ArrowLeft, Lock, ShieldCheck, FileText, Sparkles, Layers, Shield, User 
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { useAuthStore } from '../features/auth/stores/authStore';
 import { authApi } from '../features/auth/api/authApi';
+import { queryClient } from '../shared/api/queryClient';
 import { LanguageSwitcher } from '../shared/components/LanguageSwitcher';
 import { notify } from '../shared/lib/notify';
 
@@ -77,12 +78,14 @@ export const LoginPage: React.FC = () => {
         password,
       });
 
-      // Update Zustand state
-      useAuthStore.getState().setAccessToken(tokenResponse.accessToken);
-
       // Fetch fresh profile
       const profile = await authApi.getCurrentUser();
-      useAuthStore.getState().setUser(profile);
+
+      // Seed React Query cache to avoid duplicate /v1/auth/me call
+      queryClient.setQueryData(['currentUser'], profile);
+
+      // Atomically update Zustand state
+      useAuthStore.getState().setAuth(profile, tokenResponse.accessToken);
 
       notify.success(`Đăng nhập thành công! Xin chào ${profile.name || profile.email}.`);
 

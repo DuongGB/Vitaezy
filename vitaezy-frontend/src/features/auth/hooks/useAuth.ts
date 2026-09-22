@@ -3,6 +3,7 @@ import { useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { authApi } from '../api/authApi';
+import { queryClient } from '../../../shared/api/queryClient';
 
 let sessionPromise: Promise<boolean> | null = null;
 
@@ -13,6 +14,11 @@ let sessionPromise: Promise<boolean> | null = null;
  * Once checked (even on 401 for guests), it will never retry.
  */
 export const restoreAuthSession = async (): Promise<boolean> => {
+  // Never attempt token refresh while on OAuth callback URL (code exchange is pending)
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/auth/callback')) {
+    return false;
+  }
+
   const { isInitialized, accessToken } = useAuthStore.getState();
 
   // If already authenticated or initialization already completed (guest or authed), skip!
@@ -78,6 +84,7 @@ export const useAuth = () => {
     } catch {
       // Logout API failed — clear local state anyway
     } finally {
+      queryClient.clear();
       sessionStorage.removeItem('vitaezy_migrate_guest_draft');
       sessionStorage.removeItem('vitaezy_auth_redirect');
       logout();
@@ -91,6 +98,7 @@ export const useAuth = () => {
     } catch {
       // Logout API failed — clear local state anyway
     } finally {
+      queryClient.clear();
       sessionStorage.removeItem('vitaezy_migrate_guest_draft');
       sessionStorage.removeItem('vitaezy_auth_redirect');
       logout();

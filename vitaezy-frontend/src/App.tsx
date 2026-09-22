@@ -1,21 +1,14 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import router from './router';
+import { queryClient } from './shared/api/queryClient';
 import { restoreAuthSession } from './features/auth/hooks/useAuth';
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 5 * 60 * 1000,
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
-  },
-});
-
-// Restore session from HttpOnly cookie on app load
-restoreAuthSession();
+// Restore session from HttpOnly cookie on app load (except when OAuth code exchange is pending)
+if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth/callback')) {
+  restoreAuthSession();
+}
 
 function App() {
   return (
