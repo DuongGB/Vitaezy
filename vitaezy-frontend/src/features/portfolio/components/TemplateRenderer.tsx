@@ -40,7 +40,11 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
 
   const sortedSections = [...sections].sort((a, b) => a.orderIndex - b.orderIndex);
 
-  const isTwoColumn = template.layoutConfig?.type === 'two-column';
+  const isTwoColumn = template.layoutConfig?.type === 'two-column' || template.layoutConfig?.layout === 'two-column';
+  const isDarkMode = Boolean(template.layoutConfig?.darkMode);
+
+  const effectiveBg = themeConfig.backgroundColor || (isDarkMode ? '#0f172a' : '#ffffff');
+  const effectiveText = themeConfig.textColor || (isDarkMode ? '#f8fafc' : '#111827');
 
   return (
     <div 
@@ -67,10 +71,11 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
       `}</style>
 
       <div 
-        className="max-w-5xl mx-auto p-6 md:p-10 shadow-xl rounded-xl my-4 md:my-8 theme-container transition-all"
+        className="max-w-5xl mx-auto p-6 md:p-10 shadow-xl rounded-2xl my-4 md:my-8 theme-container transition-all"
         style={{
-          backgroundColor: themeConfig.backgroundColor || '#ffffff',
-          color: themeConfig.textColor || '#111827',
+          backgroundColor: effectiveBg,
+          color: effectiveText,
+          border: isDarkMode ? '1px solid #1e293b' : '1px solid #eaeaea',
         }}
       >
         {/* Header */}
@@ -85,15 +90,31 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
         {/* Content */}
         {isTwoColumn ? (
           <div className="flex flex-col md:flex-row gap-8">
-            <div className="md:w-1/3">
-              {sortedSections.filter((_, i) => i % 3 === 0).map(section => (
-                <SectionRenderer key={section.id} section={section} />
-              ))}
+            <div className="md:w-1/3 space-y-6">
+              {sortedSections
+                .filter(s => s.type === 'SKILL' || s.type === 'EDUCATION' || s.type === 'CERTIFICATION')
+                .map(section => (
+                  <SectionRenderer key={section.id} section={section} />
+                ))}
+              {/* Fallback if no specific sidebar types */}
+              {sortedSections.filter(s => s.type === 'SKILL' || s.type === 'EDUCATION' || s.type === 'CERTIFICATION').length === 0 && (
+                sortedSections.filter((_, i) => i % 2 === 0).map(section => (
+                  <SectionRenderer key={section.id} section={section} />
+                ))
+              )}
             </div>
-            <div className="md:w-2/3">
-              {sortedSections.filter((_, i) => i % 3 !== 0).map(section => (
-                <SectionRenderer key={section.id} section={section} />
-              ))}
+            <div className="md:w-2/3 space-y-6">
+              {sortedSections
+                .filter(s => s.type !== 'SKILL' && s.type !== 'EDUCATION' && s.type !== 'CERTIFICATION')
+                .map(section => (
+                  <SectionRenderer key={section.id} section={section} />
+                ))}
+              {/* Fallback if all were in sidebar */}
+              {sortedSections.filter(s => s.type !== 'SKILL' && s.type !== 'EDUCATION' && s.type !== 'CERTIFICATION').length === 0 && (
+                sortedSections.filter((_, i) => i % 2 !== 0).map(section => (
+                  <SectionRenderer key={section.id} section={section} />
+                ))
+              )}
             </div>
           </div>
         ) : (

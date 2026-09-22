@@ -6,6 +6,9 @@ import { Template, CvSummary } from '@/types';
 import { useTemplates } from '../hooks/useTemplates';
 import { useCreatePortfolio } from '../hooks/usePortfolio';
 import { useCvList } from '@/features/cv/hooks/useCvList';
+import { TemplateThumbnail } from './TemplateThumbnail';
+import { TemplatePreviewModal } from './TemplatePreviewModal';
+import { Eye } from 'lucide-react';
 
 interface CreatePortfolioModalProps {
   isOpen: boolean;
@@ -26,6 +29,7 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
   const [selectedCvId, setSelectedCvId] = useState(defaultCvId);
   const [selectedTemplateId, setSelectedTemplateId] = useState(defaultTemplateId);
   const [slug, setSlug] = useState('');
+  const [previewTemplate, setPreviewTemplate] = useState<Template | null>(null);
 
   const { cvs, isLoading: cvsLoading } = useCvList();
   const { data: templates = [], isLoading: templatesLoading } = useTemplates();
@@ -104,28 +108,50 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
               ) : (
                 <div className="grid grid-cols-2 gap-4">
                   {templates.map((template: Template) => (
-                    <label 
+                    <div 
                       key={template.id} 
-                      className={`border rounded p-4 cursor-pointer hover:border-blue-500 ${selectedTemplateId === template.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200'}`}
+                      onClick={() => setSelectedTemplateId(template.id)}
+                      className={`border rounded-xl p-3 cursor-pointer transition-all flex flex-col justify-between ${
+                        selectedTemplateId === template.id 
+                          ? 'border-blue-600 bg-blue-50/50 shadow-xs ring-2 ring-blue-600/20' 
+                          : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50/50'
+                      }`}
                     >
-                      <input 
-                        type="radio" 
-                        name="templateId" 
-                        value={template.id} 
-                        checked={selectedTemplateId === template.id}
-                        onChange={() => setSelectedTemplateId(template.id)}
-                        className="sr-only"
-                      />
-                      <div className="h-32 bg-gray-100 rounded mb-2 flex items-center justify-center overflow-hidden">
-                        {template.thumbnailUrl ? (
-                          <img src={template.thumbnailUrl} alt={template.name} className="object-cover w-full h-full" />
-                        ) : (
-                          <span className="text-gray-400">No preview</span>
-                        )}
+                      <div className="h-28 rounded-lg mb-2 overflow-hidden border border-gray-100 relative group">
+                        <TemplateThumbnail template={template} />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPreviewTemplate(template);
+                            }}
+                            className="px-2.5 py-1 rounded-full bg-white text-xs font-medium text-gray-900 shadow-sm flex items-center gap-1 hover:bg-gray-100"
+                          >
+                            <Eye size={12} />
+                            <span>Xem trước</span>
+                          </button>
+                        </div>
                       </div>
-                      <div className="font-medium">{template.name}</div>
-                      <div className="text-xs text-gray-500">{template.category}</div>
-                    </label>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="font-semibold text-xs text-gray-900">{template.name}</div>
+                          <div className="text-[10px] font-mono text-gray-500 uppercase">{template.category}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPreviewTemplate(template);
+                          }}
+                          className="text-xs text-blue-600 hover:text-blue-800 font-medium inline-flex items-center gap-1 p-1 hover:bg-blue-50 rounded"
+                          title="Xem trước mẫu này"
+                        >
+                          <Eye size={13} />
+                        </button>
+                      </div>
+                    </div>
                   ))}
                 </div>
               )}
@@ -180,6 +206,16 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
           )}
         </div>
       </div>
+
+      <TemplatePreviewModal
+        isOpen={!!previewTemplate}
+        template={previewTemplate}
+        onClose={() => setPreviewTemplate(null)}
+        onUseTemplate={(tplId) => {
+          setSelectedTemplateId(tplId);
+          setPreviewTemplate(null);
+        }}
+      />
     </div>
   );
 };
