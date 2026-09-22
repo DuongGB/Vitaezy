@@ -13,8 +13,11 @@ import java.util.UUID;
 
 public interface PortfolioRepository extends JpaRepository<Portfolio, UUID> {
     
-    @EntityGraph(attributePaths = {"cv", "template"})
+    @EntityGraph(attributePaths = {"cv", "template", "cv.sections", "user"})
     Optional<Portfolio> findBySlug(String slug);
+
+    @EntityGraph(attributePaths = {"cv", "template", "cv.sections", "user"})
+    Optional<Portfolio> findWithDetailsById(UUID id);
 
     Optional<Portfolio> findByUserIdAndCvId(UUID userId, UUID cvId);
 

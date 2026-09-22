@@ -155,7 +155,8 @@ public class PortfolioService {
 
     @Transactional(readOnly = true)
     public PortfolioDetailDto getPortfolioDetail(UUID portfolioId, UUID userId) {
-        Portfolio portfolio = portfolioRepository.findById(portfolioId)
+        Portfolio portfolio = portfolioRepository.findWithDetailsById(portfolioId)
+                .or(() -> portfolioRepository.findById(portfolioId))
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio", "id", portfolioId));
 
         if (!portfolio.getUser().getId().equals(userId)) {
@@ -197,10 +198,21 @@ public class PortfolioService {
         portfolio.setViewCount(portfolio.getViewCount() + 1);
         portfolioRepository.incrementViewCount(portfolio.getId());
 
+        // Strictly check if template allows photos (e.g. Developer Dark and Corporate Classic ban photos)
+        boolean showPhoto = true;
+        if (portfolio.getTemplate() != null && portfolio.getTemplate().getLayoutConfig() != null) {
+            Object showPhotoVal = portfolio.getTemplate().getLayoutConfig().get("showPhoto");
+            if (showPhotoVal instanceof Boolean b && !b) {
+                showPhoto = false;
+            }
+        }
+
+        String avatarUrl = showPhoto ? portfolio.getUser().getAvatarUrl() : null;
+
         return new PublicPortfolioDto(
                 portfolio.getSlug(),
                 portfolio.getUser().getName(),
-                portfolio.getUser().getAvatarUrl(),
+                avatarUrl,
                 CvDto.from(portfolio.getCv()),
                 TemplateDto.from(portfolio.getTemplate()),
                 portfolio.getThemeConfig()
