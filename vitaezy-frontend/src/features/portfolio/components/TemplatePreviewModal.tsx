@@ -7,6 +7,7 @@ import { getTemplateSampleData } from '../utils/templateSampleData';
 import { useCvList } from '@/features/cv/hooks/useCvList';
 import { getCvDetail } from '@/features/cv/api/cvApi';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { useGuestCvStore } from '@/features/cv/hooks/useGuestCvStore';
 import { LoadingSpinner } from '@/shared/ui/LoadingSpinner';
 import { 
   X, 
@@ -32,7 +33,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
   onUseTemplate,
 }) => {
   const { t } = useTranslation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [deviceMode, setDeviceMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [selectedUserCvId, setSelectedUserCvId] = useState<string>(''); // '' means using sample data
 
@@ -77,12 +78,20 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
   let renderUserName: string = sampleData.userName;
   let renderUserAvatar: string | null = sampleData.userAvatar;
   let renderCvTitle: string = sampleData.cvTitle;
+  let renderTargetPosition: string = sampleData.cvTitle;
 
   if (selectedUserCvId && userCvDetail?.data) {
     const cvData = userCvDetail.data;
     renderSections = cvData.sections || [];
     renderCvTitle = cvData.title || sampleData.cvTitle;
-    renderUserName = cvData.title || sampleData.userName;
+    renderTargetPosition = cvData.targetPosition || cvData.title || sampleData.cvTitle;
+    
+    const guestStore = useGuestCvStore.getState();
+    renderUserName = guestStore.personalInfo.fullName || user?.name || cvData.title || sampleData.userName;
+    
+    // STRICT: Only show avatar if CV actually has an avatar photo!
+    const cvPhoto = guestStore.personalInfo?.avatarUrl;
+    renderUserAvatar = cvPhoto && cvPhoto.trim() !== '' ? cvPhoto : null;
   }
 
   // Device Frame widths
@@ -255,6 +264,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
                 userName={renderUserName}
                 userAvatar={renderUserAvatar}
                 cvTitle={renderCvTitle}
+                targetPosition={renderTargetPosition}
               />
             </div>
           )}

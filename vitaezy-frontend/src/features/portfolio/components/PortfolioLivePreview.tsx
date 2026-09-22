@@ -20,6 +20,7 @@ interface PortfolioLivePreviewProps {
   userName?: string;
   userAvatar?: string | null;
   cvTitle?: string;
+  targetPosition?: string;
   slug?: string;
 }
 
@@ -30,6 +31,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
   userName,
   userAvatar,
   cvTitle,
+  targetPosition,
   slug,
 }) => {
   const { t } = useTranslation();
@@ -204,6 +206,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
                   userName={userName}
                   userAvatar={userAvatar}
                   cvTitle={cvTitle}
+                  targetPosition={targetPosition}
                 />
               </div>
             </div>
@@ -232,6 +235,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
                     userName={userName}
                     userAvatar={userAvatar}
                     cvTitle={cvTitle}
+                    targetPosition={targetPosition}
                   />
                 </div>
               </div>
@@ -259,6 +263,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
                     userName={userName}
                     userAvatar={userAvatar}
                     cvTitle={cvTitle}
+                    targetPosition={targetPosition}
                   />
                 </div>
 

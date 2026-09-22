@@ -95,7 +95,7 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
   // Auto-generate slug suggestion when selecting a CV or user
   const handleAutoGenerateSlug = () => {
     const selectedCv = cvs.find((c) => c.id === selectedCvId);
-    const seed = selectedCv?.title || currentUser?.name || 'my-portfolio';
+    const seed = currentUser?.name || selectedCv?.targetPosition || selectedCv?.title || 'my-portfolio';
     const autoSlug = slugifyClient(seed);
     setSlug(autoSlug);
   };

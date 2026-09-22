@@ -38,6 +38,7 @@ export const PublicPortfolioPage: React.FC = () => {
       userName={data.userName}
       userAvatar={data.userAvatar}
       cvTitle={data.cv.title}
+      targetPosition={data.cv.targetPosition || data.cv.title}
     />
   );
 };

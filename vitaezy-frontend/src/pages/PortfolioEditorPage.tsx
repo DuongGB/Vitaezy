@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { ThemeConfig } from '@/types';
 import { useAuthStore } from '../features/auth/stores/authStore';
+import { useGuestCvStore } from '../features/cv/hooks/useGuestCvStore';
 import { notify } from '@/shared/lib/notify';
 import { LanguageSwitcher } from '@/shared/components/LanguageSwitcher';
 
@@ -324,15 +325,27 @@ export const PortfolioEditorPage: React.FC = () => {
         />
 
         {/* Right Studio Canvas Live Preview */}
-        <PortfolioLivePreview
-          sections={portfolio.cv?.sections || []}
-          template={currentTemplate}
-          themeConfig={localTheme}
-          userName={currentUser?.name || 'Tên ứng viên'}
-          userAvatar={currentUser?.avatarUrl}
-          cvTitle={cvTitle}
-          slug={activeSlug}
-        />
+        {(() => {
+          const guestCv = useGuestCvStore.getState();
+          // STRICT RULE: If CV doesn't have an avatar photo, effectiveAvatar MUST be null!
+          const cvPhoto = guestCv.personalInfo?.avatarUrl;
+          const effectiveAvatar = cvPhoto && cvPhoto.trim() !== '' ? cvPhoto : null;
+          const candidateName = guestCv.personalInfo?.fullName || currentUser?.name || 'Tên ứng viên';
+          const candidatePosition = portfolio.cv?.targetPosition || guestCv.targetPosition || cvTitle;
+
+          return (
+            <PortfolioLivePreview
+              sections={portfolio.cv?.sections || []}
+              template={currentTemplate}
+              themeConfig={localTheme}
+              userName={candidateName}
+              userAvatar={effectiveAvatar}
+              cvTitle={cvTitle}
+              targetPosition={candidatePosition}
+              slug={activeSlug}
+            />
+          );
+        })()}
       </div>
     </div>
   );
