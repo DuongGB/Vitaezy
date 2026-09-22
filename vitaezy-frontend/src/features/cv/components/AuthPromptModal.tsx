@@ -20,10 +20,12 @@ export const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
   const backendBaseUrl = import.meta.env.VITE_BACKEND_URL || '';
 
   const handleGithubLogin = () => {
+    sessionStorage.setItem('vitaezy_migrate_guest_draft', 'true');
     window.location.href = `${backendBaseUrl}/oauth2/authorization/github`;
   };
 
   const handleGoogleLogin = () => {
+    sessionStorage.setItem('vitaezy_migrate_guest_draft', 'true');
     window.location.href = `${backendBaseUrl}/oauth2/authorization/google`;
   };
 

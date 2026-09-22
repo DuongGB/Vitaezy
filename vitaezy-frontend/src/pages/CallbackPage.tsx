@@ -37,9 +37,12 @@ export const CallbackPage = () => {
         const user = await authApi.getCurrentUser();
         setAuth(user, tokenResponse.accessToken);
 
-        // CHECK IF THERE IS A PENDING GUEST DRAFT TO MIGRATE
+        // CHECK IF THERE IS AN EXPLICIT REQUEST TO MIGRATE GUEST DRAFT
+        const shouldMigrateDraft = sessionStorage.getItem('vitaezy_migrate_guest_draft') === 'true';
+        sessionStorage.removeItem('vitaezy_migrate_guest_draft');
+
         const savedDraft = localStorage.getItem('vitaezy_guest_cv_draft');
-        if (savedDraft) {
+        if (shouldMigrateDraft && savedDraft) {
           try {
             const parsed = JSON.parse(savedDraft);
             const draftState = parsed.state;
@@ -69,8 +72,23 @@ export const CallbackPage = () => {
             console.warn('Lỗi khi tự động di chuyển bản nháp:', migrateErr);
           }
         }
-        
-        navigate('/dashboard', { replace: true });
+        // Check if there was a saved redirect destination before OAuth
+        const returnUrl = sessionStorage.getItem('vitaezy_auth_redirect');
+        if (returnUrl) {
+          sessionStorage.removeItem('vitaezy_auth_redirect');
+          if (returnUrl !== '/login') {
+            navigate(returnUrl, { replace: true });
+            return;
+          }
+        }
+
+        // Role-based routing: Admin -> /admin/users, Regular User -> Homepage /
+        if (user.role === 'ADMIN') {
+          navigate('/admin/users', { replace: true });
+          return;
+        }
+
+        navigate('/', { replace: true });
       } catch (err) {
         console.error('Failed to exchange auth code:', err);
         setError('Đăng nhập thất bại. Vui lòng thử đăng nhập lại.');

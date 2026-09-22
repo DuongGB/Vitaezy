@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Lock, ShieldCheck, FileText, Sparkles, Layers, Shield, User as UserIcon, AlertCircle } from 'lucide-react';
 import { useAuth } from '../features/auth/hooks/useAuth';
@@ -12,6 +12,12 @@ export const LoginPage: React.FC = () => {
   const { t } = useTranslation();
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Determine intended destination if redirected from a protected route, defaulting to homepage '/'
+  const fromLocation = (location.state as { from?: { pathname: string; search?: string } })?.from;
+  const fromTarget = fromLocation ? `${fromLocation.pathname}${fromLocation.search || ''}` : null;
+  const destination = fromTarget && fromTarget !== '/login' ? fromTarget : '/';
 
   // Tab mode: 'social' or 'admin'
   const [authMode, setAuthMode] = useState<'social' | 'admin'>('social');
@@ -26,7 +32,7 @@ export const LoginPage: React.FC = () => {
     if (user?.role === 'ADMIN') {
       return <Navigate to="/admin/users" replace />;
     }
-    return <Navigate to="/" replace />;
+    return <Navigate to={destination} replace />;
   }
 
   const handleBack = () => {
@@ -40,10 +46,16 @@ export const LoginPage: React.FC = () => {
   const backendBaseUrl = import.meta.env.VITE_BACKEND_URL || '';
 
   const handleGithubLogin = () => {
+    if (fromTarget && fromTarget !== '/login') {
+      sessionStorage.setItem('vitaezy_auth_redirect', fromTarget);
+    }
     window.location.href = `${backendBaseUrl}/oauth2/authorization/github`;
   };
 
   const handleGoogleLogin = () => {
+    if (fromTarget && fromTarget !== '/login') {
+      sessionStorage.setItem('vitaezy_auth_redirect', fromTarget);
+    }
     window.location.href = `${backendBaseUrl}/oauth2/authorization/google`;
   };
 
@@ -76,9 +88,9 @@ export const LoginPage: React.FC = () => {
 
       // Route accordingly
       if (profile.role === 'ADMIN') {
-        navigate('/admin/users');
+        navigate(destination.startsWith('/admin') ? destination : '/admin/users', { replace: true });
       } else {
-        navigate('/dashboard');
+        navigate(destination, { replace: true });
       }
     } catch (err: any) {
       let msg = 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại dịch vụ backend.';

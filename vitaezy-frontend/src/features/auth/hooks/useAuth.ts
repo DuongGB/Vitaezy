@@ -78,6 +78,8 @@ export const useAuth = () => {
     } catch {
       // Logout API failed — clear local state anyway
     } finally {
+      sessionStorage.removeItem('vitaezy_migrate_guest_draft');
+      sessionStorage.removeItem('vitaezy_auth_redirect');
       logout();
       navigate('/');
     }
@@ -89,6 +91,8 @@ export const useAuth = () => {
     } catch {
       // Logout API failed — clear local state anyway
     } finally {
+      sessionStorage.removeItem('vitaezy_migrate_guest_draft');
+      sessionStorage.removeItem('vitaezy_auth_redirect');
       logout();
       navigate('/');
     }
