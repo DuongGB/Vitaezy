@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import { WordCropMarks } from './WordCropMarks';
 import { computeWordPages, A4_PAGE_HEIGHT_PX } from '../utils/wordPaginationEngine';
+import { printCvDocument } from '../utils/printCv';
 
 // BORDER STYLES PRESETS
 const BORDER_STYLE_CONFIG: Record<WordBorderStyle, { label: string; borderClass: string; cssStyle: React.CSSProperties }> = {
@@ -100,7 +101,27 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
     const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
     const ctrlKey = isMac ? e.metaKey : e.ctrlKey;
 
-    if (ctrlKey) {
+    // 1. COMBINED SHORTCUTS WITH CTRL + SHIFT
+    if (ctrlKey && e.shiftKey) {
+      const key = e.key.toLowerCase();
+      // Ctrl + Shift + L -> Bullet List (Unordered List)
+      if (key === 'l') {
+        e.preventDefault();
+        document.execCommand('insertUnorderedList', false);
+        handleInput();
+        return;
+      }
+      // Ctrl + Shift + 7 (or &) -> Numbered List (Ordered List)
+      if (e.key === '7' || e.key === '&' || e.code === 'Digit7') {
+        e.preventDefault();
+        document.execCommand('insertOrderedList', false);
+        handleInput();
+        return;
+      }
+    }
+
+    // 2. STANDARD CTRL SHORTCUTS (WITHOUT SHIFT)
+    if (ctrlKey && !e.shiftKey) {
       switch (e.key.toLowerCase()) {
         case 'b':
           e.preventDefault();
@@ -163,8 +184,13 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
           setTimeout(handleInput, 0);
           break;
         case 'y':
-          // Let native redo occur, update on next tick
-          setTimeout(handleInput, 0);
+          e.preventDefault();
+          document.execCommand('redo', false);
+          handleInput();
+          break;
+        case 'p':
+          e.preventDefault();
+          printCvDocument();
           break;
         case ' ':
         case '\\':
@@ -173,6 +199,11 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
           handleInput();
           break;
         default:
+          if (e.code === 'Space') {
+            e.preventDefault();
+            document.execCommand('removeFormat', false);
+            handleInput();
+          }
           break;
       }
     } else if (e.key === 'Tab') {
@@ -471,10 +502,29 @@ export const WordDocumentCanvas: React.FC = () => {
       const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
       const ctrlKey = isMac ? e.metaKey : e.ctrlKey;
 
-      // F1 or Ctrl+/ -> Open Word Shortcuts Cheatsheet
+      // Escape -> Close any open modals
+      if (e.key === 'Escape') {
+        if (isShortcutModalOpen) {
+          setIsShortcutModalOpen(false);
+          return;
+        }
+        if (isLinkModalOpen) {
+          setIsLinkModalOpen(false);
+          return;
+        }
+      }
+
+      // F1 or Ctrl+/ -> Open / Toggle Word Shortcuts Cheatsheet
       if (e.key === 'F1' || (ctrlKey && e.key === '/')) {
         e.preventDefault();
         setIsShortcutModalOpen((prev) => !prev);
+        return;
+      }
+
+      // Ctrl+P -> Print / Export PDF via standard A4 engine
+      if (ctrlKey && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        printCvDocument();
         return;
       }
 
@@ -488,7 +538,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
+  }, [isShortcutModalOpen, isLinkModalOpen]);
 
   // REAL-TIME WORD AND CHARACTER COUNT CALCULATION
   const { wordCount, charCount } = useMemo(() => {
@@ -1625,129 +1675,177 @@ export const WordDocumentCanvas: React.FC = () => {
 
       {/* WORD SHORTCUTS CHEAT-SHEET MODAL (F1 / Ctrl+/) */}
       {isShortcutModalOpen && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in no-print">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <Keyboard className="w-5 h-5 text-blue-600" />
-                <h3 className="font-bold text-base text-slate-900">Bảng Phím Tắt Chuẩn Microsoft Word</h3>
+        <div 
+          className="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200 no-print"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsShortcutModalOpen(false);
+          }}
+        >
+          <div 
+            className="bg-white rounded-2xl shadow-2xl border border-zinc-200/90 w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* 1. FIXED HEADER */}
+            <div className="px-6 py-4 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/60 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-[#111111] text-white flex items-center justify-center shadow-xs">
+                  <Keyboard className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-sm text-zinc-900 tracking-tight">
+                      Bảng Phím Tắt Soạn Thảo Word
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-100 text-zinc-600 border border-zinc-200/60 font-mono">
+                      16 phím tắt
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-zinc-500 mt-0.5">
+                    Hệ thống phím tắt chuẩn Microsoft Word trên canvas CV Vitaezy
+                  </p>
+                </div>
               </div>
               <button 
                 onClick={() => setIsShortcutModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors cursor-pointer"
+                title="Đóng (Esc)"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-4 text-xs">
-              {/* Định dạng văn bản */}
+            {/* 2. SCROLLABLE BODY (Independent scroll, smooth scrollbar) */}
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6 [scrollbar-width:thin] text-xs">
+              {/* Nhóm 1: Định dạng văn bản */}
               <div>
-                <h4 className="font-bold text-slate-800 uppercase tracking-wider mb-2 text-[11px] text-blue-700">
-                  1. Định dạng văn bản (Formatting)
-                </h4>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">In đậm (Bold)</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + B</kbd>
+                <div className="flex items-center gap-2 mb-2.5">
+                  <span className="text-[10px] font-mono font-bold text-zinc-400">01</span>
+                  <h4 className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider">
+                    Định dạng văn bản (Formatting)
+                  </h4>
+                  <span className="h-px bg-zinc-100 flex-1 ml-1" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">In đậm (Bold)</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + B</kbd>
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">In nghiêng (Italic)</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + I</kbd>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">In nghiêng (Italic)</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + I</kbd>
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">Gạch chân (Underline)</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + U</kbd>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">Gạch chân (Underline)</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + U</kbd>
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">Xóa định dạng</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + Space</kbd>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">Xóa định dạng</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + Space</kbd>
                   </div>
                 </div>
               </div>
 
-              {/* Căn lề */}
+              {/* Nhóm 2: Căn chỉnh đoạn văn */}
               <div>
-                <h4 className="font-bold text-slate-800 uppercase tracking-wider mb-2 text-[11px] text-blue-700">
-                  2. Căn chỉnh đoạn văn (Alignment)
-                </h4>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">Căn lề trái</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + L</kbd>
+                <div className="flex items-center gap-2 mb-2.5">
+                  <span className="text-[10px] font-mono font-bold text-zinc-400">02</span>
+                  <h4 className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider">
+                    Căn chỉnh đoạn văn (Alignment)
+                  </h4>
+                  <span className="h-px bg-zinc-100 flex-1 ml-1" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">Căn lề trái</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + L</kbd>
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">Căn giữa</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + E</kbd>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">Căn giữa</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + E</kbd>
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">Căn lề phải</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + R</kbd>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">Căn lề phải</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + R</kbd>
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">Căn đều hai bên</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + J</kbd>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">Căn đều hai bên</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + J</kbd>
                   </div>
                 </div>
               </div>
 
-              {/* Danh sách & Thụt lề */}
+              {/* Nhóm 3: Danh sách & Thụt lề */}
               <div>
-                <h4 className="font-bold text-slate-800 uppercase tracking-wider mb-2 text-[11px] text-blue-700">
-                  3. Danh sách & Thụt lề (Indentation)
-                </h4>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">Tăng thụt lề</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Tab</kbd>
+                <div className="flex items-center gap-2 mb-2.5">
+                  <span className="text-[10px] font-mono font-bold text-zinc-400">03</span>
+                  <h4 className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider">
+                    Danh sách & Thụt lề (Lists & Indent)
+                  </h4>
+                  <span className="h-px bg-zinc-100 flex-1 ml-1" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">Tăng thụt lề</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Tab</kbd>
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">Giảm thụt lề</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Shift + Tab</kbd>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">Giảm thụt lề</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Shift + Tab</kbd>
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">Danh sách chấm</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl+Shift+L</kbd>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">Danh sách chấm</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + Shift + L</kbd>
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">Danh sách số</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl+Shift+7</kbd>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">Danh sách số</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + Shift + 7</kbd>
                   </div>
                 </div>
               </div>
 
-              {/* Thao tác chung */}
+              {/* Nhóm 4: Thao tác chung */}
               <div>
-                <h4 className="font-bold text-slate-800 uppercase tracking-wider mb-2 text-[11px] text-blue-700">
-                  4. Thao tác chung (Utilities)
-                </h4>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">Chèn Link liên kết</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + K</kbd>
+                <div className="flex items-center gap-2 mb-2.5">
+                  <span className="text-[10px] font-mono font-bold text-zinc-400">04</span>
+                  <h4 className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider">
+                    Thao tác & Tiện ích (Utilities)
+                  </h4>
+                  <span className="h-px bg-zinc-100 flex-1 ml-1" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">Chèn Link liên kết</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + K</kbd>
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">Hoàn tác (Undo)</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + Z</kbd>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">Hoàn tác (Undo)</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + Z</kbd>
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">Làm lại (Redo)</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + Y</kbd>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">Làm lại (Redo)</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + Y</kbd>
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded-lg border border-slate-200">
-                    <span className="font-medium text-slate-700">In / Xuất PDF</span>
-                    <kbd className="px-2 py-0.5 bg-white border rounded shadow-xs font-mono font-bold">Ctrl + P</kbd>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">In / Xuất PDF A4</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + P</kbd>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="mt-6 pt-3 border-t flex justify-end">
+            {/* 3. FIXED FOOTER - GUARANTEED NEVER CUT OFF */}
+            <div className="px-6 py-3.5 border-t border-zinc-100 bg-zinc-50/90 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2 text-[11px] text-zinc-500">
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className="hidden sm:inline">Phím tắt nhanh: <kbd className="px-1.5 py-0.5 bg-white border border-zinc-200 rounded text-[10px] font-mono text-zinc-700 font-semibold shadow-2xs">F1</kbd> để bật/tắt</span>
+                <span className="sm:hidden">Nhấn <kbd className="px-1.5 py-0.5 bg-white border border-zinc-200 rounded text-[10px] font-mono text-zinc-700 font-semibold shadow-2xs">Esc</kbd> để đóng</span>
+              </div>
               <button
                 onClick={() => setIsShortcutModalOpen(false)}
-                className="px-4 py-2 bg-[#111111] hover:bg-slate-800 text-white rounded-lg font-medium text-xs transition-colors"
+                className="px-4 py-2 bg-[#111111] hover:bg-zinc-800 active:scale-[0.98] text-white rounded-xl font-medium text-xs transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
               >
-                Đã hiểu (Esc)
+                <span>Đã hiểu</span>
+                <kbd className="text-[10px] font-mono text-zinc-400 bg-zinc-800/80 px-1.5 py-0.5 rounded">Esc</kbd>
               </button>
             </div>
           </div>
