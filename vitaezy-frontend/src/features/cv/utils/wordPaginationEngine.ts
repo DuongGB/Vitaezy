@@ -22,6 +22,7 @@ export interface ComputeWordPagesOptions {
   docMarginBottom?: number;
   docLayout?: string;
   docLineHeight?: string;
+  sectionSpacing?: string;
 }
 
 interface EstimateItemOptions {
@@ -177,7 +178,8 @@ export const computeWordPages = (
 
   const TITLE_HEIGHT = Math.round(36 * fontScale); // Heading input + pb-1 + mb-3
   const SECTION_PADDING = 20; // p-2.5 on section container (10px top + 10px bottom)
-  const SECTION_GAP = 16;     // space-y-4 between sections
+  const spacingMode = options?.sectionSpacing || 'normal';
+  const SECTION_GAP = spacingMode === 'compact' ? 10 : spacingMode === 'relaxed' ? 24 : 16;
   const ADD_BUTTON_HEIGHT = 26; // "+ Add ..." button on the last chunk
 
   // Helper to pack a list of sections into pages for a single column flow

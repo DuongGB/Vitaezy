@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useGuestCvStore, WordFont, WordFontSize, WordMargins } from '../hooks/useGuestCvStore';
+import { useGuestCvStore, WordFont, WordFontSize, WordMargins, WordSectionSpacing } from '../hooks/useGuestCvStore';
 import { ProfessionType, PROFESSIONS } from '../utils/industryPresets';
 import { printCvDocument } from '../utils/printCv';
 import { SectionType } from '../../../types';
@@ -29,6 +29,7 @@ interface WordToolbarProps {
   onOpenAi: () => void;
   onSaveCv: () => void;
   isSaving: boolean;
+  saveButtonText?: string;
 }
 
 export const WordToolbar: React.FC<WordToolbarProps> = ({
@@ -36,6 +37,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
   onOpenAi,
   onSaveCv,
   isSaving,
+  saveButtonText,
 }) => {
   const { t } = useTranslation();
   const {
@@ -47,6 +49,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
     docMarginBottom,
     docLayout,
     docAlign,
+    sectionSpacing,
     zoomLevel,
     showRuler,
     setProfession,
@@ -57,6 +60,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
     setDocMarginBottom,
     setDocLayout,
     setDocAlign,
+    setSectionSpacing,
     setZoomLevel,
     setShowRuler,
     addSection,
@@ -359,7 +363,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#111111] text-white font-medium hover:bg-[#2C2C2C] transition-colors shadow-sm ml-1"
           >
             <Save className="w-3.5 h-3.5" />
-            <span>{isSaving ? t('editor.saving', 'Đang lưu...') : t('editor.saveToAccount', 'Lưu vào Tài khoản')}</span>
+            <span>{isSaving ? t('editor.saving', 'Đang lưu...') : (saveButtonText || t('editor.saveToAccount', 'Lưu vào Tài khoản'))}</span>
           </button>
         </div>
       </div>
@@ -445,6 +449,18 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
             <option value="normal">{t('editor.marginNormal', 'Lề: Chuẩn (2.0 cm)')}</option>
             <option value="narrow">{t('editor.marginNarrow', 'Lề: Hẹp (1.2 cm)')}</option>
             <option value="wide">{t('editor.marginWide', 'Lề: Rộng (2.5 cm)')}</option>
+          </select>
+
+          {/* Section Spacing */}
+          <select
+            value={sectionSpacing}
+            onChange={(e) => setSectionSpacing(e.target.value as WordSectionSpacing)}
+            className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus:outline-none"
+            title="Khoảng cách giữa các khối (Section spacing)"
+          >
+            <option value="compact">Giãn khối: Gọn (10px)</option>
+            <option value="normal">Giãn khối: Chuẩn (16px)</option>
+            <option value="relaxed">Giãn khối: Rộng (24px)</option>
           </select>
 
           {/* Custom Top/Bottom Margin Adjuster Button & Popover */}

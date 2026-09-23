@@ -236,6 +236,49 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
   );
 };
 
+interface WordAutoInputProps {
+  value: string;
+  onChange: (val: string) => void;
+  placeholder?: string;
+  className?: string;
+  align?: 'left' | 'right';
+  minWidth?: string;
+  minChars?: number;
+}
+
+const WordAutoInput: React.FC<WordAutoInputProps> = ({
+  value = '',
+  onChange,
+  placeholder = '',
+  className = '',
+  align = 'left',
+  minWidth = 'auto',
+  minChars = 8,
+}) => {
+  const displayLength = Math.max((value || '').length, (placeholder || '').length, minChars);
+
+  return (
+    <input
+      type="text"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      size={displayLength + 3}
+      style={{
+        width: `${displayLength + 4}ch`,
+        minWidth: minWidth,
+        maxWidth: '100%',
+        paddingRight: align === 'right' ? '12px' : '2px',
+        paddingLeft: '2px',
+        boxSizing: 'border-box',
+      }}
+      className={`bg-transparent border-none focus:bg-blue-50/50 focus:outline-none rounded [field-sizing:content] ${
+        align === 'right' ? 'text-right' : 'text-left'
+      } ${className}`}
+    />
+  );
+};
+
 export const WordDocumentCanvas: React.FC = () => {
   const { t, i18n } = useTranslation();
   const {
@@ -250,6 +293,7 @@ export const WordDocumentCanvas: React.FC = () => {
     docLayout,
     docAlign,
     docLineHeight,
+    sectionSpacing,
     zoomLevel,
     headerBorderStyle,
     headerBorderColor,
@@ -261,9 +305,31 @@ export const WordDocumentCanvas: React.FC = () => {
     setHeaderBorderStyle,
     setHeaderBorderColor,
     setDocLineHeight,
+    setSectionSpacing,
     setZoomLevel,
     translateCvToLanguage,
   } = useGuestCvStore();
+
+  // Dynamic Spacing classes according to sectionSpacing
+  const sectionGapClass = 
+    sectionSpacing === 'compact' ? 'space-y-2.5' :
+    sectionSpacing === 'relaxed' ? 'space-y-6' : 'space-y-4';
+
+  const itemGapClass = 
+    sectionSpacing === 'compact' ? 'space-y-2' :
+    sectionSpacing === 'relaxed' ? 'space-y-4.5' : 'space-y-3';
+
+  const sectionPaddingClass = 
+    sectionSpacing === 'compact' ? 'p-1.5 -mx-1.5' :
+    sectionSpacing === 'relaxed' ? 'p-3 -mx-3' : 'p-2.5 -mx-2.5';
+
+  const headerTitleMbClass = 
+    sectionSpacing === 'compact' ? 'mb-2' :
+    sectionSpacing === 'relaxed' ? 'mb-4' : 'mb-3';
+
+  const headerDividerClass = 
+    sectionSpacing === 'compact' ? 'my-2.5' :
+    sectionSpacing === 'relaxed' ? 'my-5' : 'my-3.5';
 
   // Auto-translate ALL CV content (titles, target position, summaries, roles, skills, education) when language switches (vi <-> en)
   const prevLangRef = useRef(i18n.language && i18n.language.startsWith('en') ? 'en' : 'vi');
@@ -285,8 +351,9 @@ export const WordDocumentCanvas: React.FC = () => {
       docMarginBottom, 
       docLayout,
       docLineHeight,
+      sectionSpacing,
     });
-  }, [personalInfo, sections, docFontSize, docMargins, docMarginTop, docMarginBottom, docLayout, docLineHeight]);
+  }, [personalInfo, sections, docFontSize, docMargins, docMarginTop, docMarginBottom, docLayout, docLineHeight, sectionSpacing]);
 
   const totalPages = pages.length;
   const isSinglePage = totalPages === 1;
@@ -585,7 +652,7 @@ export const WordDocumentCanvas: React.FC = () => {
     return (
       <div 
         key={idx} 
-        className="group/section relative transition-all rounded-lg p-2.5 -mx-2.5 hover:bg-slate-50/80 border border-transparent hover:border-slate-200/90"
+        className={`group/section relative transition-all rounded-lg ${sectionPaddingClass} hover:bg-slate-50/80 border border-transparent hover:border-slate-200/90`}
       >
         {/* Floating Word Action Toolbar on Hover */}
         <div className="absolute top-1 right-1 opacity-0 group-hover/section:opacity-100 transition-opacity bg-white border border-[#CBD5E1] rounded-lg shadow-md flex items-center gap-0.5 p-1 z-20 no-print">
@@ -665,7 +732,7 @@ export const WordDocumentCanvas: React.FC = () => {
         {/* Section Heading (Word-like Customizable Heading) */}
         {showTitle && (
           <div 
-            className="flex items-center gap-2 pb-1 mb-3 transition-colors"
+            className={`flex items-center gap-2 pb-1 ${headerTitleMbClass} transition-colors pr-24`}
             style={headerBorderCustomStyle}
           >
             <div className="shrink-0" style={{ color: headerBorderColor || '#111111' }}>
@@ -689,7 +756,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
         {/* 1. EXPERIENCE BLOCK */}
         {section.type === 'EXPERIENCE' && (
-          <div className="space-y-4">
+          <div className={itemGapClass}>
             {itemsToRender.map(({ item, origIdx }) => (
               <div key={item.id || origIdx} className="group/item relative space-y-1">
                 <button
@@ -709,12 +776,14 @@ export const WordDocumentCanvas: React.FC = () => {
                     placeholder={t('canvas.rolePlaceholder', 'Chức danh đảm nhiệm...')}
                     className="font-bold text-xs sm:text-sm text-[#111111] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0"
                   />
-                  <input
-                    type="text"
+                  <WordAutoInput
                     value={item.duration}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'duration', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'duration', val)}
                     placeholder={t('canvas.durationPlaceholder', 'Thời gian (2022 - Hiện tại)...')}
-                    className={`text-xs text-[#787774] font-normal ${isSidebar ? 'text-left' : 'sm:text-right'} bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded shrink-0 min-w-[120px]`}
+                    align={isSidebar ? 'left' : 'right'}
+                    className={`text-xs text-[#787774] font-normal ${isSidebar ? 'text-left' : 'sm:text-right'} shrink-0`}
+                    minWidth="100px"
+                    minChars={12}
                   />
                 </div>
 
@@ -832,7 +901,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
         {/* 3. EDUCATION BLOCK */}
         {section.type === 'EDUCATION' && (
-          <div className="space-y-3">
+          <div className={itemGapClass}>
             {itemsToRender.map(({ item, origIdx }) => (
               <div key={item.id || origIdx} className="group/item relative space-y-1">
                 <button
@@ -850,12 +919,14 @@ export const WordDocumentCanvas: React.FC = () => {
                     placeholder={t('canvas.degreePlaceholder', 'Bằng cấp / Ngành học...')}
                     className="font-bold text-xs sm:text-sm bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0"
                   />
-                  <input
-                    type="text"
+                  <WordAutoInput
                     value={item.year}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'year', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'year', val)}
                     placeholder={t('canvas.yearPlaceholder', 'Niên khóa...')}
-                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left font-normal' : 'sm:text-right'} bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded shrink-0 min-w-[90px]`}
+                    align={isSidebar ? 'left' : 'right'}
+                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left font-normal' : 'sm:text-right'} shrink-0`}
+                    minWidth="80px"
+                    minChars={9}
                   />
                 </div>
                 <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} text-xs text-slate-600`}>
@@ -866,12 +937,14 @@ export const WordDocumentCanvas: React.FC = () => {
                     placeholder={t('canvas.institutionPlaceholder', 'Tên trường / Học viện...')}
                     className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0 font-medium"
                   />
-                  <input
-                    type="text"
+                  <WordAutoInput
                     value={item.score || ''}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'score', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'score', val)}
                     placeholder={t('canvas.scorePlaceholder', 'Xếp loại / GPA...')}
-                    className={`${isSidebar ? 'text-left' : 'sm:text-right'} italic bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded shrink-0 min-w-[90px]`}
+                    align={isSidebar ? 'left' : 'right'}
+                    className={`${isSidebar ? 'text-left' : 'sm:text-right'} italic shrink-0`}
+                    minWidth="90px"
+                    minChars={16}
                   />
                 </div>
               </div>
@@ -890,7 +963,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
         {/* 4. PROJECTS BLOCK */}
         {section.type === 'PROJECT' && (
-          <div className="space-y-3">
+          <div className={itemGapClass}>
             {itemsToRender.map(({ item, origIdx }) => (
               <div key={item.id || origIdx} className="group/item relative space-y-1">
                 <button
@@ -915,12 +988,14 @@ export const WordDocumentCanvas: React.FC = () => {
                       </a>
                     )}
                   </div>
-                  <input
-                    type="text"
+                  <WordAutoInput
                     value={item.role}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'role', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'role', val)}
                     placeholder={t('canvas.projectRolePlaceholder', 'Vai trò chính...')}
-                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left' : 'sm:text-right'} bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded shrink-0 min-w-[120px]`}
+                    align={isSidebar ? 'left' : 'right'}
+                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left' : 'sm:text-right'} shrink-0`}
+                    minWidth="100px"
+                    minChars={14}
                   />
                 </div>
                 {/* Project Rich Description */}
@@ -947,7 +1022,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
         {/* 5. CERTIFICATION & CUSTOM */}
         {(section.type === 'CERTIFICATION' || section.type === 'CUSTOM') && (
-          <div className="space-y-2">
+          <div className={itemGapClass}>
             {itemsToRender.map(({ item, origIdx }) => (
               <div key={item.id || origIdx} className={`group/item relative flex ${isSidebar ? 'flex-col items-start gap-0.5' : 'items-center justify-between gap-2'} text-xs`}>
                 <div className="flex items-center gap-1.5 w-full">
@@ -975,12 +1050,14 @@ export const WordDocumentCanvas: React.FC = () => {
                   </button>
                 </div>
                 {item.year !== undefined && (
-                  <input
-                    type="text"
+                  <WordAutoInput
                     value={item.year}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'year', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'year', val)}
                     placeholder={t('canvas.yearPlaceholder', 'Năm...')}
-                    className={`text-slate-500 bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded ${isSidebar ? 'pl-3 text-[11px]' : 'shrink-0 min-w-[70px] text-right'}`}
+                    align={isSidebar ? 'left' : 'right'}
+                    className={`text-slate-500 ${isSidebar ? 'pl-3 text-[11px]' : 'shrink-0 text-right'}`}
+                    minWidth="50px"
+                    minChars={4}
                   />
                 )}
               </div>
@@ -1225,6 +1302,30 @@ export const WordDocumentCanvas: React.FC = () => {
                     ))}
                   </div>
                 </div>
+
+                {/* Section Spacing */}
+                <div className="space-y-1 pt-1 border-t">
+                  <div className="text-[11px] text-slate-500 font-medium">Khoảng cách giữa các khối:</div>
+                  <div className="flex items-center gap-1">
+                    {[
+                      { key: 'compact', label: 'Gọn (10px)' },
+                      { key: 'normal', label: 'Chuẩn (16px)' },
+                      { key: 'relaxed', label: 'Rộng (24px)' },
+                    ].map((sp) => (
+                      <button
+                        key={sp.key}
+                        onClick={() => setSectionSpacing(sp.key as any)}
+                        className={`flex-1 py-1 text-center rounded text-xs border transition-colors ${
+                          (sectionSpacing || 'normal') === sp.key 
+                            ? 'border-blue-600 bg-blue-50 font-semibold text-blue-900' 
+                            : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        {sp.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -1284,7 +1385,7 @@ export const WordDocumentCanvas: React.FC = () => {
             <div 
               key={`word-page-${page.pageNumber}`}
               id={isFirstPage ? 'word-a4-sheet' : undefined}
-              className={`word-page-sheet bg-white text-[#111111] shadow-[0_4px_24px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)] rounded-xs transition-all relative ${fontClass} ${alignClass} mb-8 last:mb-0 print:mb-0 print:shadow-none print:border-none print:m-0 flex flex-col`}
+              className={`word-page-sheet doc-size-${docFontSize || '11pt'} bg-white text-[#111111] shadow-[0_4px_24px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)] rounded-xs transition-all relative ${fontClass} ${alignClass} mb-8 last:mb-0 print:mb-0 print:shadow-none print:border-none print:m-0 flex flex-col`}
               style={{
                 width: '794px', // Standard 210mm at 96 DPI
                 minHeight: `${A4_PAGE_HEIGHT_PX}px`,
@@ -1461,7 +1562,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
                     {/* Divider 1: Separates Personal Info from SUMMARY */}
                     <div 
-                      className="border-b my-3.5 transition-colors"
+                      className={`border-b ${headerDividerClass} transition-colors`}
                       style={headerBorderCustomStyle}
                     />
 
@@ -1486,7 +1587,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
                     {/* Divider 2: Separates SUMMARY from Next Sections */}
                     <div 
-                      className="border-b mt-3 mb-4 transition-colors"
+                      className={`border-b ${headerDividerClass} transition-colors`}
                       style={headerBorderCustomStyle}
                     />
                   </div>
@@ -1496,7 +1597,7 @@ export const WordDocumentCanvas: React.FC = () => {
                 {docLayout === 'two-column' ? (
                   <div className="grid grid-cols-12 gap-6 flex-1">
                     {/* Left Sidebar (4 Cols) */}
-                    <div className="col-span-4 space-y-4 border-r border-[#EAEAEA] pr-4 min-h-[60px]">
+                    <div className={`col-span-4 ${sectionGapClass} border-r border-[#EAEAEA] pr-4 min-h-[60px]`}>
                       {page.sections
                         .filter((pSec) => {
                           const sec = sections[pSec.sectionIndex];
@@ -1514,7 +1615,7 @@ export const WordDocumentCanvas: React.FC = () => {
                     </div>
 
                     {/* Main Column (8 Cols) */}
-                    <div className="col-span-8 space-y-4 min-h-[60px]">
+                    <div className={`col-span-8 ${sectionGapClass} min-h-[60px]`}>
                       {page.sections
                         .filter((pSec) => {
                           const sec = sections[pSec.sectionIndex];
@@ -1533,7 +1634,7 @@ export const WordDocumentCanvas: React.FC = () => {
                   </div>
                 ) : (
                   /* Single Column (Classic ATS Standard) */
-                  <div className="space-y-4 flex-1">
+                  <div className={`${sectionGapClass} flex-1`}>
                     {page.sections.map((pSec) => {
                       const sec = sections[pSec.sectionIndex];
                       if (!sec) return null;

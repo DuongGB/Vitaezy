@@ -26,6 +26,10 @@ import { ExportDialog } from '../features/export/components/ExportDialog';
 import { JdMatchPanel } from '../features/ai/components/JdMatchPanel';
 import { SkillSuggestModal } from '../features/ai/components/SkillSuggestModal';
 import { WordDocumentCanvas } from '../features/cv/components/WordDocumentCanvas';
+import { WordToolbar } from '../features/cv/components/WordToolbar';
+import { WordRuler } from '../features/cv/components/WordRuler';
+import { MultiSourceImportModal } from '../features/cv/components/MultiSourceImportModal';
+import { GuestAiAssistant } from '../features/ai/components/GuestAiAssistant';
 import { CvHeaderEditorCard } from '../features/cv/components/CvHeaderEditorCard';
 import { printCvDocument } from '../features/cv/utils/printCv';
 import { useGuestCvStore } from '../features/cv/hooks/useGuestCvStore';
@@ -54,8 +58,8 @@ export const CvEditorPage: React.FC = () => {
     reorderSections 
   } = useCvEditor(cvId!);
 
-  const initialView = searchParams.get('view') === 'preview' ? 'preview' : 'editor';
-  const [viewMode, setViewMode] = useState<'editor' | 'preview'>(initialView);
+  const initialView = searchParams.get('view') === 'blocks' ? 'blocks' : 'word';
+  const [viewMode, setViewMode] = useState<'word' | 'blocks'>(initialView);
 
   const [localTitle, setLocalTitle] = useState('');
   const [localTarget, setLocalTarget] = useState('');
@@ -66,6 +70,9 @@ export const CvEditorPage: React.FC = () => {
   const [isPortfolioModalOpen, setIsPortfolioModalOpen] = useState(false);
   const [isJdMatchOpen, setIsJdMatchOpen] = useState(false);
   const [isSkillSuggestOpen, setIsSkillSuggestOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
+  const [isSavingToBackend, setIsSavingToBackend] = useState(false);
   const [aiMenuOpen, setAiMenuOpen] = useState(false);
   const aiMenuRef = useRef<HTMLDivElement>(null);
 
@@ -142,29 +149,86 @@ export const CvEditorPage: React.FC = () => {
     1000
   );
 
-  const handleManualSave = useCallback(() => {
+  const handleSaveCv = useCallback(async () => {
     if (!cv) return;
-    const currentPersonalInfo = useGuestCvStore.getState().personalInfo;
-    updateCv({
-      title: localTitle || cv.title,
-      targetPosition: localTarget,
-      status: localStatus,
-      personalInfo: currentPersonalInfo,
-    });
-    notify.success(t('common.saved', 'Đã lưu hồ sơ CV thành công!'));
-  }, [cv, localTitle, localTarget, localStatus, updateCv, t]);
+    setIsSavingToBackend(true);
+    const toastId = notify.loading(t('editor.saving', 'Đang lưu CV vào tài khoản...'));
+    try {
+      const store = useGuestCvStore.getState();
+
+      // 1. Update CV general info & personalInfo
+      await updateCv({
+        title: store.title || localTitle || cv.title,
+        targetPosition: (store.targetPosition || localTarget || cv.targetPosition) ?? undefined,
+        status: localStatus,
+        personalInfo: store.personalInfo,
+      });
+
+      // 2. Synchronize sections with Backend
+      for (const guestSec of store.sections) {
+        if (guestSec.id) {
+          const existing = cv.sections.find((s) => s.id === guestSec.id);
+          if (existing) {
+            await updateSection({
+              sectionId: existing.id,
+              data: {
+                title: guestSec.title,
+                content: guestSec.content,
+              },
+            });
+            continue;
+          }
+        }
+        const existingByType = cv.sections.find((s) => s.type === guestSec.type);
+        if (existingByType) {
+          await updateSection({
+            sectionId: existingByType.id,
+            data: {
+              title: guestSec.title,
+              content: guestSec.content,
+            },
+          });
+        } else {
+          await addSection({
+            type: guestSec.type,
+            title: guestSec.title,
+            content: guestSec.content,
+          });
+        }
+      }
+
+      // Handle deletions
+      for (const existing of cv.sections) {
+        const stillExists = store.sections.some(
+          (s) => (s.id && s.id === existing.id) || s.type === existing.type
+        );
+        if (!stillExists) {
+          await deleteSection(existing.id);
+        }
+      }
+
+      notify.success(t('common.saved', 'Đã lưu hồ sơ CV thành công!'), { id: toastId });
+    } catch (err: any) {
+      notify.error(
+        t('editor.saveErrorToast', 'Lỗi khi lưu vào máy chủ: ') + (err.message || 'Vui lòng thử lại sau'),
+        { id: toastId }
+      );
+    } finally {
+      setIsSavingToBackend(false);
+    }
+  }, [cv, localTitle, localTarget, localStatus, updateCv, updateSection, addSection, deleteSection, t]);
 
   // Global hotkey Ctrl+S / Cmd+S
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 's') {
         e.preventDefault();
-        handleManualSave();
+        handleSaveCv();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleManualSave]);
+  }, [handleSaveCv]);
 
   const handleAddSection = (type: SectionType) => {
     const starterItems = createDefaultItemForType(type);
@@ -222,31 +286,31 @@ export const CvEditorPage: React.FC = () => {
     }
   };
 
-  const handleSwitchToPreview = () => {
+  const handleSwitchToWord = () => {
     syncToWordCanvas();
-    setViewMode('preview');
-    setSearchParams({ view: 'preview' });
+    setViewMode('word');
+    setSearchParams({});
   };
 
-  const handleSwitchToEditor = () => {
+  const handleSwitchToBlocks = () => {
     if (cv && cv.sections) {
       const store = useGuestCvStore.getState();
       cv.sections.forEach((sec) => {
-        const guestSec = store.sections.find((s) => s.type === sec.type);
+        const guestSec = store.sections.find((s) => s.id === sec.id || s.type === sec.type);
         if (guestSec && (guestSec.content as any)?.items) {
           updateSection({ sectionId: sec.id, data: { content: guestSec.content } });
         }
       });
     }
-    setViewMode('editor');
-    setSearchParams({});
+    setViewMode('blocks');
+    setSearchParams({ view: 'blocks' });
   };
 
   const handleExportPdfA4 = () => {
     notify.info('Đang mở hộp thoại in / xuất PDF khổ A4 chuẩn Word...');
     syncToWordCanvas();
-    if (viewMode !== 'preview') {
-      setViewMode('preview');
+    if (viewMode !== 'word') {
+      setViewMode('word');
       setTimeout(() => {
         printCvDocument();
       }, 300);
@@ -339,29 +403,29 @@ export const CvEditorPage: React.FC = () => {
         <div className="hidden md:flex items-center bg-[#F4F4F6] p-0.5 rounded-full border border-gray-200/80 shadow-2xs">
           <button
             type="button"
-            onClick={handleSwitchToEditor}
+            onClick={handleSwitchToWord}
             className={`px-3 py-1 text-xs font-medium rounded-full transition-all flex items-center gap-1.5 ${
-              viewMode === 'editor' 
-                ? 'bg-white text-gray-900 shadow-2xs font-semibold' 
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-            title="Chế độ soạn thảo theo từng khối"
-          >
-            <LayoutList size={13} />
-            <span>Soạn thảo khối</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleSwitchToPreview}
-            className={`px-3 py-1 text-xs font-medium rounded-full transition-all flex items-center gap-1.5 ${
-              viewMode === 'preview' 
+              viewMode === 'word' 
                 ? 'bg-white text-blue-600 shadow-2xs font-semibold' 
                 : 'text-gray-600 hover:text-gray-900'
             }`}
-            title="Xem trước khổ A4 chuẩn Microsoft Word"
+            title="Giao diện Soạn thảo Word chuẩn A4 WYSIWYG"
           >
             <FileText size={13} />
-            <span>Bản in A4</span>
+            <span>Soạn thảo Word</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleSwitchToBlocks}
+            className={`px-3 py-1 text-xs font-medium rounded-full transition-all flex items-center gap-1.5 ${
+              viewMode === 'blocks' 
+                ? 'bg-white text-gray-900 shadow-2xs font-semibold' 
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+            title="Chế độ soạn thảo theo từng khối form"
+          >
+            <LayoutList size={13} />
+            <span>Soạn thảo khối</span>
           </button>
         </div>
 
@@ -480,48 +544,27 @@ export const CvEditorPage: React.FC = () => {
 
       {/* Main Studio Canvas Workspace */}
       <main className={`flex-1 overflow-y-auto ${
-        viewMode === 'preview'
-          ? 'py-8 px-4 bg-[#F4F4F6] bg-[radial-gradient(#d4d4d8_1px,transparent_1px)] [background-size:16px_16px]'
+        viewMode === 'word'
+          ? 'py-4 sm:py-6 px-2 sm:px-6 lg:px-8 bg-[#F4F4F6] bg-[radial-gradient(#d4d4d8_1px,transparent_1px)] [background-size:16px_16px]'
           : 'py-8 px-4 bg-[#FBFBFA]'
       } print:p-0 print:m-0 print:overflow-visible print:bg-white print:block`}>
         
-        {viewMode === 'preview' ? (
-          <div className="max-w-5xl mx-auto flex flex-col items-center print:max-w-none print:w-full print:p-0 print:m-0 print:block">
-            {/* Action Bar for A4 Preview */}
-            <div className="w-full max-w-[794px] flex items-center justify-between pb-3 mb-5 border-b border-gray-200/80 no-print">
-              <div className="flex items-center gap-2 text-xs font-semibold text-gray-700">
-                <FileText className="w-4 h-4 text-blue-600" />
-                <span>Khổ giấy A4 tiêu chuẩn (WYSIWYG 1:1)</span>
-              </div>
-              
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={handleSwitchToEditor}
-                  className="flex items-center gap-1.5 text-xs text-gray-700 hover:text-blue-600 rounded-xl h-8"
-                  title="Chuyển về giao diện soạn thảo theo khối"
-                >
-                  <LayoutList size={13} />
-                  <span>Soạn thảo chi tiết</span>
-                </Button>
-                
-                <Button
-                  size="sm"
-                  onClick={handleExportPdfA4}
-                  className="flex items-center gap-1.5 bg-[#111111] text-white hover:bg-[#2A2A2A] text-xs shadow-xs rounded-xl h-8 font-medium"
-                  title="In hoặc Lưu file PDF chuẩn khổ A4"
-                >
-                  <Printer size={13} />
-                  <span>In / Tải PDF (Ctrl+P)</span>
-                </Button>
-              </div>
-            </div>
+        {viewMode === 'word' ? (
+          <div className="max-w-6xl mx-auto print:max-w-none print:w-full print:p-0 print:m-0 print:block">
+            {/* 1. Word Ribbon & Formatting Toolbar */}
+            <WordToolbar
+              onOpenImport={() => setIsImportModalOpen(true)}
+              onOpenAi={() => setIsAiAssistantOpen(true)}
+              onSaveCv={handleSaveCv}
+              isSaving={isSavingToBackend || isSaving}
+              saveButtonText={t('common.saveChanges', 'Lưu thay đổi')}
+            />
 
-            {/* Document Paper Container */}
-            <div className="shadow-[0_12px_40px_-8px_rgba(0,0,0,0.12)] rounded-sm">
-              <WordDocumentCanvas />
-            </div>
+            {/* 2. Word Document Ruler */}
+            <WordRuler />
+
+            {/* 3. Word A4 Document Canvas with Inline Editing */}
+            <WordDocumentCanvas />
           </div>
         ) : (
           <div className="max-w-4xl mx-auto space-y-5">
@@ -634,6 +677,17 @@ export const CvEditorPage: React.FC = () => {
         isOpen={isPortfolioModalOpen}
         onClose={() => setIsPortfolioModalOpen(false)}
         defaultCvId={cvId}
+      />
+
+      {/* Word Studio Modals */}
+      <MultiSourceImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+      />
+
+      <GuestAiAssistant
+        isOpen={isAiAssistantOpen}
+        onClose={() => setIsAiAssistantOpen(false)}
       />
     </div>
   );

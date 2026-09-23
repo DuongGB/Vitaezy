@@ -77,6 +77,7 @@ export const PROFESSIONS: Record<ProfessionType, ProfessionMeta> = {
 };
 
 export interface PresetSection {
+  id?: string;
   type: SectionType;
   title: string;
   orderIndex: number;
