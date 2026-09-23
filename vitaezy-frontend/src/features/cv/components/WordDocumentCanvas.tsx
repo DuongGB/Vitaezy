@@ -628,8 +628,9 @@ export const WordDocumentCanvas: React.FC = () => {
     if (section.column === 'left' || section.column === 'right') {
       return section.column;
     }
-    // Default fallback: Skills & Certifications go to sidebar; Experience, Projects, Education go to main
-    return (section.type === 'SKILL' || section.type === 'CERTIFICATION')
+    // Default fallback: Skills, Certifications & Education go to sidebar (Left, 4 cols)
+    // Experience & Projects go to main column (Right, 8 cols)
+    return (section.type === 'SKILL' || section.type === 'CERTIFICATION' || section.type === 'EDUCATION')
       ? 'left'
       : 'right';
   }, []);
@@ -681,7 +682,7 @@ export const WordDocumentCanvas: React.FC = () => {
                 onClick={() => {
                   const currentCol = getSectionColumn(section);
                   const nextCol = currentCol === 'left' ? 'right' : 'left';
-                  updateSection(idx, { column: nextCol });
+                  updateSection(idx, { column: nextCol, isUserPinned: true });
                   showToast(nextCol === 'left' ? 'Đã chuyển khối sang cột Trái!' : 'Đã chuyển khối sang cột Phải!');
                 }}
                 className={`px-1.5 py-1 rounded transition-colors flex items-center gap-1 text-[11px] font-medium ${
@@ -809,13 +810,15 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <button
-                onClick={() => handleAddItem(idx)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-0.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t('canvas.addExperienceItem', 'Thêm kinh nghiệm làm việc')}</span>
-              </button>
+              <div className="h-0 overflow-visible relative no-print">
+                <button
+                  onClick={() => handleAddItem(idx)}
+                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>{t('canvas.addExperienceItem', 'Thêm kinh nghiệm làm việc')}</span>
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -888,13 +891,15 @@ export const WordDocumentCanvas: React.FC = () => {
             </ul>
 
             {isLastChunk && (
-              <button
-                onClick={() => handleAddItem(idx)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-1 mt-1"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t('canvas.addSkillItem', 'Thêm nhóm kỹ năng')}</span>
-              </button>
+              <div className="h-0 overflow-visible relative no-print">
+                <button
+                  onClick={() => handleAddItem(idx)}
+                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>{t('canvas.addSkillItem', 'Thêm nhóm kỹ năng')}</span>
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -950,13 +955,15 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <button
-                onClick={() => handleAddItem(idx)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-0.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t('canvas.addEducationItem', 'Thêm học vấn')}</span>
-              </button>
+              <div className="h-0 overflow-visible relative no-print">
+                <button
+                  onClick={() => handleAddItem(idx)}
+                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>{t('canvas.addEducationItem', 'Thêm học vấn')}</span>
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -1009,13 +1016,15 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <button
-                onClick={() => handleAddItem(idx)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-0.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t('canvas.addProjectItem', 'Thêm dự án')}</span>
-              </button>
+              <div className="h-0 overflow-visible relative no-print">
+                <button
+                  onClick={() => handleAddItem(idx)}
+                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>{t('canvas.addProjectItem', 'Thêm dự án')}</span>
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -1063,13 +1072,15 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <button
-                onClick={() => handleAddItem(idx)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-0.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t('canvas.addCustomItem', 'Thêm mục mới')}</span>
-              </button>
+              <div className="h-0 overflow-visible relative no-print">
+                <button
+                  onClick={() => handleAddItem(idx)}
+                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>{t('canvas.addCustomItem', 'Thêm mục mới')}</span>
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -1358,12 +1369,15 @@ export const WordDocumentCanvas: React.FC = () => {
             title={
               isSinglePage
                 ? 'CV gói gọn trong 1 trang A4 chuẩn ATS tối ưu nhất'
-                : `CV đang dài ${totalPages} trang A4. Các vạch kẻ đứt màu đỏ trên văn bản biểu thị điểm ngắt trang.`
+                : `CV đang dài ${totalPages} trang A4. Đáy trang đã được căn chuẩn lề dưới.`
             }
           >
             <span className={`w-2 h-2 rounded-full ${isSinglePage ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`} />
             <span>
               {isSinglePage ? 'Trang 1 / 1 (Chuẩn 1 trang ATS)' : `Đang ngắt thành ${totalPages} trang A4`}
+            </span>
+            <span className="text-[10px] opacity-75 font-mono border-l border-current pl-1.5">
+              Lấp đầy: {pages[0]?.fillRatePercent ?? 95}%
             </span>
           </div>
         </div>
@@ -1601,7 +1615,8 @@ export const WordDocumentCanvas: React.FC = () => {
                       {page.sections
                         .filter((pSec) => {
                           const sec = sections[pSec.sectionIndex];
-                          return sec && getSectionColumn(sec) === 'left';
+                          const col = (pSec as any).column || (sec ? getSectionColumn(sec) : 'left');
+                          return sec && col === 'left';
                         })
                         .map((pSec) => {
                           const sec = sections[pSec.sectionIndex];
@@ -1619,7 +1634,8 @@ export const WordDocumentCanvas: React.FC = () => {
                       {page.sections
                         .filter((pSec) => {
                           const sec = sections[pSec.sectionIndex];
-                          return sec && getSectionColumn(sec) === 'right';
+                          const col = (pSec as any).column || (sec ? getSectionColumn(sec) : 'right');
+                          return sec && col === 'right';
                         })
                         .map((pSec) => {
                           const sec = sections[pSec.sectionIndex];
@@ -1676,6 +1692,11 @@ export const WordDocumentCanvas: React.FC = () => {
           <span className="text-slate-500 hidden md:inline">
             {i18n.language && i18n.language.startsWith('en') ? 'English (Word Standard)' : 'Tiếng Việt (Chuẩn Word)'}
           </span>
+          <span className="w-px h-3.5 bg-slate-300 hidden lg:inline" />
+          <div className="hidden lg:flex items-center gap-1.5 text-[11px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span>Lề dưới chuẩn ({((docMarginBottom ?? 84) / 37.8).toFixed(1)} cm) • Đầy {pages[0]?.fillRatePercent ?? 95}%</span>
+          </div>
         </div>
 
         {/* Right Side: View & Zoom Controls */}

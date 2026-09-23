@@ -257,16 +257,14 @@ export const useGuestCvStore = create<GuestCvState>()(
         set((state) => {
           if (docLayout === 'two-column') {
             // Intelligent section placement when switching to 2-column mode:
-            // Ensure balanced distribution so Page 1 utilizes available column space!
+            // Ensures balanced distribution so Page 1 utilizes available column space
+            // Left sidebar: Skills, Certifications, Education (concise metrics)
+            // Right main: Experience, Projects (in-depth descriptive blocks)
             const updatedSections: PresetSection[] = state.sections.map((sec) => {
-              // If already explicitly assigned by user, keep it
-              if (sec.column === 'left' || sec.column === 'right') {
+              if (sec.isUserPinned && (sec.column === 'left' || sec.column === 'right')) {
                 return sec;
               }
-              // Intelligent column assignment based on semantic type:
-              // Left sidebar: Skills, Certifications
-              // Right main: Experience, Projects, Education (placed in main if room available)
-              const defaultCol: 'left' | 'right' = (sec.type === 'SKILL' || sec.type === 'CERTIFICATION') ? 'left' : 'right';
+              const defaultCol: 'left' | 'right' = (sec.type === 'SKILL' || sec.type === 'CERTIFICATION' || sec.type === 'EDUCATION') ? 'left' : 'right';
               return { ...sec, column: defaultCol };
             });
             return { docLayout, sections: updatedSections };

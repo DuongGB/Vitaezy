@@ -194,9 +194,9 @@
     width: 210mm !important;
     max-width: 210mm !important;
     min-width: 210mm !important;
-    height: 297mm !important;
-    min-height: 297mm !important;
-    max-height: 297mm !important;
+    height: 296.8mm !important; /* Calibrated to prevent sub-pixel blank page insertion in Chromium */
+    min-height: 296.8mm !important;
+    max-height: 296.8mm !important;
     box-shadow: none !important;
     border: none !important;
     border-radius: 0 !important;
@@ -209,6 +209,8 @@
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
     page-break-before: auto !important;
     page-break-after: always !important;
     break-after: page !important;

@@ -83,6 +83,7 @@ export interface PresetSection {
   orderIndex: number;
   content: Record<string, any>;
   column?: 'left' | 'right';
+  isUserPinned?: boolean;
 }
 
 export interface IndustryPresetData {

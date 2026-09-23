@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useGuestCvStore, WordFont, WordFontSize, WordMargins, WordSectionSpacing } from '../hooks/useGuestCvStore';
 import { ProfessionType, PROFESSIONS } from '../utils/industryPresets';
 import { printCvDocument } from '../utils/printCv';
+import { notify } from '../../../shared/lib/notify';
 import { SectionType } from '../../../types';
 import { 
   Printer, 
@@ -70,6 +71,14 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
   const [isComponentMenuOpen, setIsComponentMenuOpen] = useState(false);
   const [isProfessionMenuOpen, setIsProfessionMenuOpen] = useState(false);
   const [isMarginPopoverOpen, setIsMarginPopoverOpen] = useState(false);
+
+  const handleAutoFitPage = () => {
+    setDocMargins('narrow');
+    setDocMarginTop(48);
+    setDocMarginBottom(48);
+    setSectionSpacing('compact');
+    notify.success('Đã tự động tối ưu lề & giãn cách để khít đẹp khổ giấy A4, loại bỏ khoảng thừa đáy!');
+  };
 
   const handleInsertComponent = (type: SectionType, title: string) => {
     let initialContent: Record<string, any> = { items: [] };
@@ -464,7 +473,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
           </select>
 
           {/* Custom Top/Bottom Margin Adjuster Button & Popover */}
-          <div className="relative">
+          <div className="relative flex items-center gap-1.5">
             <button
               onClick={() => setIsMarginPopoverOpen(!isMarginPopoverOpen)}
               className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white hover:bg-slate-50 text-[#111111] text-xs font-medium flex items-center gap-1.5 transition-colors shadow-2xs"
@@ -475,6 +484,16 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
               <span className="text-[10px] text-blue-700 font-mono bg-blue-50 px-1 py-0.5 rounded font-semibold border border-blue-200/60">
                 {(docMarginTop / 37.8).toFixed(1)}/{(docMarginBottom / 37.8).toFixed(1)} cm
               </span>
+            </button>
+
+            {/* Quick Auto-Fit Page Button */}
+            <button
+              onClick={handleAutoFitPage}
+              className="h-7 px-2 border border-blue-200 rounded-md bg-blue-50/80 hover:bg-blue-100 text-blue-700 text-xs font-medium flex items-center gap-1 transition-colors shadow-2xs"
+              title="Tự động căn chỉnh lề và khoảng cách khối để vừa vặn khổ A4, không thừa khoảng cách đáy"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+              <span>Tối ưu lề A4</span>
             </button>
 
             {isMarginPopoverOpen && (
@@ -569,6 +588,41 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
                         {p.label}
                       </button>
                     ))}
+                  </div>
+                </div>
+
+                {/* Quick 1-click Presets */}
+                <div className="pt-2 border-t space-y-1.5">
+                  <div className="text-[11px] font-semibold text-slate-700">Mẫu lề thông minh (1-Click):</div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      onClick={() => {
+                        setDocMargins('narrow');
+                        setDocMarginTop(48);
+                        setDocMarginBottom(48);
+                        setSectionSpacing('compact');
+                        setIsMarginPopoverOpen(false);
+                        notify.success('Đã áp dụng mẫu: Khít A4 (1.2 cm, Giãn khối gọn)');
+                      }}
+                      className="text-left p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-[11px] transition-colors"
+                    >
+                      <div className="font-semibold text-slate-800">Khít A4 (1.2 cm)</div>
+                      <div className="text-[9px] text-slate-500">Giãn gọn 10px, tối ưu 1 trang</div>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setDocMargins('normal');
+                        setDocMarginTop(84);
+                        setDocMarginBottom(84);
+                        setSectionSpacing('normal');
+                        setIsMarginPopoverOpen(false);
+                        notify.success('Đã áp dụng mẫu: Chuẩn Word (2.2 cm, Giãn chuẩn 16px)');
+                      }}
+                      className="text-left p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-[11px] transition-colors"
+                    >
+                      <div className="font-semibold text-slate-800">Chuẩn Word (2.2 cm)</div>
+                      <div className="text-[9px] text-slate-500">Lề 2.2cm, giãn chuẩn 16px</div>
+                    </button>
                   </div>
                 </div>
 
