@@ -214,4 +214,55 @@ class PortfolioServiceTest {
         assertThat(portfolio.getViewCount()).isEqualTo(6);
         verify(portfolioRepository).incrementViewCount(portId);
     }
+
+    @Test
+    @DisplayName("Should use CV personalInfo fullName and avatarUrl instead of account info")
+    void shouldUseCvPersonalInfoForCandidateNameAndAvatar() {
+        testCv.setPersonalInfo(Map.of(
+                "fullName", "NGUYỄN VĂN TOÀN",
+                "avatarUrl", "https://cdn.example.com/toan.jpg"
+        ));
+
+        Portfolio portfolio = new Portfolio();
+        portfolio.setId(UUID.randomUUID());
+        portfolio.setUser(testUser); // testUser has name "John Doe"
+        portfolio.setCv(testCv);
+        portfolio.setTemplate(testTemplate);
+        portfolio.setSlug("toan-slug");
+        portfolio.setPublic(true);
+
+        when(portfolioRepository.findBySlug("toan-slug")).thenReturn(Optional.of(portfolio));
+
+        PublicPortfolioDto result = portfolioService.getPublicPortfolio("toan-slug");
+
+        assertThat(result).isNotNull();
+        assertThat(result.userName()).isEqualTo("NGUYỄN VĂN TOÀN");
+        assertThat(result.userAvatar()).isEqualTo("https://cdn.example.com/toan.jpg");
+    }
+
+    @Test
+    @DisplayName("Should NOT use account avatar when CV does not have an avatar")
+    void shouldNotUseAccountAvatarWhenCvHasNoAvatar() {
+        testUser.setAvatarUrl("https://cdn.example.com/account-user.jpg");
+        testCv.setPersonalInfo(Map.of(
+                "fullName", "NGUYỄN VĂN TOÀN"
+                // No avatarUrl in CV!
+        ));
+
+        Portfolio portfolio = new Portfolio();
+        portfolio.setId(UUID.randomUUID());
+        portfolio.setUser(testUser);
+        portfolio.setCv(testCv);
+        portfolio.setTemplate(testTemplate);
+        portfolio.setSlug("toan-slug-no-avatar");
+        portfolio.setPublic(true);
+
+        when(portfolioRepository.findBySlug("toan-slug-no-avatar")).thenReturn(Optional.of(portfolio));
+
+        PublicPortfolioDto result = portfolioService.getPublicPortfolio("toan-slug-no-avatar");
+
+        assertThat(result).isNotNull();
+        assertThat(result.userName()).isEqualTo("NGUYỄN VĂN TOÀN");
+        assertThat(result.userAvatar()).isNull(); // Must be null, NOT account avatar!
+    }
 }

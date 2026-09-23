@@ -51,6 +51,9 @@ public class CvService {
         cv.setTitle(request.title());
         cv.setTargetPosition(request.targetPosition());
         cv.setStatus(CvStatus.DRAFT);
+        if (request.personalInfo() != null) {
+            cv.setPersonalInfo(new HashMap<>(request.personalInfo()));
+        }
         
         cv = cvRepository.save(cv);
         return CvDto.from(cv);
@@ -68,6 +71,9 @@ public class CvService {
         }
         if (request.status() != null) {
             cv.setStatus(request.status());
+        }
+        if (request.personalInfo() != null) {
+            cv.setPersonalInfo(new HashMap<>(request.personalInfo()));
         }
 
         cv = cvRepository.save(cv);
@@ -89,6 +95,9 @@ public class CvService {
         clonedCv.setTitle(newTitle != null && !newTitle.isBlank() ? newTitle : originalCv.getTitle() + " (Copy)");
         clonedCv.setTargetPosition(originalCv.getTargetPosition());
         clonedCv.setStatus(CvStatus.DRAFT);
+        if (originalCv.getPersonalInfo() != null) {
+            clonedCv.setPersonalInfo(new HashMap<>(originalCv.getPersonalInfo()));
+        }
 
         for (Section originalSection : originalCv.getSections()) {
             Section clonedSection = new Section();

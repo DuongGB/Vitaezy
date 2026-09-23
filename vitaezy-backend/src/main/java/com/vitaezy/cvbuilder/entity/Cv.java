@@ -2,6 +2,7 @@ package com.vitaezy.cvbuilder.entity;
 
 import com.vitaezy.auth.entity.User;
 import com.vitaezy.common.entity.BaseAuditEntity;
+import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -17,9 +18,12 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Type;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Entity
 @Table(name = "cvs")
@@ -42,6 +46,10 @@ public class Cv extends BaseAuditEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private CvStatus status = CvStatus.DRAFT;
+
+    @Type(JsonType.class)
+    @Column(name = "personal_info", columnDefinition = "jsonb", nullable = false)
+    private Map<String, Object> personalInfo = new HashMap<>();
 
     @OneToMany(mappedBy = "cv", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("orderIndex ASC")

@@ -16,6 +16,8 @@ public record PortfolioDetailDto(
         Map<String, Object> themeConfig,
         boolean isPublic,
         int viewCount,
+        String userName,
+        String userAvatar,
         CvDto cv,
         TemplateDto template,
         LocalDateTime createdAt,
