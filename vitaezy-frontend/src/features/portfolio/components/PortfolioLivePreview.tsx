@@ -22,6 +22,7 @@ interface PortfolioLivePreviewProps {
   cvTitle?: string;
   targetPosition?: string;
   slug?: string;
+  onOpenLiveTab?: () => void;
 }
 
 export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
@@ -33,6 +34,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
   cvTitle,
   targetPosition,
   slug,
+  onOpenLiveTab,
 }) => {
   const { t } = useTranslation();
   const [deviceMode, setDeviceMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
@@ -144,16 +146,15 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
           </div>
 
           {slug && (
-            <a
-              href={`/p/${slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 shadow-2xs transition-colors"
+            <button
+              type="button"
+              onClick={onOpenLiveTab ? onOpenLiveTab : () => window.open(`/p/${slug}`, '_blank', 'noopener,noreferrer')}
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 shadow-2xs transition-colors cursor-pointer"
               title="Xem trang thực tế trên tab mới"
             >
               <ExternalLink size={12} />
               <span className="hidden sm:inline">Mở tab</span>
-            </a>
+            </button>
           )}
         </div>
       </div>

@@ -55,6 +55,7 @@ export interface CvSummary {
   targetPosition: string | null;
   status: CvStatus;
   sectionCount: number;
+  personalInfo?: Record<string, any>;
   updatedAt: string;
 }
 
@@ -63,6 +64,7 @@ export interface CvDetail {
   title: string;
   targetPosition: string | null;
   status: CvStatus;
+  personalInfo?: Record<string, any>;
   sections: Section[];
   createdAt: string;
   updatedAt: string;
@@ -103,6 +105,8 @@ export interface Portfolio {
 }
 
 export interface PortfolioDetail extends Portfolio {
+  userName?: string;
+  userAvatar?: string | null;
   cv: CvDetail;
   template: Template;
   updatedAt?: string;
@@ -116,6 +120,9 @@ export interface ThemeConfig {
   fontFamily: string;
   headingFontFamily: string;
   fontSize: string;
+  sectionOrder?: string[];
+  sectionVisibility?: Record<string, boolean>;
+  sectionVariants?: Record<string, 'default' | 'timeline' | 'bento' | 'cards' | 'compact'>;
   customProperties?: Record<string, unknown>;
 }
 

@@ -20,7 +20,7 @@ import {
   Printer, 
   ChevronDown
 } from 'lucide-react';
-import { SectionType, CvStatus } from '../types';
+import { Section, SectionType, CvStatus } from '../types';
 import { VersionHistoryPanel } from '../features/export/components/VersionHistoryPanel';
 import { ExportDialog } from '../features/export/components/ExportDialog';
 import { JdMatchPanel } from '../features/ai/components/JdMatchPanel';
@@ -93,8 +93,12 @@ export const CvEditorPage: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [aiMenuOpen]);
 
+  const personalInfo = useGuestCvStore((state) => state.personalInfo);
+  const loadedCvIdRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (cv) {
+    if (cv && loadedCvIdRef.current !== cv.id) {
+      loadedCvIdRef.current = cv.id;
       setLocalTitle(cv.title);
       setLocalTarget(cv.targetPosition || '');
       setLocalStatus(cv.status || 'DRAFT');
@@ -105,28 +109,34 @@ export const CvEditorPage: React.FC = () => {
       if (cv.targetPosition) {
         store.updateTargetPosition(cv.targetPosition);
       }
+
+      // Sync personalInfo from CV into store if present
+      if (cv.personalInfo && Object.keys(cv.personalInfo).length > 0) {
+        store.updatePersonalInfo(cv.personalInfo);
+      }
+
       if (cv.sections && cv.sections.length > 0) {
-        cv.sections.forEach((sec) => {
-          const content = (sec.content || {}) as Record<string, any>;
-          const hasData = (Array.isArray(content.items) && content.items.length > 0) ||
-            content.company || content.skills || content.institution || content.name || content.title;
-          
-          if (!hasData) {
-            const guestSec = store.sections.find((s) => s.type === sec.type);
-            const fallbackItems = (guestSec?.content as any)?.items || createDefaultItemForType(sec.type);
-            updateSection({ sectionId: sec.id, data: { content: { items: fallbackItems } } });
-          }
-        });
         store.importDraftSections(cv.sections, true);
       }
     }
-  }, [cv]);
+  }, [cv?.id]);
 
   const { isSaving, isDirty, lastSaved } = useAutoSave(
-    { title: localTitle, targetPosition: localTarget, status: localStatus },
+    { title: localTitle, targetPosition: localTarget, status: localStatus, personalInfo },
     (data) => {
-      if (cv && (data.title !== cv.title || data.targetPosition !== cv.targetPosition || data.status !== cv.status)) {
-        updateCv(data);
+      if (!cv) return;
+      const titleChanged = data.title !== cv.title;
+      const targetChanged = data.targetPosition !== (cv.targetPosition || '');
+      const statusChanged = data.status !== cv.status;
+      const infoChanged = JSON.stringify(data.personalInfo || {}) !== JSON.stringify(cv.personalInfo || {});
+
+      if (titleChanged || targetChanged || statusChanged || infoChanged) {
+        updateCv({
+          title: data.title,
+          targetPosition: data.targetPosition,
+          status: data.status,
+          personalInfo: data.personalInfo,
+        });
       }
     },
     1000
@@ -134,10 +144,12 @@ export const CvEditorPage: React.FC = () => {
 
   const handleManualSave = useCallback(() => {
     if (!cv) return;
+    const currentPersonalInfo = useGuestCvStore.getState().personalInfo;
     updateCv({
       title: localTitle || cv.title,
       targetPosition: localTarget,
       status: localStatus,
+      personalInfo: currentPersonalInfo,
     });
     notify.success(t('common.saved', 'Đã lưu hồ sơ CV thành công!'));
   }, [cv, localTitle, localTarget, localStatus, updateCv, t]);
@@ -176,6 +188,25 @@ export const CvEditorPage: React.FC = () => {
   const handleReorder = (newSections: any[]) => {
     const items = newSections.map(s => ({ sectionId: s.id, orderIndex: s.orderIndex }));
     reorderSections(items);
+  };
+
+  const handleDuplicateSection = (section: Section) => {
+    addSection({
+      type: section.type,
+      title: `${section.title} (Bản sao)`,
+      content: JSON.parse(JSON.stringify(section.content || {}))
+    }, {
+      onSuccess: () => notify.success(`Đã nhân bản khối "${section.title}"!`),
+      onError: () => notify.error('Không thể nhân bản khối. Vui lòng thử lại!'),
+    });
+  };
+
+  const handleAiPolishSection = (section: Section) => {
+    if (section.type === 'SKILL') {
+      setIsSkillSuggestOpen(true);
+    } else {
+      setIsJdMatchOpen(true);
+    }
   };
 
   const syncToWordCanvas = () => {
@@ -520,6 +551,8 @@ export const CvEditorPage: React.FC = () => {
                   onReorder={handleReorder}
                   onUpdate={(id, data) => updateSection({ sectionId: id, data })}
                   onDelete={deleteSection}
+                  onDuplicate={handleDuplicateSection}
+                  onAiPolish={handleAiPolishSection}
                 />
                 
                 <div className="mt-8 flex justify-center pb-12">

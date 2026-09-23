@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import { ThemeConfig } from '@/types';
 import { useAuthStore } from '../features/auth/stores/authStore';
-import { useGuestCvStore } from '../features/cv/hooks/useGuestCvStore';
 import { notify } from '@/shared/lib/notify';
 import { LanguageSwitcher } from '@/shared/components/LanguageSwitcher';
 
@@ -126,6 +125,32 @@ export const PortfolioEditorPage: React.FC = () => {
     notify.success('Đã sao chép liên kết Portfolio!');
     setTimeout(() => setCopied(false), 2000);
   };
+
+  const handleOpenLiveTab = useCallback(async () => {
+    const targetSlug = localSlug || portfolio?.slug;
+    if (!targetSlug) return;
+
+    if (isDirty && portfolioId) {
+      const toastId = notify.loading('Đang lưu thay đổi trước khi mở trang thực tế...');
+      try {
+        await updatePortfolioMutation.mutateAsync({
+          id: portfolioId,
+          data: {
+            themeConfig: localTheme,
+            templateId: selectedTemplateId || undefined,
+            slug: localSlug || undefined,
+            isPublic,
+          },
+        });
+        setIsDirty(false);
+        notify.success('Đã lưu thiết kế thành công!', { id: toastId });
+      } catch (err: any) {
+        const message = err?.response?.data?.detail || err?.response?.data?.message || err?.message || 'Có lỗi xảy ra khi lưu';
+        notify.error(`Chưa lưu được: ${message}`, { id: toastId });
+      }
+    }
+    window.open(`/p/${targetSlug}`, '_blank', 'noopener,noreferrer');
+  }, [localSlug, portfolio?.slug, isDirty, portfolioId, updatePortfolioMutation, localTheme, selectedTemplateId, isPublic]);
 
   if (isLoading) {
     return (
@@ -253,15 +278,15 @@ export const PortfolioEditorPage: React.FC = () => {
           
           {/* Open Live Tab Button */}
           {activeSlug && (
-            <a
-              href={`/p/${activeSlug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 hover:border-gray-400 shadow-2xs transition-all"
+            <button
+              type="button"
+              onClick={handleOpenLiveTab}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 hover:border-gray-400 shadow-2xs transition-all cursor-pointer"
+              title={isDirty ? 'Lưu thay đổi và mở trang xem thực tế trên tab mới' : 'Mở trang xem thực tế trên tab mới'}
             >
               <ExternalLink size={13} className="text-gray-500" />
               <span className="hidden sm:inline">Mở trang xem thực tế</span>
-            </a>
+            </button>
           )}
 
           {/* Primary Save Action */}
@@ -308,6 +333,7 @@ export const PortfolioEditorPage: React.FC = () => {
       <div className="flex-1 flex overflow-hidden">
         {/* Left Inspector Sidebar Controls */}
         <PortfolioSettingsSidebar
+          sections={portfolio.cv?.sections || []}
           themeConfig={localTheme}
           onThemeChange={handleThemeChange}
           selectedTemplateId={selectedTemplateId}
@@ -326,12 +352,15 @@ export const PortfolioEditorPage: React.FC = () => {
 
         {/* Right Studio Canvas Live Preview */}
         {(() => {
-          const guestCv = useGuestCvStore.getState();
-          // STRICT RULE: If CV doesn't have an avatar photo, effectiveAvatar MUST be null!
-          const cvPhoto = guestCv.personalInfo?.avatarUrl;
-          const effectiveAvatar = cvPhoto && cvPhoto.trim() !== '' ? cvPhoto : null;
-          const candidateName = guestCv.personalInfo?.fullName || currentUser?.name || 'Tên ứng viên';
-          const candidatePosition = portfolio.cv?.targetPosition || guestCv.targetPosition || cvTitle;
+          // Strictly check if template allows photos (e.g. Developer Dark and Corporate Classic ban photos)
+          const templateAllowsPhoto = currentTemplate.layoutConfig?.showPhoto !== false;
+          // STRICT: ONLY use avatar from CV! If CV has no photo, candidateAvatar MUST be null!
+          const candidateAvatar = templateAllowsPhoto 
+            ? (portfolio.userAvatar || null) 
+            : null;
+          // STRICT: Use candidate name from CV!
+          const candidateName = portfolio.userName || 'Tên ứng viên';
+          const candidatePosition = portfolio.cv?.targetPosition || cvTitle;
 
           return (
             <PortfolioLivePreview
@@ -339,10 +368,11 @@ export const PortfolioEditorPage: React.FC = () => {
               template={currentTemplate}
               themeConfig={localTheme}
               userName={candidateName}
-              userAvatar={effectiveAvatar}
+              userAvatar={candidateAvatar}
               cvTitle={cvTitle}
               targetPosition={candidatePosition}
               slug={activeSlug}
+              onOpenLiveTab={handleOpenLiveTab}
             />
           );
         })()}

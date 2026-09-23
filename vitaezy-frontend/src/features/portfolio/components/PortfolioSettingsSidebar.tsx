@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Template, ThemeConfig, TemplateCategory } from '@/types';
+import { Template, ThemeConfig, TemplateCategory, Section } from '@/types';
 import { 
   Palette, 
   Layout, 
@@ -11,11 +11,14 @@ import {
   Lock, 
   Sliders,
   Type,
-  CheckCircle2
+  CheckCircle2,
+  Layers
 } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
+import { PortfolioSectionOutline } from './PortfolioSectionOutline';
 
 interface PortfolioSettingsSidebarProps {
+  sections?: Section[];
   themeConfig: ThemeConfig;
   onThemeChange: (config: ThemeConfig) => void;
   selectedTemplateId: string;
@@ -99,6 +102,7 @@ const colorPresets = [
 ];
 
 export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> = ({
+  sections = [],
   themeConfig,
   onThemeChange,
   selectedTemplateId,
@@ -115,7 +119,7 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
   isDirty = false,
 }) => {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<'theme' | 'template' | 'settings'>('theme');
+  const [activeTab, setActiveTab] = useState<'layout' | 'theme' | 'template' | 'settings'>('layout');
   const [categoryFilter, setCategoryFilter] = useState<TemplateCategory | ''>('');
 
   const handleColorChange = (key: keyof ThemeConfig, val: string) => {
@@ -149,44 +153,61 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
       
       {/* Studio Header Segmented Tabs */}
       <div className="p-3 border-b border-gray-100 bg-gray-50/70">
-        <div className="grid grid-cols-3 gap-1 bg-gray-200/70 p-1 rounded-xl">
+        <div className="grid grid-cols-4 gap-1 bg-gray-200/70 p-1 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setActiveTab('layout')}
+            className={`py-2 px-1 text-xs font-semibold rounded-lg flex items-center justify-center gap-1 transition-all ${
+              activeTab === 'layout'
+                ? 'bg-white text-gray-900 shadow-xs'
+                : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
+            }`}
+            title="Sắp xếp kéo thả & Bố cục các khối"
+          >
+            <Layers size={13} className={activeTab === 'layout' ? 'text-blue-600' : ''} />
+            <span className="truncate">Bố cục</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setActiveTab('theme')}
-            className={`py-2 px-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+            className={`py-2 px-1 text-xs font-semibold rounded-lg flex items-center justify-center gap-1 transition-all ${
               activeTab === 'theme'
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
             }`}
+            title="Màu sắc & Phông chữ"
           >
-            <Palette size={14} className={activeTab === 'theme' ? 'text-blue-600' : ''} />
-            <span>{t('portfolio.editor.tabTheme', 'Thiết kế')}</span>
+            <Palette size={13} className={activeTab === 'theme' ? 'text-blue-600' : ''} />
+            <span className="truncate">Màu sắc</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('template')}
-            className={`py-2 px-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+            className={`py-2 px-1 text-xs font-semibold rounded-lg flex items-center justify-center gap-1 transition-all ${
               activeTab === 'template'
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
             }`}
+            title="Chọn giao diện Template"
           >
-            <Layout size={14} className={activeTab === 'template' ? 'text-blue-600' : ''} />
-            <span>{t('portfolio.editor.tabTemplate', 'Mẫu & Bố cục')}</span>
+            <Layout size={13} className={activeTab === 'template' ? 'text-blue-600' : ''} />
+            <span className="truncate">Mẫu</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('settings')}
-            className={`py-2 px-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+            className={`py-2 px-1 text-xs font-semibold rounded-lg flex items-center justify-center gap-1 transition-all ${
               activeTab === 'settings'
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
             }`}
+            title="Cài đặt Slug & Xuất bản"
           >
-            <Sliders size={14} className={activeTab === 'settings' ? 'text-blue-600' : ''} />
-            <span>{t('portfolio.editor.tabSettings', 'Cài đặt')}</span>
+            <Sliders size={13} className={activeTab === 'settings' ? 'text-blue-600' : ''} />
+            <span className="truncate">Cài đặt</span>
           </button>
         </div>
       </div>
@@ -194,6 +215,15 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
       {/* Inspector Scrollable Body */}
       <div className="flex-1 overflow-y-auto p-5 space-y-6">
         
+        {/* ================= TAB 0: LAYOUT & SECTIONS (DRAG AND DROP) ================= */}
+        {activeTab === 'layout' && (
+          <PortfolioSectionOutline
+            sections={sections}
+            themeConfig={themeConfig}
+            onThemeChange={onThemeChange}
+          />
+        )}
+
         {/* ================= TAB 1: THEME & DESIGN ================= */}
         {activeTab === 'theme' && (
           <div className="space-y-6 animate-fade-in">

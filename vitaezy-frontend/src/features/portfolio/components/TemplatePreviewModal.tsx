@@ -7,7 +7,6 @@ import { getTemplateSampleData } from '../utils/templateSampleData';
 import { useCvList } from '@/features/cv/hooks/useCvList';
 import { getCvDetail } from '@/features/cv/api/cvApi';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { useGuestCvStore } from '@/features/cv/hooks/useGuestCvStore';
 import { LoadingSpinner } from '@/shared/ui/LoadingSpinner';
 import { 
   X, 
@@ -33,7 +32,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
   onUseTemplate,
 }) => {
   const { t } = useTranslation();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [deviceMode, setDeviceMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [selectedUserCvId, setSelectedUserCvId] = useState<string>(''); // '' means using sample data
 
@@ -86,12 +85,13 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
     renderCvTitle = cvData.title || sampleData.cvTitle;
     renderTargetPosition = cvData.targetPosition || cvData.title || sampleData.cvTitle;
     
-    const guestStore = useGuestCvStore.getState();
-    renderUserName = guestStore.personalInfo.fullName || user?.name || cvData.title || sampleData.userName;
+    const cvCandidateName = (cvData.personalInfo as any)?.fullName;
+    renderUserName = cvCandidateName || cvData.title || sampleData.userName;
     
-    // STRICT: Only show avatar if CV actually has an avatar photo!
-    const cvPhoto = guestStore.personalInfo?.avatarUrl;
-    renderUserAvatar = cvPhoto && cvPhoto.trim() !== '' ? cvPhoto : null;
+    // Check if template allows photo AND CV has avatar photo
+    const templateAllowsPhoto = template.layoutConfig?.showPhoto !== false;
+    const cvAvatar = (cvData.personalInfo as any)?.avatarUrl;
+    renderUserAvatar = templateAllowsPhoto && cvAvatar && cvAvatar.trim() !== '' ? cvAvatar : null;
   }
 
   // Device Frame widths

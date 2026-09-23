@@ -8,7 +8,10 @@ export const useAutoSave = <T>(
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
-  const initialMount = useRef(true);
+  
+  // Track last saved stringified content to completely prevent false-positive dirty triggers
+  const lastSerializedValue = useRef<string>(JSON.stringify(value));
+  const isFirstMount = useRef(true);
 
   // Keep latest onSave callback in ref to prevent stale closures while keeping timer intact
   const savedCallback = useRef(onSave);
@@ -17,18 +20,27 @@ export const useAutoSave = <T>(
   }, [onSave]);
 
   useEffect(() => {
-    if (initialMount.current) {
-      initialMount.current = false;
+    if (isFirstMount.current) {
+      isFirstMount.current = false;
+      lastSerializedValue.current = JSON.stringify(value);
+      return;
+    }
+
+    const currentSerialized = JSON.stringify(value);
+    
+    // Deep comparison: If content is identical to last saved state, DO NOTHING!
+    if (currentSerialized === lastSerializedValue.current) {
+      setIsDirty(false);
       return;
     }
 
     setIsDirty(true);
-    setIsSaving(false);
-    
+
     const timeoutId = setTimeout(async () => {
       setIsSaving(true);
       try {
         await savedCallback.current(value);
+        lastSerializedValue.current = currentSerialized;
         setIsDirty(false);
         setLastSaved(new Date());
       } catch (err) {

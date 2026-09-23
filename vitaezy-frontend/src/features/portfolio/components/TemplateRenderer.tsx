@@ -51,10 +51,33 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
   const candidateName = userName && userName.trim() !== '' ? userName : 'Ứng viên Vitaezy';
   const candidatePosition = targetPosition || cvTitle || 'Chuyên gia chuyên môn';
 
-  // Section filtering & sorting
-  const sortedSections = [...sections]
-    .filter((s) => s.visible !== false)
-    .sort((a, b) => a.orderIndex - b.orderIndex);
+  // Section filtering & sorting with Portfolio themeConfig overrides
+  const sortedSections = React.useMemo(() => {
+    const visibleSections = sections.filter((s) => {
+      if (themeConfig.sectionVisibility && themeConfig.sectionVisibility[s.id] !== undefined) {
+        return themeConfig.sectionVisibility[s.id];
+      }
+      return s.visible !== false;
+    });
+
+    if (themeConfig.sectionOrder && themeConfig.sectionOrder.length > 0) {
+      const orderMap = new Map<string, number>();
+      themeConfig.sectionOrder.forEach((id, idx) => orderMap.set(id, idx));
+
+      return [...visibleSections].sort((a, b) => {
+        const orderA = orderMap.has(a.id) ? orderMap.get(a.id)! : 999;
+        const orderB = orderMap.has(b.id) ? orderMap.get(b.id)! : 999;
+        if (orderA !== orderB) return orderA - orderB;
+        return a.orderIndex - b.orderIndex;
+      });
+    }
+
+    return [...visibleSections].sort((a, b) => a.orderIndex - b.orderIndex);
+  }, [sections, themeConfig.sectionOrder, themeConfig.sectionVisibility]);
+
+  const getVariant = (sectionId: string, defaultVariant: any) => {
+    return themeConfig.sectionVariants?.[sectionId] || defaultVariant;
+  };
 
   // Font size mapping
   const getFontSizeClass = (size: string) => {
@@ -157,7 +180,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   key={section.id} 
                   section={section} 
                   isDarkMode={true}
-                  variant="terminal"
+                  variant={getVariant(section.id, 'terminal')}
                 />
               ))}
             </main>
@@ -193,7 +216,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                 <SectionRenderer 
                   key={section.id} 
                   section={section} 
-                  variant="corporate"
+                  variant={getVariant(section.id, 'corporate')}
                 />
               ))}
             </main>
@@ -239,7 +262,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                         key={section.id} 
                         section={section} 
                         isDarkMode={true}
-                        variant="terminal"
+                        variant={getVariant(section.id, 'terminal')}
                       />
                     ))}
                 </div>
@@ -258,12 +281,12 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   <SectionRenderer 
                     key={section.id} 
                     section={section} 
-                    variant="corporate"
+                    variant={getVariant(section.id, 'corporate')}
                   />
                 ))}
               {sortedSections.filter((s) => s.type !== 'SKILL' && s.type !== 'EDUCATION' && s.type !== 'CERTIFICATION').length === 0 && (
                 sortedSections.map((section) => (
-                  <SectionRenderer key={section.id} section={section} />
+                  <SectionRenderer key={section.id} section={section} variant={getVariant(section.id, 'corporate')} />
                 ))
               )}
             </main>
@@ -310,21 +333,21 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   {sortedSections
                     .filter((s) => s.type === 'SKILL' || s.type === 'EDUCATION' || s.type === 'CERTIFICATION')
                     .map((section) => (
-                      <SectionRenderer key={section.id} section={section} variant="creative" />
+                      <SectionRenderer key={section.id} section={section} variant={getVariant(section.id, 'creative')} />
                     ))}
                 </div>
                 <div className="md:w-2/3 space-y-6">
                   {sortedSections
                     .filter((s) => s.type !== 'SKILL' && s.type !== 'EDUCATION' && s.type !== 'CERTIFICATION')
                     .map((section) => (
-                      <SectionRenderer key={section.id} section={section} variant="creative" />
+                      <SectionRenderer key={section.id} section={section} variant={getVariant(section.id, 'creative')} />
                     ))}
                 </div>
               </div>
             ) : (
               <div className="space-y-8">
                 {sortedSections.map((section) => (
-                  <SectionRenderer key={section.id} section={section} variant="creative" />
+                  <SectionRenderer key={section.id} section={section} variant={getVariant(section.id, 'creative')} />
                 ))}
               </div>
             )}
@@ -352,7 +375,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
 
             <main className="space-y-8">
               {sortedSections.map((section) => (
-                <SectionRenderer key={section.id} section={section} variant="academic" />
+                <SectionRenderer key={section.id} section={section} variant={getVariant(section.id, 'academic')} />
               ))}
             </main>
           </div>
@@ -394,7 +417,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
             {/* Minimalist Sections */}
             <main className="space-y-8">
               {sortedSections.map((section) => (
-                <SectionRenderer key={section.id} section={section} variant="default" />
+                <SectionRenderer key={section.id} section={section} variant={getVariant(section.id, 'default')} />
               ))}
             </main>
           </div>
