@@ -3,10 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useGuestCvStore, WordBorderStyle } from '../hooks/useGuestCvStore';
 import { notify } from '../../../shared/lib/notify';
 import { 
-  ArrowUp, 
-  ArrowDown, 
-  ArrowLeft,
-  ArrowRight,
   Trash2, 
   Plus, 
   ExternalLink,
@@ -301,8 +297,6 @@ export const WordDocumentCanvas: React.FC = () => {
     updateTargetPosition,
     updatePersonalInfo,
     updateSection,
-    deleteSection,
-    moveSection,
     setHeaderBorderStyle,
     setHeaderBorderColor,
     setDocLineHeight,
@@ -656,85 +650,10 @@ export const WordDocumentCanvas: React.FC = () => {
         key={idx} 
         className={`group/section relative transition-all rounded-lg ${sectionPaddingClass} hover:bg-slate-50/80 border border-transparent hover:border-slate-200/90`}
       >
-        {/* Floating Word Action Toolbar on Hover */}
-        <div className="absolute top-1 right-1 opacity-0 group-hover/section:opacity-100 transition-opacity bg-white border border-[#CBD5E1] rounded-lg shadow-md flex items-center gap-0.5 p-1 z-20 no-print">
-          <button
-            onClick={() => moveSection(idx, idx - 1)}
-            disabled={idx === 0}
-            className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30 rounded hover:bg-slate-100 transition-colors"
-            title={t('canvas.moveUpTitle', 'Di chuyển lên (Alt+Up)')}
-          >
-            <ArrowUp className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => moveSection(idx, idx + 1)}
-            disabled={idx === sections.length - 1}
-            className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30 rounded hover:bg-slate-100 transition-colors"
-            title={t('canvas.moveDownTitle', 'Di chuyển xuống (Alt+Down)')}
-          >
-            <ArrowDown className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Column Switcher (When in two-column mode) */}
-          {docLayout === 'two-column' && (
-            <>
-              <div className="w-px h-3.5 bg-slate-200 mx-0.5" />
-              <button
-                onClick={() => {
-                  const currentCol = getSectionColumn(section);
-                  const nextCol = currentCol === 'left' ? 'right' : 'left';
-                  updateSection(idx, { column: nextCol, isUserPinned: true });
-                  showToast(nextCol === 'left' ? 'Đã chuyển khối sang cột Trái!' : 'Đã chuyển khối sang cột Phải!');
-                }}
-                className={`px-1.5 py-1 rounded transition-colors flex items-center gap-1 text-[11px] font-medium ${
-                  isSidebar 
-                    ? 'text-indigo-600 hover:bg-indigo-50 hover:text-indigo-800' 
-                    : 'text-blue-600 hover:bg-blue-50 hover:text-blue-800'
-                }`}
-                title={
-                  isSidebar 
-                    ? t('canvas.moveToRight', 'Chuyển sang cột phải') 
-                    : t('canvas.moveToLeft', 'Chuyển sang cột trái')
-                }
-              >
-                {isSidebar ? (
-                  <>
-                    <span className="hidden sm:inline text-[10px]">{t('canvas.toRight', 'Sang Phải')}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </>
-                ) : (
-                  <>
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline text-[10px]">{t('canvas.toLeft', 'Sang Trái')}</span>
-                  </>
-                )}
-              </button>
-            </>
-          )}
-
-          <div className="w-px h-3.5 bg-slate-200 mx-0.5" />
-          <button
-            onClick={() => handleAddItem(idx)}
-            className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors font-medium flex items-center gap-0.5 text-[11px]"
-            title={t('common.edit', 'Thêm mục mới vào khối này')}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{t('canvas.addItem', 'Thêm')}</span>
-          </button>
-          <div className="w-px h-3.5 bg-slate-200 mx-0.5" />
-          <button
-            onClick={() => deleteSection(idx)}
-            className="p-1 text-rose-500 hover:bg-rose-50 rounded transition-colors"
-            title={t('canvas.deleteSectionTitle', 'Xóa khối')}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
         {/* Section Heading (Word-like Customizable Heading) */}
         {showTitle && (
           <div 
-            className={`flex items-center gap-2 pb-1 ${headerTitleMbClass} transition-colors pr-24`}
+            className={`flex items-center gap-2 pb-1 ${headerTitleMbClass} transition-colors`}
             style={headerBorderCustomStyle}
           >
             <div className="shrink-0" style={{ color: headerBorderColor || '#111111' }}>
