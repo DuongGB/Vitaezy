@@ -106,6 +106,20 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(com.vitaezy.cvparser.exception.CvParsingException.class)
     public ProblemDetail handleCvParsingException(com.vitaezy.cvparser.exception.CvParsingException ex) {
+        Throwable cause = ex.getCause();
+        String fullMsg = (cause != null && cause.getMessage() != null) ? cause.getMessage() : (ex.getMessage() != null ? ex.getMessage() : "");
+
+        if (fullMsg.contains("429") || fullMsg.contains("quota") || fullMsg.contains("RESOURCE_EXHAUSTED")) {
+            ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Đã vượt quá hạn mức yêu cầu của Google Gemini API (Rate Limit 429 / Quota Exceeded). Vui lòng thử lại sau 30-60 giây hoặc chuyển sang model gemini-2.0-flash."
+            );
+            problemDetail.setTitle("Hạn mức AI bị vượt quá");
+            problemDetail.setType(URI.create("https://api.vitaezy.com/errors/ai-rate-limit-exceeded"));
+            problemDetail.setProperty("timestamp", Instant.now());
+            return problemDetail;
+        }
+
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
                 HttpStatus.UNPROCESSABLE_ENTITY,
                 "Không thể trích xuất thông tin CV: " + ex.getMessage()
@@ -120,16 +134,18 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleTransientAiException(org.springframework.ai.retry.TransientAiException ex) {
         String rawMsg = ex.getMessage() != null ? ex.getMessage() : "";
         String userFriendlyMsg;
+        HttpStatus status = HttpStatus.SERVICE_UNAVAILABLE;
 
         if (rawMsg.contains("503") || rawMsg.contains("high demand") || rawMsg.contains("UNAVAILABLE")) {
             userFriendlyMsg = "Mô hình Google Gemini đang quá tải tạm thời (503 High Demand). Vui lòng thử lại sau vài giây hoặc đổi mô hình sang gemini-2.0-flash.";
         } else if (rawMsg.contains("429") || rawMsg.contains("quota") || rawMsg.contains("RESOURCE_EXHAUSTED")) {
-            userFriendlyMsg = "Đã đạt giới hạn yêu cầu của Google Gemini API (Rate Limit / Quota). Vui lòng thử lại sau giây lát.";
+            userFriendlyMsg = "Đã vượt quá hạn mức yêu cầu của Google Gemini API (Rate Limit 429 / Quota Exceeded). Vui lòng thử lại sau 30-60 giây.";
+            status = HttpStatus.TOO_MANY_REQUESTS;
         } else {
             userFriendlyMsg = "Dịch vụ AI tạm thời gián đoạn (" + (ex.getMessage() != null ? ex.getMessage() : "Transient Error") + "). Vui lòng thử lại.";
         }
 
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, userFriendlyMsg);
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, userFriendlyMsg);
         problemDetail.setTitle("Dịch vụ AI quá tải");
         problemDetail.setType(URI.create("https://api.vitaezy.com/errors/ai-temporarily-unavailable"));
         problemDetail.setProperty("timestamp", Instant.now());
@@ -140,16 +156,24 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleNonTransientAiException(org.springframework.ai.retry.NonTransientAiException ex) {
         String rawMsg = ex.getMessage() != null ? ex.getMessage() : "";
         String userFriendlyMsg;
+        HttpStatus status = HttpStatus.BAD_REQUEST;
+        String typeSuffix = "ai-non-transient-error";
+        String title = "Lỗi cấu hình AI";
 
         if (rawMsg.contains("401") || rawMsg.contains("API_KEY_INVALID") || rawMsg.contains("invalid API key")) {
             userFriendlyMsg = "GEMINI_API_KEY không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra lại cấu hình key trong file .env.";
+        } else if (rawMsg.contains("429") || rawMsg.contains("quota") || rawMsg.contains("RESOURCE_EXHAUSTED")) {
+            userFriendlyMsg = "Đã vượt quá hạn mức yêu cầu của Google Gemini API (Rate Limit 429 / Quota Exceeded). Vui lòng thử lại sau 30-60 giây hoặc chuyển sang model có hạn mức cao hơn (gemini-2.0-flash / gemini-1.5-flash).";
+            status = HttpStatus.TOO_MANY_REQUESTS;
+            title = "Hạn mức AI bị vượt quá";
+            typeSuffix = "ai-rate-limit-exceeded";
         } else {
             userFriendlyMsg = "Yêu cầu AI không hợp lệ: " + ex.getMessage();
         }
 
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, userFriendlyMsg);
-        problemDetail.setTitle("Lỗi cấu hình AI");
-        problemDetail.setType(URI.create("https://api.vitaezy.com/errors/ai-non-transient-error"));
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, userFriendlyMsg);
+        problemDetail.setTitle(title);
+        problemDetail.setType(URI.create("https://api.vitaezy.com/errors/" + typeSuffix));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;
     }
@@ -166,6 +190,19 @@ public class GlobalExceptionHandler {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, message);
         problemDetail.setTitle("Lỗi dịch vụ AI");
         problemDetail.setType(URI.create("https://api.vitaezy.com/errors/ai-service-error"));
+        problemDetail.setProperty("timestamp", Instant.now());
+        return problemDetail;
+    }
+
+    @ExceptionHandler(com.vitaezy.importproviders.exception.FileProcessingException.class)
+    public ProblemDetail handleFileProcessingException(com.vitaezy.importproviders.exception.FileProcessingException ex) {
+        log.warn("File processing error: {}", ex.getMessage());
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                "Không thể xử lý tệp: " + ex.getMessage()
+        );
+        problemDetail.setTitle("Lỗi xử lý tệp");
+        problemDetail.setType(URI.create("https://api.vitaezy.com/errors/file-processing-error"));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;
     }

@@ -1,5 +1,7 @@
 package com.vitaezy.cvparser.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 /**
  * Parsed representation of an education entry.
  *
@@ -10,6 +12,7 @@ package com.vitaezy.cvparser.dto;
  * @param endDate     the end date
  * @param gpa         the GPA or grade
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record ParsedEducation(
         String institution,
         String degree,

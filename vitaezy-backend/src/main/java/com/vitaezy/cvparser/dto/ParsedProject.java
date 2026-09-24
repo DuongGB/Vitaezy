@@ -1,5 +1,6 @@
 package com.vitaezy.cvparser.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 
 /**
@@ -10,6 +11,7 @@ import java.util.List;
  * @param url          the project URL
  * @param technologies the list of technologies used
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record ParsedProject(
         String name,
         String description,

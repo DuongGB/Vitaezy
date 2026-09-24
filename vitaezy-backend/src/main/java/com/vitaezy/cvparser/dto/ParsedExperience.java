@@ -1,5 +1,6 @@
 package com.vitaezy.cvparser.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 
 /**
@@ -12,6 +13,7 @@ import java.util.List;
  * @param description the job description
  * @param highlights  key achievements or responsibilities
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record ParsedExperience(
         String company,
         String position,

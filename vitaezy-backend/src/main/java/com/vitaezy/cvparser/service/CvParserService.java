@@ -64,22 +64,52 @@ public class CvParserService {
                         new UserMessage("Parse the following CV text:\n\n" + rawText)
                 ))).call().content();
                 
-                // Extract JSON if it contains markdown code blocks
-                if (response != null) {
-                    if (response.contains("```json")) {
-                        response = response.substring(response.indexOf("```json") + 7, response.lastIndexOf("```"));
-                    } else if (response.contains("```")) {
-                        response = response.substring(response.indexOf("```") + 3, response.lastIndexOf("```"));
-                    }
-                }
-                
-                return objectMapper.readValue(response, CvParsedResult.class);
+                String jsonContent = extractJson(response);
+                return objectMapper.readValue(jsonContent, CvParsedResult.class);
             } catch (Exception e) {
                 log.warn("Attempt {} to parse CV text failed: {}", attempt, e.getMessage());
                 lastException = e;
+                if (attempt <= maxRetries) {
+                    applyBackoff(attempt, e);
+                }
             }
         }
 
         throw new CvParsingException("Failed to parse CV text after " + attempt + " attempts", rawText, lastException);
+    }
+
+    private String extractJson(String response) {
+        if (response == null || response.isBlank()) {
+            throw new IllegalArgumentException("Empty response from AI model");
+        }
+        String cleaned = response.trim();
+        int firstBrace = cleaned.indexOf('{');
+        int lastBrace = cleaned.lastIndexOf('}');
+        if (firstBrace != -1 && lastBrace != -1 && lastBrace > firstBrace) {
+            return cleaned.substring(firstBrace, lastBrace + 1);
+        }
+        return cleaned;
+    }
+
+    private void applyBackoff(int attempt, Exception e) {
+        Long configuredDelay = aiProperties.retryInitialDelayMs();
+        long baseDelay = configuredDelay != null ? configuredDelay : 1500L;
+        if (baseDelay <= 0) {
+            return;
+        }
+
+        long delayMillis = (long) Math.min(6000L, baseDelay * Math.pow(2, attempt - 1));
+        String msg = e.getMessage() != null ? e.getMessage() : "";
+        if (msg.contains("429") || msg.contains("RESOURCE_EXHAUSTED") || msg.contains("quota")) {
+            delayMillis = Math.max(delayMillis, 2500L);
+        }
+
+        log.info("AI call failed. Backing off for {} ms before retry attempt {}...", delayMillis, attempt + 1);
+        try {
+            Thread.sleep(delayMillis);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Thread interrupted while waiting to retry AI CV parsing", ie);
+        }
     }
 }
