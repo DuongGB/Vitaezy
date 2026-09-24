@@ -376,6 +376,7 @@
     "linkedinParseError": "Không thể xử lý văn bản dán",
     "successMessage": "Trích xuất và đồng bộ dữ liệu thành công!",
     "parseFileError": "Lỗi khi trích xuất file CV",
+    "emptyExtractResult": "Không tìm thấy dữ liệu phù hợp để trích xuất từ tệp này",
     "githubLoading": "Đang tải repositories và kỹ năng từ GitHub...",
     "githubUserNotFound": "Không tìm thấy tài khoản GitHub này",
     "githubConnError": "Lỗi khi kết nối với GitHub",

@@ -372,6 +372,7 @@
     "parsing": "Extracting data...",
     "successMessage": "Data extracted and synced successfully!",
     "parseFileError": "Failed to extract CV file",
+    "emptyExtractResult": "No suitable data could be extracted from this file",
     "githubLoading": "Loading repositories and skills from GitHub...",
     "githubUserNotFound": "GitHub account not found",
     "githubConnError": "Failed to connect to GitHub",

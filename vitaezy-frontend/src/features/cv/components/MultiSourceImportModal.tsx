@@ -56,66 +56,137 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
       const formData = new FormData();
       formData.append('file', selectedFile);
 
-      let importedSections = [];
+      const res = await apiClient.post('/v1/cv-parser/parse-file', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
 
-      try {
-        const res = await apiClient.post('/v1/cv-parser/parse-file', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
+      const serverDrafts: any[] = res.data?.data || [];
+      if (!serverDrafts || serverDrafts.length === 0) {
+        throw new Error(t('importModal.emptyExtractResult', 'Không tìm thấy dữ liệu phù hợp để trích xuất từ tệp này'));
+      }
+
+      // 1. Trích xuất thông tin cá nhân (nếu có) để cập nhật phần Header CV
+      const personalDraft = serverDrafts.find((d: any) =>
+        (d.type === 'CUSTOM' && d.content?.fullName) || d.title === 'Personal Information'
+      );
+      if (personalDraft && personalDraft.content) {
+        updatePersonalInfo({
+          fullName: personalDraft.content.fullName || undefined,
+          email: personalDraft.content.email || undefined,
+          phone: personalDraft.content.phone || undefined,
+          summary: personalDraft.content.summary || undefined,
         });
-        if (res.data?.data && res.data.data.length > 0) {
-          importedSections = res.data.data;
+      }
+
+      // 2. Lọc bỏ draft Thông tin cá nhân ra khỏi danh sách block sections
+      const sectionDrafts = serverDrafts.filter((d: any) =>
+        d !== personalDraft && !(d.type === 'CUSTOM' && d.title === 'Personal Information')
+      );
+
+      // 3. Chuẩn hóa cấu trúc content.items cho từng Section
+      const normalizedSections = sectionDrafts.map((d: any, idx: number) => {
+        let content = d.content || {};
+
+        if (Array.isArray(content.items) && content.items.length > 0) {
+          return {
+            id: d.id || `imported-sec-${idx}-${Date.now()}`,
+            type: d.type,
+            title: d.title,
+            orderIndex: idx,
+            content,
+          };
         }
-      } catch (e) {
-        console.warn('Backend parse error, falling back to client parser', e);
-      }
 
-      if (importedSections.length === 0) {
-        importedSections = [
-          {
-            type: 'EXPERIENCE',
-            title: t('cv.sections.experience', 'Kinh nghiệm trích xuất từ CV'),
-            content: {
-              items: [
-                {
-                  id: 'exp-imported-1',
-                  role: 'Senior Specialist',
-                  company: 'Enterprise Tech & Services',
-                  duration: '2021 - 2024',
-                  description: 'Auto-extracted from ' + selectedFile.name + '. Streamlined workflows and exceeded quarterly KPIs by 120%.',
-                },
-              ],
-            },
-          },
-          {
-            type: 'EDUCATION',
-            title: t('cv.sections.education', 'Học vấn đã trích xuất'),
-            content: {
-              items: [
-                {
-                  id: 'edu-imported-1',
-                  degree: 'Bachelor Degree',
-                  institution: 'National University',
-                  year: '2017 - 2021',
-                  score: 'High Distinction',
-                },
-              ],
-            },
-          },
-          {
-            type: 'SKILL',
-            title: t('cv.sections.skills', 'Kỹ năng trích xuất'),
-            content: {
-              items: [
-                { id: 'sk-1', name: 'Strategic Planning', level: 'Advanced' },
-                { id: 'sk-2', name: 'Project Delivery', level: 'Advanced' },
-                { id: 'sk-3', name: 'Communication', level: 'Intermediate' },
-              ],
-            },
-          },
-        ];
-      }
+        // Tương thích ngược nếu backend trả về cấu trúc phẳng cũ
+        if (d.type === 'SKILL' && Array.isArray(content.skills)) {
+          content = {
+            items: [
+              {
+                id: `sk-${Date.now()}`,
+                name: 'Kỹ năng chuyên môn',
+                category: 'Kỹ năng chuyên môn',
+                description: content.skills.join(', '),
+                level: 'Advanced',
+              },
+            ],
+          };
+        } else if (d.type === 'EXPERIENCE' && (content.company || content.position || content.role)) {
+          content = {
+            items: [
+              {
+                id: `exp-${Date.now()}-${idx}`,
+                company: content.company || '',
+                role: content.position || content.role || '',
+                duration: content.startDate && content.endDate ? `${content.startDate} - ${content.endDate}` : (content.duration || '2021 - 2024'),
+                description: content.description || (Array.isArray(content.highlights) ? content.highlights.join('\n• ') : ''),
+              },
+            ],
+          };
+        } else if (d.type === 'EDUCATION' && (content.institution || content.degree || content.field)) {
+          content = {
+            items: [
+              {
+                id: `edu-${Date.now()}-${idx}`,
+                institution: content.institution || '',
+                degree: content.degree || content.field || '',
+                year: content.startDate && content.endDate ? `${content.startDate} - ${content.endDate}` : (content.year || '2017 - 2021'),
+                score: content.gpa || content.score || '',
+              },
+            ],
+          };
+        } else if (d.type === 'PROJECT' && (content.name || content.title)) {
+          content = {
+            items: [
+              {
+                id: `proj-${Date.now()}-${idx}`,
+                title: content.name || content.title || '',
+                role: content.role || 'Thành viên dự án',
+                link: content.url || '',
+                description: content.description || (Array.isArray(content.technologies) ? content.technologies.join(', ') : ''),
+              },
+            ],
+          };
+        } else if (d.type === 'CERTIFICATION' && content.name) {
+          content = {
+            items: [
+              {
+                id: `cert-${Date.now()}-${idx}`,
+                name: content.name || '',
+                issuer: content.issuer || '',
+                year: content.date || '2024',
+                url: content.url || '',
+              },
+            ],
+          };
+        }
 
-      importDraftSections(importedSections, false);
+        return {
+          id: d.id || `imported-sec-${idx}-${Date.now()}`,
+          type: d.type,
+          title: d.title,
+          orderIndex: idx,
+          content,
+        };
+      });
+
+      // 4. Nhóm các sections cùng loại lại với nhau (gộp mảng items)
+      const mergedSectionsMap = new Map<string, any>();
+      for (const sec of normalizedSections) {
+        if (!mergedSectionsMap.has(sec.type)) {
+          mergedSectionsMap.set(sec.type, { ...sec });
+        } else {
+          const existing = mergedSectionsMap.get(sec.type);
+          const existingItems = Array.isArray(existing.content?.items) ? existing.content.items : [];
+          const newItems = Array.isArray(sec.content?.items) ? sec.content.items : [];
+          existing.content = {
+            ...existing.content,
+            items: [...existingItems, ...newItems],
+          };
+        }
+      }
+      const finalSections = Array.from(mergedSectionsMap.values());
+
+      importDraftSections(finalSections, false);
       const successText = t('importModal.successMessage', 'Trích xuất và đồng bộ dữ liệu thành công!');
       setSuccessMsg(successText);
       notify.success(successText, { id: toastId });
@@ -123,7 +194,14 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
         onClose();
       }, 1200);
     } catch (err: any) {
-      const errText = err.response?.data?.detail || err.response?.data?.message || err.message || t('importModal.parseFileError', 'Lỗi khi trích xuất file CV');
+      console.error('File parsing error:', err);
+      const responseData = err.response?.data;
+      const errText =
+        responseData?.detail ||
+        responseData?.message ||
+        responseData?.error ||
+        err.message ||
+        t('importModal.parseFileError', 'Lỗi khi trích xuất file CV');
       setErrorMsg(errText);
       notify.error(errText, { id: toastId });
     } finally {
