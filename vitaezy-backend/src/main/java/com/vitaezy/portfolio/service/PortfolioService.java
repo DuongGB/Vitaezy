@@ -84,9 +84,14 @@ public class PortfolioService {
                 throw new IllegalArgumentException("Đường dẫn (slug) '" + slug + "' đã được sử dụng. Vui lòng chọn đường dẫn khác.");
             }
         } else {
-            String baseName = (user.getName() != null && !user.getName().isBlank())
-                    ? user.getName()
-                    : cv.getTitle();
+            String baseName = null;
+            if (cv.getPersonalInfo() != null && cv.getPersonalInfo().get("fullName") instanceof String name && !name.isBlank()) {
+                baseName = name;
+            } else if (user.getName() != null && !user.getName().isBlank()) {
+                baseName = user.getName();
+            } else {
+                baseName = cv.getTitle();
+            }
             slug = generateSlug(baseName);
         }
 
@@ -163,6 +168,9 @@ public class PortfolioService {
             throw new org.springframework.security.access.AccessDeniedException("Portfolio không thuộc quyền sở hữu của người dùng");
         }
 
+        String userName = resolveCandidateName(portfolio);
+        String avatarUrl = resolveCandidateAvatar(portfolio);
+
         return new PortfolioDetailDto(
                 portfolio.getId(),
                 portfolio.getCv() != null ? portfolio.getCv().getId() : null,
@@ -173,6 +181,8 @@ public class PortfolioService {
                 portfolio.getThemeConfig(),
                 portfolio.isPublic(),
                 portfolio.getViewCount(),
+                userName,
+                avatarUrl,
                 portfolio.getCv() != null ? CvDto.from(portfolio.getCv()) : null,
                 portfolio.getTemplate() != null ? TemplateDto.from(portfolio.getTemplate()) : null,
                 portfolio.getCreatedAt(),
@@ -198,7 +208,44 @@ public class PortfolioService {
         portfolio.setViewCount(portfolio.getViewCount() + 1);
         portfolioRepository.incrementViewCount(portfolio.getId());
 
-        // Strictly check if template allows photos (e.g. Developer Dark and Corporate Classic ban photos)
+        String candidateName = resolveCandidateName(portfolio);
+        String candidateAvatar = resolveCandidateAvatar(portfolio);
+
+        return new PublicPortfolioDto(
+                portfolio.getSlug(),
+                candidateName,
+                candidateAvatar,
+                CvDto.from(portfolio.getCv()),
+                TemplateDto.from(portfolio.getTemplate()),
+                portfolio.getThemeConfig()
+        );
+    }
+
+    /**
+     * Resolves the candidate display name from the CV personalInfo, falling back to User name or CV title.
+     */
+    private String resolveCandidateName(Portfolio portfolio) {
+        if (portfolio.getCv() != null && portfolio.getCv().getPersonalInfo() != null) {
+            Object fn = portfolio.getCv().getPersonalInfo().get("fullName");
+            if (fn instanceof String s && !s.isBlank()) {
+                return s;
+            }
+        }
+        if (portfolio.getUser() != null && portfolio.getUser().getName() != null && !portfolio.getUser().getName().isBlank()) {
+            return portfolio.getUser().getName();
+        }
+        if (portfolio.getCv() != null && portfolio.getCv().getTitle() != null) {
+            return portfolio.getCv().getTitle();
+        }
+        return "Ứng viên Vitaezy";
+    }
+
+    /**
+     * Resolves the candidate avatar URL from the CV personalInfo.
+     * STRICT RULE: ONLY returns avatar if the CV actually contains an avatarUrl AND the template allows photos!
+     * NEVER fall back to the account User avatar if the CV does not have a photo.
+     */
+    private String resolveCandidateAvatar(Portfolio portfolio) {
         boolean showPhoto = true;
         if (portfolio.getTemplate() != null && portfolio.getTemplate().getLayoutConfig() != null) {
             Object showPhotoVal = portfolio.getTemplate().getLayoutConfig().get("showPhoto");
@@ -207,16 +254,19 @@ public class PortfolioService {
             }
         }
 
-        String avatarUrl = showPhoto ? portfolio.getUser().getAvatarUrl() : null;
+        if (!showPhoto) {
+            return null;
+        }
 
-        return new PublicPortfolioDto(
-                portfolio.getSlug(),
-                portfolio.getUser().getName(),
-                avatarUrl,
-                CvDto.from(portfolio.getCv()),
-                TemplateDto.from(portfolio.getTemplate()),
-                portfolio.getThemeConfig()
-        );
+        if (portfolio.getCv() != null && portfolio.getCv().getPersonalInfo() != null) {
+            Object av = portfolio.getCv().getPersonalInfo().get("avatarUrl");
+            if (av instanceof String s && !s.isBlank()) {
+                return s;
+            }
+        }
+
+        // If CV has no photo, DO NOT fall back to account user avatar!
+        return null;
     }
 
     public void deletePortfolio(UUID portfolioId, UUID userId) {

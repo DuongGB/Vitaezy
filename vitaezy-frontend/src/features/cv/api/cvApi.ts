@@ -11,12 +11,12 @@ export const getCvDetail = async (cvId: string) => {
   return response.data;
 };
 
-export const createCv = async (data: { title: string; targetPosition?: string }) => {
+export const createCv = async (data: { title: string; targetPosition?: string; personalInfo?: Record<string, any> }) => {
   const response = await apiClient.post<ApiResponse<CvDetail>>('/v1/cvs', data);
   return response.data;
 };
 
-export const updateCv = async (cvId: string, data: { title?: string; targetPosition?: string; status?: string }) => {
+export const updateCv = async (cvId: string, data: { title?: string; targetPosition?: string; status?: string; personalInfo?: Record<string, any> }) => {
   const response = await apiClient.put<ApiResponse<CvDetail>>(`/v1/cvs/${cvId}`, data);
   return response.data;
 };

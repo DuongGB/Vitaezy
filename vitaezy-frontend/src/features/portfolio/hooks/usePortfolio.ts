@@ -33,8 +33,10 @@ export const useUpdatePortfolio = () => {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdatePortfolioPayload }) => 
       portfolioApi.updatePortfolio(id, data),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['portfolios'] });
+      queryClient.invalidateQueries({ queryKey: ['portfolio-detail', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['public-portfolio'] });
     },
   });
 };

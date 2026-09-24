@@ -44,75 +44,105 @@ public class CvParserMapper {
 
         // 2: Experience
         if (result.experiences() != null && !result.experiences().isEmpty()) {
-            for (ParsedExperience exp : result.experiences()) {
-                Map<String, Object> content = new HashMap<>();
-                content.put("company", exp.company());
-                content.put("position", exp.position());
-                content.put("startDate", exp.startDate());
-                content.put("endDate", exp.endDate());
-                content.put("description", exp.description());
-                content.put("highlights", exp.highlights());
-
-                String title = (exp.position() != null ? exp.position() : "") +
-                        (exp.company() != null ? " @ " + exp.company() : "");
-                if (title.isBlank()) title = "Experience";
-
-                drafts.add(new SectionDraft(SectionType.EXPERIENCE, title, content, SOURCE_PROVIDER, 2));
+            List<Map<String, Object>> items = new ArrayList<>();
+            for (int i = 0; i < result.experiences().size(); i++) {
+                ParsedExperience exp = result.experiences().get(i);
+                Map<String, Object> item = new HashMap<>();
+                item.put("id", "exp-" + System.currentTimeMillis() + "-" + i);
+                item.put("company", exp.company() != null ? exp.company() : "");
+                item.put("role", exp.position() != null ? exp.position() : "");
+                item.put("position", exp.position() != null ? exp.position() : "");
+                String duration = (exp.startDate() != null ? exp.startDate() : "") +
+                        (exp.endDate() != null ? " - " + exp.endDate() : "");
+                item.put("duration", !duration.isBlank() ? duration : "2021 - 2024");
+                item.put("startDate", exp.startDate());
+                item.put("endDate", exp.endDate());
+                item.put("description", exp.description() != null ? exp.description() : "");
+                item.put("highlights", exp.highlights() != null ? exp.highlights() : List.of());
+                items.add(item);
             }
+            Map<String, Object> content = new HashMap<>();
+            content.put("items", items);
+            drafts.add(new SectionDraft(SectionType.EXPERIENCE, "Kinh nghiệm làm việc", content, SOURCE_PROVIDER, 2));
         }
 
         // 3: Education
         if (result.educations() != null && !result.educations().isEmpty()) {
-            for (ParsedEducation edu : result.educations()) {
-                Map<String, Object> content = new HashMap<>();
-                content.put("institution", edu.institution());
-                content.put("degree", edu.degree());
-                content.put("field", edu.field());
-                content.put("startDate", edu.startDate());
-                content.put("endDate", edu.endDate());
-                content.put("gpa", edu.gpa());
-
-                String title = (edu.degree() != null ? edu.degree() : "") +
-                        (edu.institution() != null ? " @ " + edu.institution() : "");
-                if (title.isBlank()) title = "Education";
-
-                drafts.add(new SectionDraft(SectionType.EDUCATION, title, content, SOURCE_PROVIDER, 3));
+            List<Map<String, Object>> items = new ArrayList<>();
+            for (int i = 0; i < result.educations().size(); i++) {
+                ParsedEducation edu = result.educations().get(i);
+                Map<String, Object> item = new HashMap<>();
+                item.put("id", "edu-" + System.currentTimeMillis() + "-" + i);
+                item.put("institution", edu.institution() != null ? edu.institution() : "");
+                item.put("degree", edu.degree() != null ? edu.degree() : (edu.field() != null ? edu.field() : ""));
+                item.put("field", edu.field());
+                String year = (edu.startDate() != null ? edu.startDate() : "") +
+                        (edu.endDate() != null ? " - " + edu.endDate() : "");
+                item.put("year", !year.isBlank() ? year : "2017 - 2021");
+                item.put("score", edu.gpa() != null ? edu.gpa() : "");
+                items.add(item);
             }
+            Map<String, Object> content = new HashMap<>();
+            content.put("items", items);
+            drafts.add(new SectionDraft(SectionType.EDUCATION, "Học vấn", content, SOURCE_PROVIDER, 3));
         }
 
         // 4: Skills
         if (result.skills() != null && !result.skills().isEmpty()) {
-            drafts.add(new SectionDraft(SectionType.SKILL, "Skills", Map.of("skills", result.skills()), SOURCE_PROVIDER, 4));
+            List<Map<String, Object>> items = new ArrayList<>();
+            Map<String, Object> skillGroup = new HashMap<>();
+            skillGroup.put("id", "sk-" + System.currentTimeMillis());
+            skillGroup.put("name", "Kỹ năng chuyên môn");
+            skillGroup.put("category", "Kỹ năng chuyên môn");
+            skillGroup.put("description", String.join(", ", result.skills()));
+            skillGroup.put("level", "Advanced");
+            items.add(skillGroup);
+
+            Map<String, Object> content = new HashMap<>();
+            content.put("items", items);
+            content.put("skills", result.skills());
+            drafts.add(new SectionDraft(SectionType.SKILL, "Kỹ năng chuyên môn", content, SOURCE_PROVIDER, 4));
         }
 
         // 5: Projects
         if (result.projects() != null && !result.projects().isEmpty()) {
-            for (ParsedProject proj : result.projects()) {
-                Map<String, Object> content = new HashMap<>();
-                content.put("name", proj.name());
-                content.put("description", proj.description());
-                content.put("url", proj.url());
-                content.put("technologies", proj.technologies());
-
-                String title = proj.name() != null ? proj.name() : "Project";
-
-                drafts.add(new SectionDraft(SectionType.PROJECT, title, content, SOURCE_PROVIDER, 5));
+            List<Map<String, Object>> items = new ArrayList<>();
+            for (int i = 0; i < result.projects().size(); i++) {
+                ParsedProject proj = result.projects().get(i);
+                Map<String, Object> item = new HashMap<>();
+                item.put("id", "proj-" + System.currentTimeMillis() + "-" + i);
+                item.put("title", proj.name() != null ? proj.name() : "Project");
+                item.put("name", proj.name());
+                item.put("role", "Thành viên dự án");
+                item.put("link", proj.url() != null ? proj.url() : "");
+                item.put("url", proj.url());
+                String desc = (proj.description() != null ? proj.description() : "") +
+                        (proj.technologies() != null && !proj.technologies().isEmpty() ? " (" + String.join(", ", proj.technologies()) + ")" : "");
+                item.put("description", desc);
+                item.put("technologies", proj.technologies() != null ? proj.technologies() : List.of());
+                items.add(item);
             }
+            Map<String, Object> content = new HashMap<>();
+            content.put("items", items);
+            drafts.add(new SectionDraft(SectionType.PROJECT, "Dự án tiêu biểu", content, SOURCE_PROVIDER, 5));
         }
 
         // 6: Certifications
         if (result.certifications() != null && !result.certifications().isEmpty()) {
-            for (ParsedCertification cert : result.certifications()) {
-                Map<String, Object> content = new HashMap<>();
-                content.put("name", cert.name());
-                content.put("issuer", cert.issuer());
-                content.put("date", cert.date());
-                content.put("url", cert.url());
-
-                String title = cert.name() != null ? cert.name() : "Certification";
-
-                drafts.add(new SectionDraft(SectionType.CERTIFICATION, title, content, SOURCE_PROVIDER, 6));
+            List<Map<String, Object>> items = new ArrayList<>();
+            for (int i = 0; i < result.certifications().size(); i++) {
+                ParsedCertification cert = result.certifications().get(i);
+                Map<String, Object> item = new HashMap<>();
+                item.put("id", "cert-" + System.currentTimeMillis() + "-" + i);
+                item.put("name", cert.name() != null ? cert.name() : "Chứng chỉ");
+                item.put("issuer", cert.issuer() != null ? cert.issuer() : "");
+                item.put("year", cert.date() != null ? cert.date() : "2024");
+                item.put("url", cert.url() != null ? cert.url() : "");
+                items.add(item);
             }
+            Map<String, Object> content = new HashMap<>();
+            content.put("items", items);
+            drafts.add(new SectionDraft(SectionType.CERTIFICATION, "Chứng chỉ & Giải thưởng", content, SOURCE_PROVIDER, 6));
         }
 
         return drafts;

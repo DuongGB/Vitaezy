@@ -77,11 +77,13 @@ export const PROFESSIONS: Record<ProfessionType, ProfessionMeta> = {
 };
 
 export interface PresetSection {
+  id?: string;
   type: SectionType;
   title: string;
   orderIndex: number;
   content: Record<string, any>;
   column?: 'left' | 'right';
+  isUserPinned?: boolean;
 }
 
 export interface IndustryPresetData {

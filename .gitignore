@@ -42,3 +42,4 @@ yarn-error.log*
 .hermes/
 plan.md
 /certs
+.playwright-mcp

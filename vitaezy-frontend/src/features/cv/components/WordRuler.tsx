@@ -1,7 +1,9 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGuestCvStore } from '../hooks/useGuestCvStore';
 
 export const WordRuler: React.FC = () => {
+  const { t } = useTranslation();
   const { showRuler, docMargins } = useGuestCvStore();
 
   if (!showRuler) return null;
@@ -17,12 +19,12 @@ export const WordRuler: React.FC = () => {
       <div 
         className="absolute top-0 bottom-0 bg-blue-100/50 border-r border-blue-400 pointer-events-none"
         style={{ left: '16px', width: marginOffset }}
-        title="Lề trái"
+        title={t('canvas.leftMargin', 'Lề trái')}
       />
       <div 
         className="absolute top-0 bottom-0 bg-blue-100/50 border-l border-blue-400 pointer-events-none"
         style={{ right: '16px', width: marginOffset }}
-        title="Lề phải"
+        title={t('canvas.rightMargin', 'Lề phải')}
       />
 
       {/* Rulers tick container */}

@@ -22,6 +22,7 @@ export type WordMargins = 'normal' | 'narrow' | 'wide';
 export type WordLayout = 'single' | 'two-column';
 export type WordAlign = 'left' | 'center' | 'justify';
 export type WordBorderStyle = 'solid' | 'double' | 'dashed' | 'dotted' | 'none';
+export type WordSectionSpacing = 'compact' | 'normal' | 'relaxed';
 
 export interface ThemeConfig {
   fontFamily: string;
@@ -47,6 +48,7 @@ export interface GuestCvState {
   docLayout: WordLayout;
   docAlign: WordAlign;
   docLineHeight: string;
+  sectionSpacing: WordSectionSpacing;
   zoomLevel: number;
   showRuler: boolean;
   hiddenSections: Record<number, boolean>;
@@ -78,6 +80,7 @@ export interface GuestCvState {
   setDocLayout: (layout: WordLayout) => void;
   setDocAlign: (align: WordAlign) => void;
   setDocLineHeight: (lh: string) => void;
+  setSectionSpacing: (spacing: WordSectionSpacing) => void;
   setZoomLevel: (zoom: number) => void;
   setShowRuler: (show: boolean) => void;
   toggleSectionVisibility: (index: number) => void;
@@ -117,6 +120,7 @@ const getDefaultPreset = (type: ProfessionType = 'TECH') => {
     docLayout: 'single' as WordLayout,
     docAlign: 'left' as WordAlign,
     docLineHeight: '1.5',
+    sectionSpacing: 'normal' as WordSectionSpacing,
     zoomLevel: 100,
     showRuler: true,
     hiddenSections: {},
@@ -205,6 +209,7 @@ export const useGuestCvStore = create<GuestCvState>()(
       importDraftSections: (drafts: any[], replace = false) => {
         set((state) => {
           const newSections: PresetSection[] = drafts.map((d, i) => ({
+            id: d.id,
             type: d.type || 'EXPERIENCE',
             title: d.title || d.type || `Section ${i + 1}`,
             orderIndex: replace ? i : state.sections.length + i,
@@ -252,16 +257,14 @@ export const useGuestCvStore = create<GuestCvState>()(
         set((state) => {
           if (docLayout === 'two-column') {
             // Intelligent section placement when switching to 2-column mode:
-            // Ensure balanced distribution so Page 1 utilizes available column space!
+            // Ensures balanced distribution so Page 1 utilizes available column space
+            // Left sidebar: Skills, Certifications, Education (concise metrics)
+            // Right main: Experience, Projects (in-depth descriptive blocks)
             const updatedSections: PresetSection[] = state.sections.map((sec) => {
-              // If already explicitly assigned by user, keep it
-              if (sec.column === 'left' || sec.column === 'right') {
+              if (sec.isUserPinned && (sec.column === 'left' || sec.column === 'right')) {
                 return sec;
               }
-              // Intelligent column assignment based on semantic type:
-              // Left sidebar: Skills, Certifications
-              // Right main: Experience, Projects, Education (placed in main if room available)
-              const defaultCol: 'left' | 'right' = (sec.type === 'SKILL' || sec.type === 'CERTIFICATION') ? 'left' : 'right';
+              const defaultCol: 'left' | 'right' = (sec.type === 'SKILL' || sec.type === 'CERTIFICATION' || sec.type === 'EDUCATION') ? 'left' : 'right';
               return { ...sec, column: defaultCol };
             });
             return { docLayout, sections: updatedSections };
@@ -271,6 +274,7 @@ export const useGuestCvStore = create<GuestCvState>()(
       },
       setDocAlign: (docAlign: WordAlign) => set({ docAlign }),
       setDocLineHeight: (docLineHeight: string) => set({ docLineHeight }),
+      setSectionSpacing: (sectionSpacing: WordSectionSpacing) => set({ sectionSpacing }),
       setZoomLevel: (zoomLevel: number) => set({ zoomLevel }),
       setShowRuler: (showRuler: boolean) => set({ showRuler }),
       toggleSectionVisibility: (index: number) => {

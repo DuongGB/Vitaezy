@@ -3,13 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useGuestCvStore, WordBorderStyle } from '../hooks/useGuestCvStore';
 import { notify } from '../../../shared/lib/notify';
 import { 
-  ArrowUp, 
-  ArrowDown, 
-  ArrowLeft,
-  ArrowRight,
   Trash2, 
   Plus, 
-  ExternalLink,
   Briefcase,
   GraduationCap,
   Wrench,
@@ -78,6 +73,7 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
   className = '',
   onOpenLinkDialog,
 }) => {
+  const { t } = useTranslation();
   const editorRef = useRef<HTMLDivElement>(null);
   const isComposingRef = useRef(false);
 
@@ -144,17 +140,17 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
             onOpenLinkDialog();
           } else {
             notify.prompt({
-              title: 'Chèn liên kết (Hyperlink)',
-              description: 'Nhập đường dẫn trang web (URL):',
+              title: t('canvas.insertHyperlink', 'Chèn liên kết (Hyperlink)'),
+              description: t('canvas.insertHyperlinkDesc', 'Nhập đường dẫn trang web (URL):'),
               defaultValue: 'https://',
               placeholder: 'https://...',
-              confirmText: 'Chèn liên kết',
-              cancelText: 'Hủy',
+              confirmText: t('canvas.insertHyperlink', 'Chèn liên kết'),
+              cancelText: t('common.cancel', 'Hủy'),
               onConfirm: (url) => {
                 editorRef.current?.focus();
                 document.execCommand('createLink', false, url);
                 handleInput();
-                notify.success('Đã chèn liên kết Hyperlink!');
+                notify.success(t('canvas.insertHyperlinkSuccess', 'Đã chèn liên kết Hyperlink!'));
               },
             });
           }
@@ -236,6 +232,49 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
   );
 };
 
+interface WordAutoInputProps {
+  value: string;
+  onChange: (val: string) => void;
+  placeholder?: string;
+  className?: string;
+  align?: 'left' | 'right';
+  minWidth?: string;
+  minChars?: number;
+}
+
+const WordAutoInput: React.FC<WordAutoInputProps> = ({
+  value = '',
+  onChange,
+  placeholder = '',
+  className = '',
+  align = 'left',
+  minWidth = 'auto',
+  minChars = 8,
+}) => {
+  const displayLength = Math.max((value || '').length, (placeholder || '').length, minChars);
+
+  return (
+    <input
+      type="text"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      size={displayLength + 3}
+      style={{
+        width: `${displayLength + 4}ch`,
+        minWidth: minWidth,
+        maxWidth: '100%',
+        paddingRight: align === 'right' ? '12px' : '2px',
+        paddingLeft: '2px',
+        boxSizing: 'border-box',
+      }}
+      className={`bg-transparent border-none focus:bg-blue-50/50 focus:outline-none rounded [field-sizing:content] ${
+        align === 'right' ? 'text-right' : 'text-left'
+      } ${className}`}
+    />
+  );
+};
+
 export const WordDocumentCanvas: React.FC = () => {
   const { t, i18n } = useTranslation();
   const {
@@ -250,20 +289,41 @@ export const WordDocumentCanvas: React.FC = () => {
     docLayout,
     docAlign,
     docLineHeight,
+    sectionSpacing,
     zoomLevel,
     headerBorderStyle,
     headerBorderColor,
     updateTargetPosition,
     updatePersonalInfo,
     updateSection,
-    deleteSection,
-    moveSection,
     setHeaderBorderStyle,
     setHeaderBorderColor,
     setDocLineHeight,
+    setSectionSpacing,
     setZoomLevel,
     translateCvToLanguage,
   } = useGuestCvStore();
+
+  // Dynamic Spacing classes according to sectionSpacing
+  const sectionGapClass = 
+    sectionSpacing === 'compact' ? 'space-y-2.5' :
+    sectionSpacing === 'relaxed' ? 'space-y-6' : 'space-y-4';
+
+  const itemGapClass = 
+    sectionSpacing === 'compact' ? 'space-y-2' :
+    sectionSpacing === 'relaxed' ? 'space-y-4.5' : 'space-y-3';
+
+  const sectionPaddingClass = 
+    sectionSpacing === 'compact' ? 'p-1.5 -mx-1.5' :
+    sectionSpacing === 'relaxed' ? 'p-3 -mx-3' : 'p-2.5 -mx-2.5';
+
+  const headerTitleMbClass = 
+    sectionSpacing === 'compact' ? 'mb-2' :
+    sectionSpacing === 'relaxed' ? 'mb-4' : 'mb-3';
+
+  const headerDividerClass = 
+    sectionSpacing === 'compact' ? 'my-2.5' :
+    sectionSpacing === 'relaxed' ? 'my-5' : 'my-3.5';
 
   // Auto-translate ALL CV content (titles, target position, summaries, roles, skills, education) when language switches (vi <-> en)
   const prevLangRef = useRef(i18n.language && i18n.language.startsWith('en') ? 'en' : 'vi');
@@ -285,8 +345,9 @@ export const WordDocumentCanvas: React.FC = () => {
       docMarginBottom, 
       docLayout,
       docLineHeight,
+      sectionSpacing,
     });
-  }, [personalInfo, sections, docFontSize, docMargins, docMarginTop, docMarginBottom, docLayout, docLineHeight]);
+  }, [personalInfo, sections, docFontSize, docMargins, docMarginTop, docMarginBottom, docLayout, docLineHeight, sectionSpacing]);
 
   const totalPages = pages.length;
   const isSinglePage = totalPages === 1;
@@ -304,7 +365,7 @@ export const WordDocumentCanvas: React.FC = () => {
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      notify.error('Dung lượng ảnh vượt quá 5MB! Vui lòng chọn ảnh nhỏ hơn.');
+      notify.error(t('cvHeader.avatarSizeError', 'Dung lượng ảnh vượt quá 5MB! Vui lòng chọn ảnh nhỏ hơn.'));
       return;
     }
 
@@ -312,10 +373,10 @@ export const WordDocumentCanvas: React.FC = () => {
     reader.onload = () => {
       const base64 = reader.result as string;
       updatePersonalInfo({ avatarUrl: base64 });
-      notify.success('Đã cập nhật ảnh đại diện vào CV!');
+      notify.success(t('cvHeader.avatarUpdateSuccess', 'Đã cập nhật ảnh đại diện vào CV!'));
     };
     reader.onerror = () => {
-      notify.error('Không thể đọc file ảnh. Vui lòng thử lại!');
+      notify.error(t('cvHeader.avatarReadError', 'Không thể đọc file ảnh. Vui lòng thử lại!'));
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -561,8 +622,9 @@ export const WordDocumentCanvas: React.FC = () => {
     if (section.column === 'left' || section.column === 'right') {
       return section.column;
     }
-    // Default fallback: Skills & Certifications go to sidebar; Experience, Projects, Education go to main
-    return (section.type === 'SKILL' || section.type === 'CERTIFICATION')
+    // Default fallback: Skills, Certifications & Education go to sidebar (Left, 4 cols)
+    // Experience & Projects go to main column (Right, 8 cols)
+    return (section.type === 'SKILL' || section.type === 'CERTIFICATION' || section.type === 'EDUCATION')
       ? 'left'
       : 'right';
   }, []);
@@ -585,87 +647,12 @@ export const WordDocumentCanvas: React.FC = () => {
     return (
       <div 
         key={idx} 
-        className="group/section relative transition-all rounded-lg p-2.5 -mx-2.5 hover:bg-slate-50/80 border border-transparent hover:border-slate-200/90"
+        className={`group/section relative transition-all rounded-lg ${sectionPaddingClass} hover:bg-slate-50/80 border border-transparent hover:border-slate-200/90`}
       >
-        {/* Floating Word Action Toolbar on Hover */}
-        <div className="absolute top-1 right-1 opacity-0 group-hover/section:opacity-100 transition-opacity bg-white border border-[#CBD5E1] rounded-lg shadow-md flex items-center gap-0.5 p-1 z-20 no-print">
-          <button
-            onClick={() => moveSection(idx, idx - 1)}
-            disabled={idx === 0}
-            className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30 rounded hover:bg-slate-100 transition-colors"
-            title={t('canvas.moveUpTitle', 'Di chuyển lên (Alt+Up)')}
-          >
-            <ArrowUp className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => moveSection(idx, idx + 1)}
-            disabled={idx === sections.length - 1}
-            className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30 rounded hover:bg-slate-100 transition-colors"
-            title={t('canvas.moveDownTitle', 'Di chuyển xuống (Alt+Down)')}
-          >
-            <ArrowDown className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Column Switcher (When in two-column mode) */}
-          {docLayout === 'two-column' && (
-            <>
-              <div className="w-px h-3.5 bg-slate-200 mx-0.5" />
-              <button
-                onClick={() => {
-                  const currentCol = getSectionColumn(section);
-                  const nextCol = currentCol === 'left' ? 'right' : 'left';
-                  updateSection(idx, { column: nextCol });
-                  showToast(nextCol === 'left' ? 'Đã chuyển khối sang cột Trái!' : 'Đã chuyển khối sang cột Phải!');
-                }}
-                className={`px-1.5 py-1 rounded transition-colors flex items-center gap-1 text-[11px] font-medium ${
-                  isSidebar 
-                    ? 'text-indigo-600 hover:bg-indigo-50 hover:text-indigo-800' 
-                    : 'text-blue-600 hover:bg-blue-50 hover:text-blue-800'
-                }`}
-                title={
-                  isSidebar 
-                    ? t('canvas.moveToRight', 'Chuyển sang cột phải') 
-                    : t('canvas.moveToLeft', 'Chuyển sang cột trái')
-                }
-              >
-                {isSidebar ? (
-                  <>
-                    <span className="hidden sm:inline text-[10px]">Sang Phải</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </>
-                ) : (
-                  <>
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline text-[10px]">Sang Trái</span>
-                  </>
-                )}
-              </button>
-            </>
-          )}
-
-          <div className="w-px h-3.5 bg-slate-200 mx-0.5" />
-          <button
-            onClick={() => handleAddItem(idx)}
-            className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors font-medium flex items-center gap-0.5 text-[11px]"
-            title={t('common.edit', 'Thêm mục mới vào khối này')}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Thêm</span>
-          </button>
-          <div className="w-px h-3.5 bg-slate-200 mx-0.5" />
-          <button
-            onClick={() => deleteSection(idx)}
-            className="p-1 text-rose-500 hover:bg-rose-50 rounded transition-colors"
-            title={t('canvas.deleteSectionTitle', 'Xóa khối')}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
         {/* Section Heading (Word-like Customizable Heading) */}
         {showTitle && (
           <div 
-            className="flex items-center gap-2 pb-1 mb-3 transition-colors"
+            className={`flex items-center gap-2 pb-1 ${headerTitleMbClass} transition-colors`}
             style={headerBorderCustomStyle}
           >
             <div className="shrink-0" style={{ color: headerBorderColor || '#111111' }}>
@@ -689,7 +676,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
         {/* 1. EXPERIENCE BLOCK */}
         {section.type === 'EXPERIENCE' && (
-          <div className="space-y-4">
+          <div className={itemGapClass}>
             {itemsToRender.map(({ item, origIdx }) => (
               <div key={item.id || origIdx} className="group/item relative space-y-1">
                 <button
@@ -709,12 +696,14 @@ export const WordDocumentCanvas: React.FC = () => {
                     placeholder={t('canvas.rolePlaceholder', 'Chức danh đảm nhiệm...')}
                     className="font-bold text-xs sm:text-sm text-[#111111] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0"
                   />
-                  <input
-                    type="text"
+                  <WordAutoInput
                     value={item.duration}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'duration', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'duration', val)}
                     placeholder={t('canvas.durationPlaceholder', 'Thời gian (2022 - Hiện tại)...')}
-                    className={`text-xs text-[#787774] font-normal ${isSidebar ? 'text-left' : 'sm:text-right'} bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded shrink-0 min-w-[120px]`}
+                    align={isSidebar ? 'left' : 'right'}
+                    className={`text-xs text-[#787774] font-normal ${isSidebar ? 'text-left' : 'sm:text-right'} shrink-0`}
+                    minWidth="100px"
+                    minChars={12}
                   />
                 </div>
 
@@ -740,13 +729,15 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <button
-                onClick={() => handleAddItem(idx)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-0.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t('canvas.addExperienceItem', 'Thêm kinh nghiệm làm việc')}</span>
-              </button>
+              <div className="h-0 overflow-visible relative no-print">
+                <button
+                  onClick={() => handleAddItem(idx)}
+                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>{t('canvas.addExperienceItem', 'Thêm kinh nghiệm làm việc')}</span>
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -819,20 +810,22 @@ export const WordDocumentCanvas: React.FC = () => {
             </ul>
 
             {isLastChunk && (
-              <button
-                onClick={() => handleAddItem(idx)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-1 mt-1"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t('canvas.addSkillItem', 'Thêm nhóm kỹ năng')}</span>
-              </button>
+              <div className="h-0 overflow-visible relative no-print">
+                <button
+                  onClick={() => handleAddItem(idx)}
+                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>{t('canvas.addSkillItem', 'Thêm nhóm kỹ năng')}</span>
+                </button>
+              </div>
             )}
           </div>
         )}
 
         {/* 3. EDUCATION BLOCK */}
         {section.type === 'EDUCATION' && (
-          <div className="space-y-3">
+          <div className={itemGapClass}>
             {itemsToRender.map(({ item, origIdx }) => (
               <div key={item.id || origIdx} className="group/item relative space-y-1">
                 <button
@@ -850,12 +843,14 @@ export const WordDocumentCanvas: React.FC = () => {
                     placeholder={t('canvas.degreePlaceholder', 'Bằng cấp / Ngành học...')}
                     className="font-bold text-xs sm:text-sm bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0"
                   />
-                  <input
-                    type="text"
+                  <WordAutoInput
                     value={item.year}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'year', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'year', val)}
                     placeholder={t('canvas.yearPlaceholder', 'Niên khóa...')}
-                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left font-normal' : 'sm:text-right'} bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded shrink-0 min-w-[90px]`}
+                    align={isSidebar ? 'left' : 'right'}
+                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left font-normal' : 'sm:text-right'} shrink-0`}
+                    minWidth="80px"
+                    minChars={9}
                   />
                 </div>
                 <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} text-xs text-slate-600`}>
@@ -866,31 +861,35 @@ export const WordDocumentCanvas: React.FC = () => {
                     placeholder={t('canvas.institutionPlaceholder', 'Tên trường / Học viện...')}
                     className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0 font-medium"
                   />
-                  <input
-                    type="text"
+                  <WordAutoInput
                     value={item.score || ''}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'score', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'score', val)}
                     placeholder={t('canvas.scorePlaceholder', 'Xếp loại / GPA...')}
-                    className={`${isSidebar ? 'text-left' : 'sm:text-right'} italic bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded shrink-0 min-w-[90px]`}
+                    align={isSidebar ? 'left' : 'right'}
+                    className={`${isSidebar ? 'text-left' : 'sm:text-right'} italic shrink-0`}
+                    minWidth="90px"
+                    minChars={16}
                   />
                 </div>
               </div>
             ))}
             {isLastChunk && (
-              <button
-                onClick={() => handleAddItem(idx)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-0.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t('canvas.addEducationItem', 'Thêm học vấn')}</span>
-              </button>
+              <div className="h-0 overflow-visible relative no-print">
+                <button
+                  onClick={() => handleAddItem(idx)}
+                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>{t('canvas.addEducationItem', 'Thêm học vấn')}</span>
+                </button>
+              </div>
             )}
           </div>
         )}
 
         {/* 4. PROJECTS BLOCK */}
         {section.type === 'PROJECT' && (
-          <div className="space-y-3">
+          <div className={itemGapClass}>
             {itemsToRender.map(({ item, origIdx }) => (
               <div key={item.id || origIdx} className="group/item relative space-y-1">
                 <button
@@ -901,7 +900,7 @@ export const WordDocumentCanvas: React.FC = () => {
                   ✕
                 </button>
                 <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} font-semibold text-[#111111]`}>
-                  <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                  <div className="flex-1 min-w-0">
                     <input
                       type="text"
                       value={item.title}
@@ -909,18 +908,15 @@ export const WordDocumentCanvas: React.FC = () => {
                       placeholder={t('canvas.projectTitlePlaceholder', 'Tên dự án...')}
                       className="font-bold text-xs sm:text-sm bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full"
                     />
-                    {item.link && (
-                      <a href={item.link} target="_blank" rel="noreferrer" className="text-blue-500 hover:text-blue-700 shrink-0">
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
                   </div>
-                  <input
-                    type="text"
+                  <WordAutoInput
                     value={item.role}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'role', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'role', val)}
                     placeholder={t('canvas.projectRolePlaceholder', 'Vai trò chính...')}
-                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left' : 'sm:text-right'} bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded shrink-0 min-w-[120px]`}
+                    align={isSidebar ? 'left' : 'right'}
+                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left' : 'sm:text-right'} shrink-0`}
+                    minWidth="100px"
+                    minChars={14}
                   />
                 </div>
                 {/* Project Rich Description */}
@@ -934,20 +930,22 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <button
-                onClick={() => handleAddItem(idx)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-0.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t('canvas.addProjectItem', 'Thêm dự án')}</span>
-              </button>
+              <div className="h-0 overflow-visible relative no-print">
+                <button
+                  onClick={() => handleAddItem(idx)}
+                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>{t('canvas.addProjectItem', 'Thêm dự án')}</span>
+                </button>
+              </div>
             )}
           </div>
         )}
 
         {/* 5. CERTIFICATION & CUSTOM */}
         {(section.type === 'CERTIFICATION' || section.type === 'CUSTOM') && (
-          <div className="space-y-2">
+          <div className={itemGapClass}>
             {itemsToRender.map(({ item, origIdx }) => (
               <div key={item.id || origIdx} className={`group/item relative flex ${isSidebar ? 'flex-col items-start gap-0.5' : 'items-center justify-between gap-2'} text-xs`}>
                 <div className="flex items-center gap-1.5 w-full">
@@ -975,24 +973,28 @@ export const WordDocumentCanvas: React.FC = () => {
                   </button>
                 </div>
                 {item.year !== undefined && (
-                  <input
-                    type="text"
+                  <WordAutoInput
                     value={item.year}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'year', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'year', val)}
                     placeholder={t('canvas.yearPlaceholder', 'Năm...')}
-                    className={`text-slate-500 bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded ${isSidebar ? 'pl-3 text-[11px]' : 'shrink-0 min-w-[70px] text-right'}`}
+                    align={isSidebar ? 'left' : 'right'}
+                    className={`text-slate-500 ${isSidebar ? 'pl-3 text-[11px]' : 'shrink-0 text-right'}`}
+                    minWidth="50px"
+                    minChars={4}
                   />
                 )}
               </div>
             ))}
             {isLastChunk && (
-              <button
-                onClick={() => handleAddItem(idx)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800 no-print py-0.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t('canvas.addCustomItem', 'Thêm mục mới')}</span>
-              </button>
+              <div className="h-0 overflow-visible relative no-print">
+                <button
+                  onClick={() => handleAddItem(idx)}
+                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>{t('canvas.addCustomItem', 'Thêm mục mới')}</span>
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -1013,7 +1015,7 @@ export const WordDocumentCanvas: React.FC = () => {
           <button
             onClick={() => executeWordCmd('bold')}
             className="p-1.5 hover:bg-slate-100 rounded text-slate-800 font-bold"
-            title="In đậm (Ctrl+B)"
+            title={t('canvas.shortcutBold', 'In đậm (Ctrl+B)')}
           >
             <Bold className="w-3.5 h-3.5" />
           </button>
@@ -1021,7 +1023,7 @@ export const WordDocumentCanvas: React.FC = () => {
           <button
             onClick={() => executeWordCmd('italic')}
             className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
-            title="In nghiêng (Ctrl+I)"
+            title={t('canvas.shortcutItalic', 'In nghiêng (Ctrl+I)')}
           >
             <Italic className="w-3.5 h-3.5" />
           </button>
@@ -1029,7 +1031,7 @@ export const WordDocumentCanvas: React.FC = () => {
           <button
             onClick={() => executeWordCmd('underline')}
             className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
-            title="Gạch chân (Ctrl+U)"
+            title={t('canvas.shortcutUnderline', 'Gạch chân (Ctrl+U)')}
           >
             <Underline className="w-3.5 h-3.5" />
           </button>
@@ -1037,7 +1039,7 @@ export const WordDocumentCanvas: React.FC = () => {
           <button
             onClick={() => executeWordCmd('strikeThrough')}
             className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
-            title="Gạch ngang (Ctrl+Shift+X)"
+            title={t('canvas.shortcutStrike', 'Gạch ngang (Ctrl+Shift+X)')}
           >
             <Strikethrough className="w-3.5 h-3.5" />
           </button>
@@ -1048,7 +1050,7 @@ export const WordDocumentCanvas: React.FC = () => {
           <button
             onClick={() => executeWordCmd('hiliteColor', '#fef08a')}
             className="p-1.5 hover:bg-yellow-50 text-amber-600 rounded flex items-center gap-0.5"
-            title="Đánh dấu màu vàng (Highlight)"
+            title={t('canvas.highlightYellow', 'Đánh dấu màu vàng (Highlight)')}
           >
             <Highlighter className="w-3.5 h-3.5" />
           </button>
@@ -1056,7 +1058,7 @@ export const WordDocumentCanvas: React.FC = () => {
           <button
             onClick={() => executeWordCmd('foreColor', '#1e3a8a')}
             className="w-5 h-5 rounded flex items-center justify-center font-bold text-[11px] text-blue-900 hover:bg-blue-50"
-            title="Màu chữ xanh Navy"
+            title={t('canvas.colorNavy', 'Màu chữ xanh Navy')}
           >
             A
           </button>
@@ -1064,7 +1066,7 @@ export const WordDocumentCanvas: React.FC = () => {
           <button
             onClick={() => executeWordCmd('foreColor', '#111111')}
             className="w-5 h-5 rounded flex items-center justify-center font-bold text-[11px] text-[#111111] hover:bg-slate-100"
-            title="Màu chữ đen chuẩn"
+            title={t('canvas.colorBlack', 'Màu chữ đen chuẩn')}
           >
             A
           </button>
@@ -1075,7 +1077,7 @@ export const WordDocumentCanvas: React.FC = () => {
           <button
             onClick={() => executeWordCmd('insertUnorderedList')}
             className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
-            title="Danh sách dấu đầu dòng (Ctrl+Shift+L)"
+            title={t('canvas.shortcutBullet', 'Danh sách dấu đầu dòng (Ctrl+Shift+L)')}
           >
             <List className="w-3.5 h-3.5" />
           </button>
@@ -1083,7 +1085,7 @@ export const WordDocumentCanvas: React.FC = () => {
           <button
             onClick={() => executeWordCmd('insertOrderedList')}
             className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
-            title="Danh sách đánh số (Ctrl+Shift+7)"
+            title={t('canvas.shortcutNumber', 'Danh sách đánh số (Ctrl+Shift+7)')}
           >
             <ListOrdered className="w-3.5 h-3.5" />
           </button>
@@ -1094,28 +1096,28 @@ export const WordDocumentCanvas: React.FC = () => {
           <button
             onClick={() => executeWordCmd('justifyLeft')}
             className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
-            title="Căn trái (Ctrl+L)"
+            title={t('editor.alignLeft', 'Căn trái (Ctrl+L)')}
           >
             <AlignLeft className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => executeWordCmd('justifyCenter')}
             className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
-            title="Căn giữa (Ctrl+E)"
+            title={t('editor.alignCenter', 'Căn giữa (Ctrl+E)')}
           >
             <AlignCenter className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => executeWordCmd('justifyRight')}
             className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
-            title="Căn phải (Ctrl+R)"
+            title={t('canvas.alignRight', 'Căn phải (Ctrl+R)')}
           >
             <AlignRight className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => executeWordCmd('justifyFull')}
             className="p-1.5 hover:bg-slate-100 rounded text-slate-800"
-            title="Căn đều hai bên (Ctrl+J)"
+            title={t('editor.alignJustify', 'Căn đều hai bên (Ctrl+J)')}
           >
             <AlignJustify className="w-3.5 h-3.5" />
           </button>
@@ -1126,7 +1128,7 @@ export const WordDocumentCanvas: React.FC = () => {
           <button
             onClick={handleOpenLinkModal}
             className="p-1.5 hover:bg-blue-50 text-blue-600 rounded"
-            title="Chèn liên kết (Ctrl+K)"
+            title={t('canvas.insertHyperlink', 'Chèn liên kết (Ctrl+K)')}
           >
             <Link2 className="w-3.5 h-3.5" />
           </button>
@@ -1135,7 +1137,7 @@ export const WordDocumentCanvas: React.FC = () => {
           <button
             onClick={() => executeWordCmd('removeFormat')}
             className="p-1.5 hover:bg-slate-100 text-slate-500 rounded"
-            title="Xóa định dạng (Ctrl+Space)"
+            title={t('canvas.clearFormat', 'Xóa định dạng (Ctrl+Space)')}
           >
             <RemoveFormatting className="w-3.5 h-3.5" />
           </button>
@@ -1158,7 +1160,7 @@ export const WordDocumentCanvas: React.FC = () => {
             {isCustomStyleOpen && (
               <div className="absolute left-0 mt-2 w-72 bg-white border border-slate-300 rounded-xl shadow-xl p-3 z-40 space-y-3">
                 <div className="flex items-center justify-between border-b pb-1.5">
-                  <span className="font-semibold text-xs text-slate-800">Kiểu đường viền Section</span>
+                  <span className="font-semibold text-xs text-slate-800">{t('canvas.borderStyleTitle', 'Kiểu đường viền Section')}</span>
                   <button 
                     onClick={() => setIsCustomStyleOpen(false)}
                     className="text-slate-400 hover:text-slate-700"
@@ -1169,7 +1171,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
                 {/* Border Style Options */}
                 <div className="space-y-1">
-                  <div className="text-[11px] text-slate-500 font-medium">Đường kẻ tiêu đề:</div>
+                  <div className="text-[11px] text-slate-500 font-medium">{t('canvas.borderLineTitle', 'Đường kẻ tiêu đề:')}</div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {(Object.keys(BORDER_STYLE_CONFIG) as WordBorderStyle[]).map((st) => (
                       <button
@@ -1189,7 +1191,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
                 {/* Border Colors */}
                 <div className="space-y-1.5">
-                  <div className="text-[11px] text-slate-500 font-medium">Màu sắc chủ đạo:</div>
+                  <div className="text-[11px] text-slate-500 font-medium">{t('canvas.themeColorTitle', 'Màu sắc chủ đạo:')}</div>
                   <div className="flex items-center gap-2">
                     {BORDER_COLORS.map((col) => (
                       <button
@@ -1208,7 +1210,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
                 {/* Line Spacing */}
                 <div className="space-y-1 pt-1 border-t">
-                  <div className="text-[11px] text-slate-500 font-medium">Giãn dòng đoạn văn:</div>
+                  <div className="text-[11px] text-slate-500 font-medium">{t('canvas.lineSpacingTitle', 'Giãn dòng đoạn văn:')}</div>
                   <div className="flex items-center gap-1">
                     {['1.3', '1.5', '1.6', '1.8'].map((lh) => (
                       <button
@@ -1225,6 +1227,30 @@ export const WordDocumentCanvas: React.FC = () => {
                     ))}
                   </div>
                 </div>
+
+                {/* Section Spacing */}
+                <div className="space-y-1 pt-1 border-t">
+                  <div className="text-[11px] text-slate-500 font-medium">{t('canvas.sectionSpacingTitle', 'Khoảng cách giữa các khối:')}</div>
+                  <div className="flex items-center gap-1">
+                    {[
+                      { key: 'compact', label: t('canvas.spacingCompact', 'Gọn (10px)') },
+                      { key: 'normal', label: t('canvas.spacingNormal', 'Chuẩn (16px)') },
+                      { key: 'relaxed', label: t('canvas.spacingRelaxed', 'Rộng (24px)') },
+                    ].map((sp) => (
+                      <button
+                        key={sp.key}
+                        onClick={() => setSectionSpacing(sp.key as any)}
+                        className={`flex-1 py-1 text-center rounded text-xs border transition-colors ${
+                          (sectionSpacing || 'normal') === sp.key 
+                            ? 'border-blue-600 bg-blue-50 font-semibold text-blue-900' 
+                            : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        {sp.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -1233,7 +1259,7 @@ export const WordDocumentCanvas: React.FC = () => {
           <button
             onClick={() => setIsShortcutModalOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 shadow-sm transition-colors font-medium text-xs"
-            title="Xem danh sách phím tắt chuẩn Word (F1 hoặc Ctrl+/)"
+            title={t('canvas.shortcutsTooltip', 'Xem danh sách phím tắt chuẩn Word (F1 hoặc Ctrl+/)')}
           >
             <Keyboard className="w-3.5 h-3.5 text-slate-600" />
             <span>{t('canvas.btnWordShortcuts', 'Phím tắt Word')}</span>
@@ -1245,7 +1271,7 @@ export const WordDocumentCanvas: React.FC = () => {
         <div className="flex items-center gap-2">
           <div className="text-slate-500 text-xs hidden md:flex items-center gap-1">
             <FileText className="w-3.5 h-3.5" />
-            <span>Khổ A4 (210 × 297 mm)</span>
+            <span>{t('canvas.pageSizeA4', 'Khổ A4 (210 × 297 mm)')}</span>
           </div>
 
           <div
@@ -1256,13 +1282,16 @@ export const WordDocumentCanvas: React.FC = () => {
             }`}
             title={
               isSinglePage
-                ? 'CV gói gọn trong 1 trang A4 chuẩn ATS tối ưu nhất'
-                : `CV đang dài ${totalPages} trang A4. Các vạch kẻ đứt màu đỏ trên văn bản biểu thị điểm ngắt trang.`
+                ? t('canvas.singlePageTooltip', 'CV gói gọn trong 1 trang A4 chuẩn ATS tối ưu nhất')
+                : t('canvas.multiPageTooltip', { count: totalPages, defaultValue: `CV đang dài ${totalPages} trang A4. Đáy trang đã được căn chuẩn lề dưới.` })
             }
           >
             <span className={`w-2 h-2 rounded-full ${isSinglePage ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`} />
             <span>
-              {isSinglePage ? 'Trang 1 / 1 (Chuẩn 1 trang ATS)' : `Đang ngắt thành ${totalPages} trang A4`}
+              {isSinglePage ? t('canvas.pageA4Single', 'Trang 1 / 1 (Chuẩn 1 trang ATS)') : t('canvas.pageA4Multi', { count: totalPages, defaultValue: `Đang ngắt thành ${totalPages} trang A4` })}
+            </span>
+            <span className="text-[10px] opacity-75 font-mono border-l border-current pl-1.5">
+              {t('canvas.fillRate', 'Lấp đầy')}: {pages[0]?.fillRatePercent ?? 95}%
             </span>
           </div>
         </div>
@@ -1284,7 +1313,7 @@ export const WordDocumentCanvas: React.FC = () => {
             <div 
               key={`word-page-${page.pageNumber}`}
               id={isFirstPage ? 'word-a4-sheet' : undefined}
-              className={`word-page-sheet bg-white text-[#111111] shadow-[0_4px_24px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)] rounded-xs transition-all relative ${fontClass} ${alignClass} mb-8 last:mb-0 print:mb-0 print:shadow-none print:border-none print:m-0 flex flex-col`}
+              className={`word-page-sheet doc-size-${docFontSize || '11pt'} bg-white text-[#111111] shadow-[0_4px_24px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)] rounded-xs transition-all relative ${fontClass} ${alignClass} mb-8 last:mb-0 print:mb-0 print:shadow-none print:border-none print:m-0 flex flex-col`}
               style={{
                 width: '794px', // Standard 210mm at 96 DPI
                 minHeight: `${A4_PAGE_HEIGHT_PX}px`,
@@ -1327,7 +1356,7 @@ export const WordDocumentCanvas: React.FC = () => {
                           <div className="relative w-[114px] h-[142px] sm:w-[124px] sm:h-[152px] bg-white rounded-xs border border-slate-300 shadow-[0_3px_10px_rgba(0,0,0,0.12)] overflow-hidden">
                             <img
                               src={personalInfo.avatarUrl}
-                              alt={personalInfo.fullName || 'Ảnh đại diện CV'}
+                              alt={personalInfo.fullName || t('canvas.avatarAlt', 'Ảnh đại diện CV')}
                               className="w-full h-full object-cover"
                             />
                             {/* Hover Overlay Controls (Hidden in Print) */}
@@ -1336,22 +1365,22 @@ export const WordDocumentCanvas: React.FC = () => {
                                 type="button"
                                 onClick={() => avatarInputRef.current?.click()}
                                 className="w-full py-1 bg-white text-slate-900 hover:bg-blue-50 text-[11px] font-semibold rounded shadow-xs flex items-center justify-center gap-1.5 transition-colors"
-                                title="Chọn ảnh khác từ máy tính"
+                                title={t('canvas.changeAvatarTooltip', 'Chọn ảnh khác từ máy tính')}
                               >
                                 <Camera className="w-3 h-3 text-blue-600" />
-                                <span>Đổi ảnh</span>
+                                <span>{t('cvHeader.changePhoto', 'Đổi ảnh')}</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => {
                                   updatePersonalInfo({ avatarUrl: '' });
-                                  notify.info('Đã gỡ ảnh đại diện khỏi CV');
+                                  notify.info(t('canvas.avatarRemoved', 'Đã gỡ ảnh đại diện khỏi CV'));
                                 }}
                                 className="w-full py-0.5 bg-rose-600 text-white hover:bg-rose-700 text-[10px] font-medium rounded shadow-xs flex items-center justify-center gap-1 transition-colors"
-                                title="Xóa ảnh chân dung"
+                                title={t('canvas.removeAvatarTooltip', 'Xóa ảnh chân dung')}
                               >
                                 <Trash2 className="w-2.5 h-2.5" />
-                                <span>Xóa ảnh</span>
+                                <span>{t('cvHeader.removePhoto', 'Xóa ảnh')}</span>
                               </button>
                             </div>
                           </div>
@@ -1360,15 +1389,15 @@ export const WordDocumentCanvas: React.FC = () => {
                           <div
                             onClick={() => avatarInputRef.current?.click()}
                             className="w-[114px] h-[142px] sm:w-[124px] sm:h-[152px] border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/80 hover:bg-blue-50/30 rounded-xs flex flex-col items-center justify-center p-2 text-center cursor-pointer transition-all no-print group/placeholder"
-                            title="Nhấp để tải lên ảnh thẻ / chân dung chuẩn"
+                            title={t('canvas.uploadAvatarTooltip', 'Nhấp để tải lên ảnh thẻ / chân dung chuẩn')}
                           >
                             <div className="w-9 h-9 rounded-full bg-slate-200 group-hover/placeholder:bg-blue-100 flex items-center justify-center text-slate-500 group-hover/placeholder:text-blue-600 mb-1.5 transition-colors">
                               <Camera className="w-4 h-4" />
                             </div>
                             <span className="text-[11px] font-bold text-slate-700 group-hover/placeholder:text-blue-600 leading-tight">
-                              + Thêm hình ảnh
+                              + {t('canvas.addPhoto', 'Thêm hình ảnh')}
                             </span>
-                            <span className="text-[9px] text-slate-400 mt-1">Ảnh thẻ 3x4 / chân dung</span>
+                            <span className="text-[9px] text-slate-400 mt-1">{t('canvas.photoStandard', 'Ảnh thẻ 3x4 / chân dung')}</span>
                           </div>
                         )}
                       </div>
@@ -1429,7 +1458,7 @@ export const WordDocumentCanvas: React.FC = () => {
                               type="email"
                               value={personalInfo.email}
                               onChange={(e) => updatePersonalInfo({ email: e.target.value })}
-                              placeholder="Email liên hệ (VD: toan.nguyen.dev@vitaezy.io)"
+                              placeholder={t('canvas.emailPlaceholder', 'Email liên hệ...')}
                               className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#333333]"
                             />
                           </div>
@@ -1461,7 +1490,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
                     {/* Divider 1: Separates Personal Info from SUMMARY */}
                     <div 
-                      className="border-b my-3.5 transition-colors"
+                      className={`border-b ${headerDividerClass} transition-colors`}
                       style={headerBorderCustomStyle}
                     />
 
@@ -1486,7 +1515,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
                     {/* Divider 2: Separates SUMMARY from Next Sections */}
                     <div 
-                      className="border-b mt-3 mb-4 transition-colors"
+                      className={`border-b ${headerDividerClass} transition-colors`}
                       style={headerBorderCustomStyle}
                     />
                   </div>
@@ -1496,11 +1525,12 @@ export const WordDocumentCanvas: React.FC = () => {
                 {docLayout === 'two-column' ? (
                   <div className="grid grid-cols-12 gap-6 flex-1">
                     {/* Left Sidebar (4 Cols) */}
-                    <div className="col-span-4 space-y-4 border-r border-[#EAEAEA] pr-4 min-h-[60px]">
+                    <div className={`col-span-4 ${sectionGapClass} border-r border-[#EAEAEA] pr-4 min-h-[60px]`}>
                       {page.sections
                         .filter((pSec) => {
                           const sec = sections[pSec.sectionIndex];
-                          return sec && getSectionColumn(sec) === 'left';
+                          const col = (pSec as any).column || (sec ? getSectionColumn(sec) : 'left');
+                          return sec && col === 'left';
                         })
                         .map((pSec) => {
                           const sec = sections[pSec.sectionIndex];
@@ -1514,11 +1544,12 @@ export const WordDocumentCanvas: React.FC = () => {
                     </div>
 
                     {/* Main Column (8 Cols) */}
-                    <div className="col-span-8 space-y-4 min-h-[60px]">
+                    <div className={`col-span-8 ${sectionGapClass} min-h-[60px]`}>
                       {page.sections
                         .filter((pSec) => {
                           const sec = sections[pSec.sectionIndex];
-                          return sec && getSectionColumn(sec) === 'right';
+                          const col = (pSec as any).column || (sec ? getSectionColumn(sec) : 'right');
+                          return sec && col === 'right';
                         })
                         .map((pSec) => {
                           const sec = sections[pSec.sectionIndex];
@@ -1533,7 +1564,7 @@ export const WordDocumentCanvas: React.FC = () => {
                   </div>
                 ) : (
                   /* Single Column (Classic ATS Standard) */
-                  <div className="space-y-4 flex-1">
+                  <div className={`${sectionGapClass} flex-1`}>
                     {page.sections.map((pSec) => {
                       const sec = sections[pSec.sectionIndex];
                       if (!sec) return null;
@@ -1552,7 +1583,9 @@ export const WordDocumentCanvas: React.FC = () => {
                 }}
                 className="absolute flex items-center justify-between text-[11px] text-slate-400 select-none no-print pointer-events-none"
               >
-                <span className="text-[10px] tracking-wider uppercase text-slate-300 font-medium">Khổ A4</span>
+                <span className="text-[10px] tracking-wider uppercase text-slate-300 font-medium">
+                  {t('canvas.a4PaperSize', 'Khổ A4')}
+                </span>
                 <span className="font-sans font-medium text-slate-400">
                   {t('canvas.pageUnit', 'Trang')} {page.pageNumber} / {totalPages}
                 </span>
@@ -1575,6 +1608,11 @@ export const WordDocumentCanvas: React.FC = () => {
           <span className="text-slate-500 hidden md:inline">
             {i18n.language && i18n.language.startsWith('en') ? 'English (Word Standard)' : 'Tiếng Việt (Chuẩn Word)'}
           </span>
+          <span className="w-px h-3.5 bg-slate-300 hidden lg:inline" />
+          <div className="hidden lg:flex items-center gap-1.5 text-[11px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span>{t('canvas.bottomMarginStandard', 'Lề dưới chuẩn')} ({((docMarginBottom ?? 84) / 37.8).toFixed(1)} cm) • {t('canvas.fillRate', 'Đầy')} {pages[0]?.fillRatePercent ?? 95}%</span>
+          </div>
         </div>
 
         {/* Right Side: View & Zoom Controls */}
@@ -1595,7 +1633,7 @@ export const WordDocumentCanvas: React.FC = () => {
             <button
               onClick={() => setZoomLevel(Math.max(70, zoomLevel - 10))}
               className="p-1 hover:bg-slate-100 rounded text-slate-600"
-              title="Thu nhỏ"
+              title={t('common.zoomOut', 'Thu nhỏ')}
             >
               <Minus className="w-3 h-3" />
             </button>
@@ -1603,7 +1641,7 @@ export const WordDocumentCanvas: React.FC = () => {
             <button
               onClick={() => setZoomLevel(Math.min(140, zoomLevel + 10))}
               className="p-1 hover:bg-slate-100 rounded text-slate-600"
-              title="Phóng to"
+              title={t('common.zoomIn', 'Phóng to')}
             >
               <Plus className="w-3 h-3" />
             </button>
@@ -1618,7 +1656,7 @@ export const WordDocumentCanvas: React.FC = () => {
             <div className="flex items-center justify-between border-b pb-3 mb-4">
               <div className="flex items-center gap-2">
                 <Link2 className="w-4 h-4 text-blue-600" />
-                <h3 className="font-bold text-sm text-slate-800">Chèn liên kết Hyperlink (Ctrl+K)</h3>
+                <h3 className="font-bold text-sm text-slate-800">{t('canvas.insertHyperlinkModalTitle', 'Chèn liên kết Hyperlink (Ctrl+K)')}</h3>
               </div>
               <button 
                 onClick={() => setIsLinkModalOpen(false)}
@@ -1631,7 +1669,7 @@ export const WordDocumentCanvas: React.FC = () => {
             <form onSubmit={handleApplyLink} className="space-y-3 text-xs">
               {linkText && (
                 <div>
-                  <label className="block font-medium text-slate-600 mb-1">Văn bản hiển thị:</label>
+                  <label className="block font-medium text-slate-600 mb-1">{t('canvas.linkTextLabel', 'Văn bản hiển thị:')}</label>
                   <input
                     type="text"
                     value={linkText}
@@ -1641,7 +1679,7 @@ export const WordDocumentCanvas: React.FC = () => {
                 </div>
               )}
               <div>
-                <label className="block font-medium text-slate-700 mb-1">Địa chỉ URL:</label>
+                <label className="block font-medium text-slate-700 mb-1">{t('canvas.linkUrlLabel', 'Địa chỉ URL:')}</label>
                 <input
                   type="url"
                   value={linkUrl}
@@ -1659,13 +1697,13 @@ export const WordDocumentCanvas: React.FC = () => {
                   onClick={() => setIsLinkModalOpen(false)}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium"
                 >
-                  Hủy
+                  {t('common.cancel', 'Hủy')}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium"
                 >
-                  Chèn Link
+                  {t('canvas.btnInsertLink', 'Chèn Link')}
                 </button>
               </div>
             </form>
@@ -1694,21 +1732,21 @@ export const WordDocumentCanvas: React.FC = () => {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="font-bold text-sm text-zinc-900 tracking-tight">
-                      Bảng Phím Tắt Soạn Thảo Word
+                      {t('canvas.shortcutsTitle', 'Bảng Phím Tắt Soạn Thảo Word')}
                     </h3>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-100 text-zinc-600 border border-zinc-200/60 font-mono">
-                      16 phím tắt
+                      {t('canvas.shortcutsCount', '16 phím tắt')}
                     </span>
                   </div>
                   <p className="text-[11px] text-zinc-500 mt-0.5">
-                    Hệ thống phím tắt chuẩn Microsoft Word trên canvas CV Vitaezy
+                    {t('canvas.shortcutsSubtitle', 'Hệ thống phím tắt chuẩn Microsoft Word trên canvas CV Vitaezy')}
                   </p>
                 </div>
               </div>
               <button 
                 onClick={() => setIsShortcutModalOpen(false)}
                 className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors cursor-pointer"
-                title="Đóng (Esc)"
+                title={t('common.close', 'Đóng (Esc)')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1721,25 +1759,25 @@ export const WordDocumentCanvas: React.FC = () => {
                 <div className="flex items-center gap-2 mb-2.5">
                   <span className="text-[10px] font-mono font-bold text-zinc-400">01</span>
                   <h4 className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider">
-                    Định dạng văn bản (Formatting)
+                    {t('canvas.groupFormatting', 'Định dạng văn bản (Formatting)')}
                   </h4>
                   <span className="h-px bg-zinc-100 flex-1 ml-1" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">In đậm (Bold)</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('canvas.shortcutBold', 'In đậm (Bold)')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + B</kbd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">In nghiêng (Italic)</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('canvas.shortcutItalic', 'In nghiêng (Italic)')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + I</kbd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">Gạch chân (Underline)</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('canvas.shortcutUnderline', 'Gạch chân (Underline)')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + U</kbd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">Xóa định dạng</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('canvas.clearFormat', 'Xóa định dạng')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + Space</kbd>
                   </div>
                 </div>
@@ -1750,25 +1788,25 @@ export const WordDocumentCanvas: React.FC = () => {
                 <div className="flex items-center gap-2 mb-2.5">
                   <span className="text-[10px] font-mono font-bold text-zinc-400">02</span>
                   <h4 className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider">
-                    Căn chỉnh đoạn văn (Alignment)
+                    {t('canvas.groupAlignment', 'Căn chỉnh đoạn văn (Alignment)')}
                   </h4>
                   <span className="h-px bg-zinc-100 flex-1 ml-1" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">Căn lề trái</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('editor.alignLeft', 'Căn lề trái')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + L</kbd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">Căn giữa</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('editor.alignCenter', 'Căn giữa')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + E</kbd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">Căn lề phải</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('canvas.alignRight', 'Căn lề phải')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + R</kbd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">Căn đều hai bên</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('editor.alignJustify', 'Căn đều hai bên')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + J</kbd>
                   </div>
                 </div>
@@ -1779,25 +1817,25 @@ export const WordDocumentCanvas: React.FC = () => {
                 <div className="flex items-center gap-2 mb-2.5">
                   <span className="text-[10px] font-mono font-bold text-zinc-400">03</span>
                   <h4 className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider">
-                    Danh sách & Thụt lề (Lists & Indent)
+                    {t('canvas.groupLists', 'Danh sách & Thụt lề (Lists & Indent)')}
                   </h4>
                   <span className="h-px bg-zinc-100 flex-1 ml-1" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">Tăng thụt lề</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('editor.indentIncrease', 'Tăng thụt lề')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Tab</kbd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">Giảm thụt lề</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('editor.indentDecrease', 'Giảm thụt lề')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Shift + Tab</kbd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">Danh sách chấm</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('canvas.shortcutBullet', 'Danh sách chấm')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + Shift + L</kbd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">Danh sách số</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('canvas.shortcutNumber', 'Danh sách số')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + Shift + 7</kbd>
                   </div>
                 </div>
@@ -1808,25 +1846,25 @@ export const WordDocumentCanvas: React.FC = () => {
                 <div className="flex items-center gap-2 mb-2.5">
                   <span className="text-[10px] font-mono font-bold text-zinc-400">04</span>
                   <h4 className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider">
-                    Thao tác & Tiện ích (Utilities)
+                    {t('canvas.groupUtilities', 'Thao tác & Tiện ích (Utilities)')}
                   </h4>
                   <span className="h-px bg-zinc-100 flex-1 ml-1" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">Chèn Link liên kết</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('canvas.insertHyperlink', 'Chèn Link liên kết')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + K</kbd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">Hoàn tác (Undo)</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('portfolio.editor.undoToast', 'Hoàn tác (Undo)')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + Z</kbd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">Làm lại (Redo)</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('portfolio.editor.redoToast', 'Làm lại (Redo)')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + Y</kbd>
                   </div>
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
-                    <span className="font-medium text-zinc-700 text-[11px]">In / Xuất PDF A4</span>
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('editor.exportPdf', 'In / Xuất PDF A4')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + P</kbd>
                   </div>
                 </div>
@@ -1837,14 +1875,22 @@ export const WordDocumentCanvas: React.FC = () => {
             <div className="px-6 py-3.5 border-t border-zinc-100 bg-zinc-50/90 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2 text-[11px] text-zinc-500">
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span className="hidden sm:inline">Phím tắt nhanh: <kbd className="px-1.5 py-0.5 bg-white border border-zinc-200 rounded text-[10px] font-mono text-zinc-700 font-semibold shadow-2xs">F1</kbd> để bật/tắt</span>
-                <span className="sm:hidden">Nhấn <kbd className="px-1.5 py-0.5 bg-white border border-zinc-200 rounded text-[10px] font-mono text-zinc-700 font-semibold shadow-2xs">Esc</kbd> để đóng</span>
+                <span className="hidden sm:inline">
+                  {t('canvas.shortcutToggleHint', 'Phím tắt nhanh:')}{' '}
+                  <kbd className="px-1.5 py-0.5 bg-white border border-zinc-200 rounded text-[10px] font-mono text-zinc-700 font-semibold shadow-2xs">F1</kbd>{' '}
+                  {t('canvas.shortcutToggleHintSuffix', 'để bật/tắt')}
+                </span>
+                <span className="sm:hidden">
+                  {t('canvas.shortcutCloseHint', 'Nhấn')}{' '}
+                  <kbd className="px-1.5 py-0.5 bg-white border border-zinc-200 rounded text-[10px] font-mono text-zinc-700 font-semibold shadow-2xs">Esc</kbd>{' '}
+                  {t('canvas.shortcutCloseHintSuffix', 'để đóng')}
+                </span>
               </div>
               <button
                 onClick={() => setIsShortcutModalOpen(false)}
                 className="px-4 py-2 bg-[#111111] hover:bg-zinc-800 active:scale-[0.98] text-white rounded-xl font-medium text-xs transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
               >
-                <span>Đã hiểu</span>
+                <span>{t('canvas.gotIt', 'Đã hiểu')}</span>
                 <kbd className="text-[10px] font-mono text-zinc-400 bg-zinc-800/80 px-1.5 py-0.5 rounded">Esc</kbd>
               </button>
             </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Section } from '@/types';
 import { useAutoSave } from '../../hooks/useAutoSave';
 import { normalizeSectionItems, syncSectionWithGuestStore } from '../../utils/sectionDataHelper';
@@ -11,6 +12,7 @@ interface ExperienceFormProps {
 }
 
 export const ExperienceForm: React.FC<ExperienceFormProps> = ({ section, onChange }) => {
+  const { t } = useTranslation();
   const [items, setItems] = useState<any[]>(() => normalizeSectionItems(section));
 
   // Sync state whenever section or its content changes externally
@@ -66,7 +68,7 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({ section, onChang
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
               <Briefcase size={14} className="text-blue-600" />
               <span>
-                {item.role || item.company ? `${item.role || 'Chức danh'} @ ${item.company || 'Công ty'}` : `Kinh nghiệm #${idx + 1}`}
+                {item.role || item.company ? `${item.role || t('forms.roleLabel', 'Chức danh')} @ ${item.company || t('forms.companyLabel', 'Công ty')}` : `${t('forms.experiencePrefix', 'Kinh nghiệm')} #${idx + 1}`}
               </span>
             </div>
             {items.length > 1 && (
@@ -74,10 +76,10 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({ section, onChang
                 type="button"
                 onClick={() => handleRemoveItem(idx)}
                 className="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors text-xs flex items-center gap-1"
-                title="Xóa mục kinh nghiệm này"
+                title={t('forms.deleteItemButton', 'Xóa mục này')}
               >
                 <Trash2 size={13} />
-                <span>Xóa</span>
+                <span>{t('common.delete', 'Xóa')}</span>
               </button>
             )}
           </div>
@@ -86,20 +88,20 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({ section, onChang
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Công ty / Doanh nghiệp <span className="text-rose-500">*</span>
+                {t('forms.companyLabel', 'Công ty / Doanh nghiệp')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 value={item.company || ''}
                 onChange={(e) => handleUpdateItem(idx, 'company', e.target.value)}
-                placeholder="VD: VNPAY Financial Technology"
+                placeholder={t('forms.companyPlaceholder', 'VD: VNPAY Financial Technology')}
                 className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all bg-white"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Chức danh / Vị trí đảm nhiệm <span className="text-rose-500">*</span>
+                {t('forms.roleLabel', 'Chức danh / Vị trí đảm nhiệm')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -108,7 +110,7 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({ section, onChang
                   handleUpdateItem(idx, 'role', e.target.value);
                   handleUpdateItem(idx, 'position', e.target.value);
                 }}
-                placeholder="VD: Lead Backend Engineer"
+                placeholder={t('forms.rolePlaceholder', 'VD: Lead Backend Engineer')}
                 className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all bg-white font-medium"
               />
             </div>
@@ -116,20 +118,20 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({ section, onChang
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Thời gian làm việc
+              {t('forms.durationLabel', 'Thời gian làm việc')}
             </label>
             <input
               type="text"
               value={item.duration || ''}
               onChange={(e) => handleUpdateItem(idx, 'duration', e.target.value)}
-              placeholder="VD: 2022 - Hiện tại (hoặc 01/2022 - 12/2023)"
+              placeholder={t('forms.durationPlaceholder', 'VD: 2022 - Hiện tại (hoặc 01/2022 - 12/2023)')}
               className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all bg-white"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Mô tả trách nhiệm chính & Thành tựu
+              {t('forms.descLabel', 'Mô tả trách nhiệm chính & Thành tựu')}
             </label>
             <textarea
               rows={3}
@@ -151,7 +153,7 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({ section, onChang
           className="flex items-center gap-1.5 text-xs text-blue-600 border-blue-200 hover:bg-blue-50"
         >
           <Plus size={14} />
-          <span>Thêm kinh nghiệm làm việc</span>
+          <span>{t('canvas.addExperienceItem', 'Thêm kinh nghiệm làm việc')}</span>
         </Button>
       </div>
     </div>

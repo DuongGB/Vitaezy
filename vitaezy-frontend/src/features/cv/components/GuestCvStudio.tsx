@@ -37,11 +37,11 @@ export const GuestCvStudio: React.FC = () => {
 
     // Authenticated user -> Save to backend database
     setIsSavingToBackend(true);
-    const toastId = notify.loading('Đang đồng bộ và lưu CV vào tài khoản...');
+    const toastId = notify.loading(t('editor.savingToAccount', 'Đang đồng bộ và lưu CV vào tài khoản...'));
     try {
       const cvRes = await createCv({
-        title: title || 'Hồ sơ CV Mới',
-        targetPosition: targetPosition || 'Chuyên viên',
+        title: title || t('editor.newCvFallback', 'Hồ sơ CV Mới'),
+        targetPosition: targetPosition || t('editor.defaultPosition', 'Chuyên viên'),
       });
 
       const newCvId = cvRes.data.id;
@@ -70,6 +70,7 @@ export const GuestCvStudio: React.FC = () => {
     <section id="cv-studio" className="py-6 px-2 sm:px-6 lg:px-8 max-w-6xl mx-auto print:p-0 print:m-0 print:max-w-none">
       {/* 1. Word Ribbon & Formatting Toolbar */}
       <WordToolbar
+        variant="card"
         onOpenImport={() => setIsImportModalOpen(true)}
         onOpenAi={() => setIsAiModalOpen(true)}
         onSaveCv={handleSaveCv}

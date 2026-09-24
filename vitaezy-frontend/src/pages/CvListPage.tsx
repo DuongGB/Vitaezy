@@ -177,7 +177,7 @@ export const CvListPage: React.FC = () => {
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-24 gap-3">
             <LoadingSpinner size="lg" className="text-[#111111]" />
-            <p className="text-xs font-mono text-[#787774]">Đang tải danh sách hồ sơ CV của bạn...</p>
+            <p className="text-xs font-mono text-[#787774]">{t('common.loading', 'Đang tải...')}</p>
           </div>
         ) : isError ? (
           <div className="text-center py-16 bg-white rounded-3xl border border-red-200 p-8 max-w-xl mx-auto shadow-xs">
@@ -233,7 +233,7 @@ export const CvListPage: React.FC = () => {
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#F7F6F3] text-[#787774] border border-[#EAEAEA] flex items-center gap-1">
                         <Layers size={11} className="text-gray-400" />
-                        <span>{cv.sectionCount} khối nội dung</span>
+                        <span>{t('cvList.sectionCount', { count: cv.sectionCount, defaultValue: `${cv.sectionCount} khối nội dung` })}</span>
                       </span>
 
                       {getStatusBadge(cv.status)}
@@ -252,7 +252,7 @@ export const CvListPage: React.FC = () => {
                           </span>
                         ) : (
                           <span className="text-xs text-gray-400 italic">
-                            Chưa đặt vị trí mục tiêu
+                            {t('cvList.noTargetPosition', 'Chưa đặt vị trí mục tiêu')}
                           </span>
                         )}
                       </div>
@@ -264,7 +264,7 @@ export const CvListPage: React.FC = () => {
                     <div className="flex items-center gap-2 min-w-0">
                       <Globe size={13} className={linkedPortfolio ? "text-emerald-600 shrink-0" : "text-gray-400 shrink-0"} />
                       <span className="truncate text-[11px] text-gray-600">
-                        {linkedPortfolio ? `p/${linkedPortfolio.slug}` : 'Chưa gắn trang Portfolio'}
+                        {linkedPortfolio ? `p/${linkedPortfolio.slug}` : t('cvList.noPortfolio', 'Chưa gắn trang Portfolio')}
                       </span>
                     </div>
 
@@ -273,7 +273,7 @@ export const CvListPage: React.FC = () => {
                       onClick={(e) => handleOpenPortfolio(cv.id, e)}
                       className="text-[11px] text-blue-600 hover:text-blue-800 font-sans font-semibold shrink-0 transition-colors"
                     >
-                      {linkedPortfolio ? 'Mở web' : '+ Tạo web'}
+                      {linkedPortfolio ? t('cvList.openWeb', 'Mở web') : t('cvList.createWeb', '+ Tạo web')}
                     </button>
                   </div>
 
@@ -287,7 +287,7 @@ export const CvListPage: React.FC = () => {
 
                       <span className="text-[11px] text-gray-400 group-hover:text-blue-600 transition-colors flex items-center gap-1 font-sans">
                         <Eye size={12} />
-                        <span>Xem chi tiết</span>
+                        <span>{t('cvList.btnViewDetails', 'Xem chi tiết')}</span>
                       </span>
                     </div>
 
@@ -324,7 +324,7 @@ export const CvListPage: React.FC = () => {
                         className="bg-[#111111] hover:bg-[#2A2A2A] text-white text-xs px-3.5 py-1.5 rounded-xl font-medium flex items-center gap-1.5 shadow-2xs"
                       >
                         <Sliders size={13} />
-                        <span>Chỉnh sửa Studio</span>
+                        <span>{t('cvList.btnEdit', 'Chỉnh sửa')}</span>
                       </Button>
                     </div>
                   </div>

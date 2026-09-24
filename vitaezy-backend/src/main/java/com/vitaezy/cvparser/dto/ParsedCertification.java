@@ -1,5 +1,7 @@
 package com.vitaezy.cvparser.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 /**
  * Parsed representation of a certification entry.
  *
@@ -8,6 +10,7 @@ package com.vitaezy.cvparser.dto;
  * @param date   the date obtained
  * @param url    the url or credential link
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record ParsedCertification(
         String name,
         String issuer,

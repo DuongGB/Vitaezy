@@ -55,7 +55,7 @@ export const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
             </h3>
             <p className="text-xs text-[#787774] mt-2 leading-relaxed">
               {t('authModal.desc', {
-                title: cvTitle || 'Hồ sơ CV của bạn',
+                title: cvTitle || t('authModal.defaultCvTitle', 'Hồ sơ CV của bạn'),
                 defaultValue: `Bản CV "${cvTitle || 'Hồ sơ CV của bạn'}" đã được lưu tạm trên trình duyệt. Hãy đăng nhập để lưu trữ vĩnh viễn và đồng bộ đa thiết bị.`
               })}
             </p>

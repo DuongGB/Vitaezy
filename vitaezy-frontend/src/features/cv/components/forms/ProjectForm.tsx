@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Section } from '@/types';
 import { useAutoSave } from '../../hooks/useAutoSave';
 import { normalizeSectionItems, syncSectionWithGuestStore } from '../../utils/sectionDataHelper';
@@ -11,6 +12,7 @@ interface ProjectFormProps {
 }
 
 export const ProjectForm: React.FC<ProjectFormProps> = ({ section, onChange }) => {
+  const { t } = useTranslation();
   const [items, setItems] = useState<any[]>(() => normalizeSectionItems(section));
 
   useEffect(() => {
@@ -62,17 +64,17 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ section, onChange }) =
           <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
               <FolderGit2 size={14} className="text-blue-600" />
-              <span>{item.title || item.name || `Dự án #${idx + 1}`}</span>
+              <span>{item.title || item.name || `${t('forms.projectPrefix', 'Dự án')} #${idx + 1}`}</span>
             </div>
             {items.length > 1 && (
               <button
                 type="button"
                 onClick={() => handleRemoveItem(idx)}
                 className="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors text-xs flex items-center gap-1"
-                title="Xóa dự án này"
+                title={t('forms.deleteItemButton', 'Xóa mục này')}
               >
                 <Trash2 size={13} />
-                <span>Xóa</span>
+                <span>{t('common.delete', 'Xóa')}</span>
               </button>
             )}
           </div>
@@ -80,7 +82,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ section, onChange }) =
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Tên dự án tiêu biểu <span className="text-rose-500">*</span>
+                {t('forms.projectNameLabel', 'Tên dự án')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -89,20 +91,20 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ section, onChange }) =
                   handleUpdateItem(idx, 'title', e.target.value);
                   handleUpdateItem(idx, 'name', e.target.value);
                 }}
-                placeholder="VD: SmartPay Payment Gateway"
+                placeholder={t('forms.projectNamePlaceholder', 'VD: SmartPay Payment Gateway')}
                 className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white font-medium"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Vai trò chính
+                {t('forms.projectRoleLabel', 'Vai trò chính')}
               </label>
               <input
                 type="text"
                 value={item.role || ''}
                 onChange={(e) => handleUpdateItem(idx, 'role', e.target.value)}
-                placeholder="VD: Software Architect & Tech Lead"
+                placeholder={t('forms.projectRolePlaceholder', 'VD: Software Architect & Tech Lead')}
                 className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white"
               />
             </div>
@@ -110,7 +112,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ section, onChange }) =
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Đường dẫn dự án / GitHub Repo
+              {t('forms.projectLinkLabel', 'Đường dẫn dự án / GitHub Repo')}
             </label>
             <input
               type="text"
@@ -119,14 +121,14 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ section, onChange }) =
                 handleUpdateItem(idx, 'link', e.target.value);
                 handleUpdateItem(idx, 'url', e.target.value);
               }}
-              placeholder="https://github.com/vnpay/smart-gateway"
+              placeholder={t('forms.projectLinkPlaceholder', 'https://github.com/vnpay/smart-gateway')}
               className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white text-blue-700"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Mô tả bài toán, giải pháp kỹ thuật & công nghệ áp dụng
+              {t('forms.descLabel', 'Mô tả bài toán, giải pháp kỹ thuật & công nghệ áp dụng')}
             </label>
             <textarea
               rows={3}
@@ -148,7 +150,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ section, onChange }) =
           className="flex items-center gap-1.5 text-xs text-blue-600 border-blue-200 hover:bg-blue-50"
         >
           <Plus size={14} />
-          <span>Thêm dự án tiêu biểu</span>
+          <span>{t('canvas.addProjectItem', 'Thêm dự án')}</span>
         </Button>
       </div>
     </div>

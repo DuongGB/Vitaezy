@@ -1,5 +1,6 @@
 package com.vitaezy.cvparser.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 
 /**
@@ -15,6 +16,7 @@ import java.util.List;
  * @param certifications the list of parsed certifications
  * @param projects       the list of parsed projects
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record CvParsedResult(
         String fullName,
         String email,

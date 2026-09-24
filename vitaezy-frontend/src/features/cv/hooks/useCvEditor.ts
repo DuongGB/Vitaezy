@@ -11,10 +11,12 @@ export const useCvEditor = (cvId: string) => {
   });
 
   const updateCvMutation = useMutation({
-    mutationFn: (data: { title?: string; targetPosition?: string; status?: string }) => updateCv(cvId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cv', cvId] });
-      queryClient.invalidateQueries({ queryKey: ['cvs'] });
+    mutationFn: (data: { title?: string; targetPosition?: string; status?: string; personalInfo?: Record<string, any> }) => updateCv(cvId, data),
+    onSuccess: (response) => {
+      // Direct cache update: Update the current CV in TanStack Query cache without triggering a background refetch loop
+      if (response) {
+        queryClient.setQueryData(['cv', cvId], response);
+      }
     },
   });
 

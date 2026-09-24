@@ -37,7 +37,7 @@ class CvParserServiceTest {
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        aiProperties = new AiProperties("gemini", "gemini-1.5-flash", 0.1, 4096, 2);
+        aiProperties = new AiProperties("gemini", "gemini-1.5-flash", 0.1, 4096, 2, 0L);
         cvParserService = new CvParserService(chatClient, aiProperties, objectMapper);
         ReflectionTestUtils.setField(
                 cvParserService,
@@ -106,5 +106,73 @@ class CvParserServiceTest {
     void parseRawText_ThrowsExceptionOnEmpty() {
         assertThatThrownBy(() -> cvParserService.parseRawText(""))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("parseRawText - Retries on 429 quota exception and succeeds on next attempt")
+    void parseRawText_RetriesOnRateLimitExceptionAndEventuallySucceeds() {
+        String jsonResponse = """
+            {
+              "fullName": "Le Van C",
+              "email": "vanc@example.com",
+              "phone": "0987654321",
+              "summary": "DevOps Engineer",
+              "skills": ["Docker", "Kubernetes"],
+              "experiences": [],
+              "educations": [],
+              "certifications": [],
+              "projects": []
+            }
+            """;
+
+        when(chatClient.prompt(any(Prompt.class)).call().content())
+                .thenThrow(new RuntimeException("429 RESOURCE_EXHAUSTED - Quota exceeded"))
+                .thenReturn(jsonResponse);
+
+        CvParsedResult result = cvParserService.parseRawText("Le Van C, DevOps Engineer");
+
+        assertThat(result).isNotNull();
+        assertThat(result.fullName()).isEqualTo("Le Van C");
+        assertThat(result.skills()).contains("Docker", "Kubernetes");
+    }
+
+    @Test
+    @DisplayName("parseRawText - Successfully ignores unknown properties returned by LLM")
+    void parseRawText_WithExtraUnknownFieldsFromLlm() {
+        String jsonResponseWithExtraFields = """
+            {
+              "fullName": "Pham Van D",
+              "email": "vand@example.com",
+              "phone": "0123456789",
+              "summary": "AI Engineer",
+              "address": "123 Main Street, Hanoi",
+              "hobbies": ["Photography", "Running"],
+              "skills": ["Python", "PyTorch"],
+              "experiences": [
+                {
+                  "company": "AI Lab",
+                  "position": "Research Intern",
+                  "startDate": "2023-01",
+                  "endDate": "2023-12",
+                  "description": "Built LLM agents",
+                  "highlights": ["Published paper"],
+                  "location": "Hanoi",
+                  "supervisor": "Dr. Smith"
+                }
+              ],
+              "educations": [],
+              "certifications": [],
+              "projects": []
+            }
+            """;
+
+        when(chatClient.prompt(any(Prompt.class)).call().content()).thenReturn(jsonResponseWithExtraFields);
+
+        CvParsedResult result = cvParserService.parseRawText("Pham Van D, AI Engineer at AI Lab");
+
+        assertThat(result).isNotNull();
+        assertThat(result.fullName()).isEqualTo("Pham Van D");
+        assertThat(result.experiences()).hasSize(1);
+        assertThat(result.experiences().get(0).company()).isEqualTo("AI Lab");
     }
 }

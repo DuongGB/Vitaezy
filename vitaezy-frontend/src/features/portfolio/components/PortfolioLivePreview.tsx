@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Section, Template, ThemeConfig } from '@/types';
 import { TemplateRenderer } from './TemplateRenderer';
+import { IFramePreview } from './IFramePreview';
+import { isColorDark } from '../utils/themeUtils';
 import { 
   Monitor, 
   Tablet, 
@@ -22,6 +24,7 @@ interface PortfolioLivePreviewProps {
   cvTitle?: string;
   targetPosition?: string;
   slug?: string;
+  onOpenLiveTab?: () => void;
 }
 
 export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
@@ -33,12 +36,19 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
   cvTitle,
   targetPosition,
   slug,
+  onOpenLiveTab,
 }) => {
   const { t } = useTranslation();
   const [deviceMode, setDeviceMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [zoomLevel, setZoomLevel] = useState<number>(100);
 
   const displayUrl = slug ? `vitaezy.com/p/${slug}` : 'vitaezy.com/p/preview';
+
+  const templateName = (template?.name || '').toLowerCase();
+  const isDarkModeConfig = Boolean(template?.layoutConfig?.darkMode) || templateName.includes('dark');
+  const defaultBg = isDarkModeConfig ? '#080C14' : '#FFFFFF';
+  const effectiveBg = themeConfig.backgroundColor || defaultBg;
+  const isDarkTheme = isColorDark(effectiveBg);
 
   const handleZoom = (delta: number) => {
     setZoomLevel((prev) => Math.min(Math.max(prev + delta, 60), 120));
@@ -111,7 +121,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
               type="button"
               onClick={() => handleZoom(-10)}
               className="p-1 hover:text-gray-900 hover:bg-white rounded transition-colors"
-              title="Thu nhỏ"
+              title={t('common.zoomOut', 'Thu nhỏ')}
             >
               <ZoomOut size={13} />
             </button>
@@ -119,7 +129,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
               type="button"
               onClick={resetZoom}
               className="text-[11px] font-mono font-medium px-1.5 hover:text-gray-900"
-              title="Đặt lại 100%"
+              title={t('portfolio.editor.resetZoom', 'Đặt lại 100%')}
             >
               {zoomLevel}%
             </button>
@@ -127,7 +137,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
               type="button"
               onClick={() => handleZoom(10)}
               className="p-1 hover:text-gray-900 hover:bg-white rounded transition-colors"
-              title="Phóng to"
+              title={t('common.zoomIn', 'Phóng to')}
             >
               <ZoomIn size={13} />
             </button>
@@ -136,7 +146,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
                 type="button"
                 onClick={resetZoom}
                 className="p-1 hover:text-gray-900 text-gray-400 hover:bg-white rounded transition-colors border-l border-gray-200"
-                title="Khôi phục zoom"
+                title={t('portfolio.editor.resetZoom', 'Khôi phục zoom')}
               >
                 <RotateCcw size={11} />
               </button>
@@ -144,16 +154,15 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
           </div>
 
           {slug && (
-            <a
-              href={`/p/${slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 shadow-2xs transition-colors"
-              title="Xem trang thực tế trên tab mới"
+            <button
+              type="button"
+              onClick={onOpenLiveTab ? onOpenLiveTab : () => window.open(`/p/${slug}`, '_blank', 'noopener,noreferrer')}
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 shadow-2xs transition-colors cursor-pointer"
+              title={t('portfolio.editor.openLiveTabTooltip', 'Xem trang thực tế trên tab mới')}
             >
               <ExternalLink size={12} />
-              <span className="hidden sm:inline">Mở tab</span>
-            </a>
+              <span className="hidden sm:inline">{t('portfolio.editor.openLiveTab', 'Mở tab')}</span>
+            </button>
           )}
         </div>
       </div>
@@ -172,9 +181,9 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
         >
           {/* DESKTOP FRAME: Realistic macOS Browser Window */}
           {deviceMode === 'desktop' && (
-            <div className="w-full max-w-5xl bg-white rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.12)] border border-gray-300/80 overflow-hidden flex flex-col my-2 transition-all">
+            <div className="w-full max-w-6xl bg-white dark:bg-slate-900 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.12)] border border-gray-300/80 dark:border-slate-800 overflow-hidden flex flex-col my-2 transition-all">
               {/* Browser Window Chrome Topbar */}
-              <div className="h-10 bg-[#FAFAFA] border-b border-gray-200 px-4 flex items-center justify-between shrink-0 select-none">
+              <div className="h-10 bg-[#FAFAFA] dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-4 flex items-center justify-between shrink-0 select-none">
                 {/* Traffic light dots */}
                 <div className="flex items-center gap-2 w-20">
                   <span className="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E] inline-block shadow-2xs" />
@@ -184,10 +193,10 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
 
                 {/* Simulated URL pill */}
                 <div className="flex-1 max-w-md mx-auto">
-                  <div className="bg-white border border-gray-200/80 rounded-lg py-1 px-3 flex items-center justify-center gap-1.5 text-xs text-gray-500 font-mono shadow-2xs">
+                  <div className="bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-slate-700 rounded-lg py-1 px-3 flex items-center justify-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 font-mono shadow-2xs">
                     <Lock size={11} className="text-emerald-600" />
                     <span className="text-gray-400">https://</span>
-                    <span className="text-gray-800 font-medium truncate">{displayUrl}</span>
+                    <span className="text-gray-800 dark:text-gray-200 font-medium truncate">{displayUrl}</span>
                   </div>
                 </div>
 
@@ -197,37 +206,12 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
                 </div>
               </div>
 
-              {/* Viewport Content */}
-              <div className="overflow-y-auto max-h-[calc(100vh-170px)] bg-white">
-                <TemplateRenderer
-                  sections={sections}
-                  template={template}
-                  themeConfig={themeConfig}
-                  userName={userName}
-                  userAvatar={userAvatar}
-                  cvTitle={cvTitle}
-                  targetPosition={targetPosition}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* TABLET FRAME: Modern iPad Bezel */}
-          {deviceMode === 'tablet' && (
-            <div className="w-[768px] bg-slate-900 rounded-[32px] p-3.5 shadow-[0_25px_60px_rgba(0,0,0,0.2)] border-4 border-slate-700 my-4 transition-all">
-              <div className="bg-white rounded-[20px] overflow-hidden flex flex-col border border-gray-200">
-                {/* Simulated Tablet Status bar */}
-                <div className="h-6 bg-gray-50/90 border-b border-gray-100 px-4 flex items-center justify-between text-[10px] font-mono text-gray-500">
-                  <span>9:41 AM</span>
-                  <div className="flex items-center gap-1.5">
-                    <Lock size={10} className="text-gray-400" />
-                    <span className="text-gray-700 truncate max-w-[200px]">{displayUrl}</span>
-                  </div>
-                  <span>100%</span>
-                </div>
-
-                {/* Tablet Content */}
-                <div className="overflow-y-auto max-h-[720px] bg-white">
+              {/* Viewport Content with Isolated Viewport IFrame */}
+              <div 
+                className="w-full h-[calc(100vh-190px)] min-h-[620px] transition-colors"
+                style={{ backgroundColor: effectiveBg }}
+              >
+                <IFramePreview title="Desktop Preview">
                   <TemplateRenderer
                     sections={sections}
                     template={template}
@@ -236,7 +220,46 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
                     userAvatar={userAvatar}
                     cvTitle={cvTitle}
                     targetPosition={targetPosition}
+                    deviceMode="desktop"
                   />
+                </IFramePreview>
+              </div>
+            </div>
+          )}
+
+          {/* TABLET FRAME: Modern iPad Bezel */}
+          {deviceMode === 'tablet' && (
+            <div className="w-[768px] bg-slate-900 rounded-[32px] p-3.5 shadow-[0_25px_60px_rgba(0,0,0,0.2)] border-4 border-slate-700 my-4 transition-all">
+              <div 
+                className="rounded-[20px] overflow-hidden flex flex-col border border-gray-200"
+                style={{ backgroundColor: effectiveBg }}
+              >
+                {/* Simulated Tablet Status bar */}
+                <div className={`h-6 border-b px-4 flex items-center justify-between text-[10px] font-mono ${
+                  isDarkTheme ? 'bg-slate-900 border-slate-800 text-slate-400' : 'bg-gray-50/90 border-gray-100 text-gray-500'
+                }`}>
+                  <span>9:41 AM</span>
+                  <div className="flex items-center gap-1.5">
+                    <Lock size={10} className={isDarkTheme ? 'text-slate-400' : 'text-gray-400'} />
+                    <span className={`truncate max-w-[200px] ${isDarkTheme ? 'text-slate-200' : 'text-gray-700'}`}>{displayUrl}</span>
+                  </div>
+                  <span>100%</span>
+                </div>
+
+                {/* Tablet Content with Isolated Viewport IFrame */}
+                <div className="h-[740px] w-full">
+                  <IFramePreview title="Tablet Preview">
+                    <TemplateRenderer
+                      sections={sections}
+                      template={template}
+                      themeConfig={themeConfig}
+                      userName={userName}
+                      userAvatar={userAvatar}
+                      cvTitle={cvTitle}
+                      targetPosition={targetPosition}
+                      deviceMode="tablet"
+                    />
+                  </IFramePreview>
                 </div>
               </div>
             </div>
@@ -245,31 +268,48 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
           {/* MOBILE FRAME: Modern iPhone Chassis with Dynamic Island */}
           {deviceMode === 'mobile' && (
             <div className="w-[390px] bg-slate-950 rounded-[48px] p-3 shadow-[0_30px_70px_rgba(0,0,0,0.25)] border-[6px] border-slate-800 my-4 transition-all relative">
-              <div className="bg-white rounded-[36px] overflow-hidden flex flex-col border border-gray-300 relative">
+              <div 
+                className="rounded-[36px] overflow-hidden flex flex-col border relative transition-colors"
+                style={{ 
+                  backgroundColor: effectiveBg,
+                  borderColor: isDarkTheme ? '#1e293b' : '#e2e8f0',
+                }}
+              >
                 
                 {/* Dynamic Island Notch */}
-                <div className="h-8 bg-white border-b border-gray-100 flex items-center justify-center relative shrink-0">
+                <div 
+                  className={`h-8 border-b flex items-center justify-center relative shrink-0 ${
+                    isDarkTheme ? 'bg-[#080C14] border-slate-800/80' : 'bg-white border-gray-100'
+                  }`}
+                >
                   <div className="w-24 h-4 bg-slate-900 rounded-full flex items-center justify-end px-2">
                     <span className="w-2 h-2 rounded-full bg-slate-800" />
                   </div>
                 </div>
 
-                {/* Mobile Content */}
-                <div className="overflow-y-auto max-h-[680px] bg-white">
-                  <TemplateRenderer
-                    sections={sections}
-                    template={template}
-                    themeConfig={themeConfig}
-                    userName={userName}
-                    userAvatar={userAvatar}
-                    cvTitle={cvTitle}
-                    targetPosition={targetPosition}
-                  />
+                {/* Mobile Content with Isolated Viewport IFrame (Exact 390px Viewport) */}
+                <div className="h-[680px] w-full">
+                  <IFramePreview title="Mobile Preview">
+                    <TemplateRenderer
+                      sections={sections}
+                      template={template}
+                      themeConfig={themeConfig}
+                      userName={userName}
+                      userAvatar={userAvatar}
+                      cvTitle={cvTitle}
+                      targetPosition={targetPosition}
+                      deviceMode="mobile"
+                    />
+                  </IFramePreview>
                 </div>
 
                 {/* Home Indicator bar */}
-                <div className="h-5 bg-white flex items-center justify-center shrink-0">
-                  <div className="w-32 h-1 bg-slate-300 rounded-full" />
+                <div 
+                  className={`h-5 flex items-center justify-center shrink-0 ${
+                    isDarkTheme ? 'bg-[#080C14]' : 'bg-white'
+                  }`}
+                >
+                  <div className="w-32 h-1 bg-slate-400/40 rounded-full" />
                 </div>
               </div>
             </div>
@@ -279,3 +319,4 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
     </div>
   );
 };
+

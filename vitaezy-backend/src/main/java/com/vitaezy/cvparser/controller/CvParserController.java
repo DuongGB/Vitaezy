@@ -59,9 +59,17 @@ public class CvParserController {
                 extractedText = textExtractionService.extractFromDocx(file.getBytes());
             }
 
+            if (extractedText == null || !StringUtils.hasText(extractedText.text())) {
+                return ResponseEntity.badRequest().body(ApiResponse.error(
+                        "Không thể trích xuất văn bản từ tệp CV. Tệp có thể là ảnh quét (scanned document) hoặc không chứa text layer."
+                ));
+            }
+
             CvParsedResult parsedResult = cvParserService.parseRawText(extractedText.text());
             List<SectionDraft> drafts = cvParserMapper.mapToSectionDrafts(parsedResult);
             return ResponseEntity.ok(ApiResponse.success(drafts));
+        } catch (com.vitaezy.importproviders.exception.FileProcessingException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Lỗi xử lý tệp CV: " + e.getMessage()));
         } catch (IOException e) {
             return ResponseEntity.internalServerError().body(ApiResponse.error("Failed to read file: " + e.getMessage()));
         }

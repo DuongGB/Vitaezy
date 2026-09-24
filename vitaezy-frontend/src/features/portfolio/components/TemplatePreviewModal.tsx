@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Template, CvSummary, Section } from '@/types';
 import { TemplateRenderer } from './TemplateRenderer';
+import { IFramePreview } from './IFramePreview';
 import { getTemplateSampleData } from '../utils/templateSampleData';
 import { useCvList } from '@/features/cv/hooks/useCvList';
 import { getCvDetail } from '@/features/cv/api/cvApi';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { useGuestCvStore } from '@/features/cv/hooks/useGuestCvStore';
 import { LoadingSpinner } from '@/shared/ui/LoadingSpinner';
 import { 
   X, 
@@ -33,7 +33,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
   onUseTemplate,
 }) => {
   const { t } = useTranslation();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [deviceMode, setDeviceMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [selectedUserCvId, setSelectedUserCvId] = useState<string>(''); // '' means using sample data
 
@@ -86,12 +86,13 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
     renderCvTitle = cvData.title || sampleData.cvTitle;
     renderTargetPosition = cvData.targetPosition || cvData.title || sampleData.cvTitle;
     
-    const guestStore = useGuestCvStore.getState();
-    renderUserName = guestStore.personalInfo.fullName || user?.name || cvData.title || sampleData.userName;
+    const cvCandidateName = (cvData.personalInfo as any)?.fullName;
+    renderUserName = cvCandidateName || cvData.title || sampleData.userName;
     
-    // STRICT: Only show avatar if CV actually has an avatar photo!
-    const cvPhoto = guestStore.personalInfo?.avatarUrl;
-    renderUserAvatar = cvPhoto && cvPhoto.trim() !== '' ? cvPhoto : null;
+    // Check if template allows photo AND CV has avatar photo
+    const templateAllowsPhoto = template.layoutConfig?.showPhoto !== false;
+    const cvAvatar = (cvData.personalInfo as any)?.avatarUrl;
+    renderUserAvatar = templateAllowsPhoto && cvAvatar && cvAvatar.trim() !== '' ? cvAvatar : null;
   }
 
   // Device Frame widths
@@ -148,7 +149,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
                   </span>
                 )}
                 <span className="hidden md:inline-block text-[10px] font-mono text-[#787774] px-2 py-0.5 rounded-full bg-[#F7F6F3] border border-[#EAEAEA]">
-                  {layoutType === 'two-column' ? '2 Cột (Two-Column)' : layoutType === 'masonry' ? 'Bento Masonry' : '1 Cột (Single-Column)'}
+                  {layoutType === 'two-column' ? t('editor.layoutTwoColumn', '2 Cột') : layoutType === 'masonry' ? 'Bento Masonry' : t('editor.layoutSingle', '1 Cột')}
                 </span>
               </div>
               <p className="text-xs text-[#787774] line-clamp-1 mt-0.5 max-w-md hidden sm:block">
@@ -167,10 +168,10 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
                   ? 'bg-white text-[#111111] shadow-xs font-semibold'
                   : 'text-[#787774] hover:text-[#111111]'
               }`}
-              title="Xem giao diện Máy tính để bàn"
+              title={t('portfolio.editor.deviceDesktop', 'Desktop')}
             >
               <Monitor size={14} />
-              <span className="hidden sm:inline">Desktop</span>
+              <span className="hidden sm:inline">{t('portfolio.editor.deviceDesktop', 'Desktop')}</span>
             </button>
 
             <button
@@ -181,10 +182,10 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
                   ? 'bg-white text-[#111111] shadow-xs font-semibold'
                   : 'text-[#787774] hover:text-[#111111]'
               }`}
-              title="Xem giao diện Máy tính bảng (768px)"
+              title={t('portfolio.editor.deviceTablet', 'Tablet (768px)')}
             >
               <Tablet size={14} />
-              <span className="hidden sm:inline">Tablet</span>
+              <span className="hidden sm:inline">{t('portfolio.editor.deviceTablet', 'Tablet')}</span>
             </button>
 
             <button
@@ -195,10 +196,10 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
                   ? 'bg-white text-[#111111] shadow-xs font-semibold'
                   : 'text-[#787774] hover:text-[#111111]'
               }`}
-              title="Xem giao diện Điện thoại (375px)"
+              title={t('portfolio.editor.deviceMobile', 'Mobile (375px)')}
             >
               <Smartphone size={14} />
-              <span className="hidden sm:inline">Mobile</span>
+              <span className="hidden sm:inline">{t('portfolio.editor.deviceMobile', 'Mobile')}</span>
             </button>
           </div>
 
@@ -216,7 +217,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
                   <option value="">{t('templates.sampleDataBadge', 'Dữ liệu mẫu chuẩn ngành')}</option>
                   {cvs.map((cv: CvSummary) => (
                     <option key={cv.id} value={cv.id}>
-                      Dữ liệu của bạn: {cv.title}
+                      {t('templates.yourDataPrefix', 'Dữ liệu của bạn: ')}{cv.title}
                     </option>
                   ))}
                 </select>
@@ -253,19 +254,24 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
           {isUserCvLoading ? (
             <div className="h-96 flex flex-col items-center justify-center gap-3">
               <LoadingSpinner size="lg" className="text-[#111111]" />
-              <p className="text-xs font-mono text-[#787774]">Đang tải dữ liệu CV của bạn vào mẫu giao diện...</p>
+              <p className="text-xs font-mono text-[#787774]">
+                {t('templates.loadingUserData', 'Đang tải dữ liệu CV của bạn vào mẫu giao diện...')}
+              </p>
             </div>
           ) : (
-            <div className={`transition-all duration-300 w-full ${getContainerWidth()} bg-white shadow-2xl`}>
-              <TemplateRenderer
-                sections={renderSections}
-                template={template}
-                themeConfig={sampleData.themeConfig}
-                userName={renderUserName}
-                userAvatar={renderUserAvatar}
-                cvTitle={renderCvTitle}
-                targetPosition={renderTargetPosition}
-              />
+            <div className={`transition-all duration-300 w-full ${getContainerWidth()} bg-white shadow-2xl h-[78vh] min-h-[500px]`}>
+              <IFramePreview title="Template Preview Modal">
+                <TemplateRenderer
+                  sections={renderSections}
+                  template={template}
+                  themeConfig={sampleData.themeConfig}
+                  userName={renderUserName}
+                  userAvatar={renderUserAvatar}
+                  cvTitle={renderCvTitle}
+                  targetPosition={renderTargetPosition}
+                  deviceMode={deviceMode}
+                />
+              </IFramePreview>
             </div>
           )}
         </div>
@@ -274,12 +280,14 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
         <footer className="bg-white border-t border-[#EAEAEA] px-6 py-2 shrink-0 flex items-center justify-between text-xs text-[#787774]">
           <div className="flex items-center gap-2 font-mono text-[11px]">
             <Sparkles size={12} className="text-blue-600" />
-            <span>Mẫu thiết kế độc quyền Vitaezy Studio • Tối ưu chuẩn in ấn & chia sẻ liên kết web đa nền tảng</span>
+            <span>
+              {t('portfolio.editor.previewTag', 'Mẫu thiết kế độc quyền Vitaezy Studio • Tối ưu chuẩn in ấn & chia sẻ liên kết web đa nền tảng')}
+            </span>
           </div>
           <div className="hidden sm:flex items-center gap-3 font-mono text-[11px]">
-            <span>Khung xem: {deviceMode.toUpperCase()}</span>
+            <span>{t('portfolio.editor.viewMode', 'Khung xem')}: {deviceMode.toUpperCase()}</span>
             <span>•</span>
-            <span>Nhấn ESC để đóng</span>
+            <span>{t('portfolio.editor.escToClose', 'Nhấn ESC để đóng')}</span>
           </div>
         </footer>
 

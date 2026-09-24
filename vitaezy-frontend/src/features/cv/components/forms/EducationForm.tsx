@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Section } from '@/types';
 import { useAutoSave } from '../../hooks/useAutoSave';
 import { normalizeSectionItems, syncSectionWithGuestStore } from '../../utils/sectionDataHelper';
@@ -11,6 +12,7 @@ interface EducationFormProps {
 }
 
 export const EducationForm: React.FC<EducationFormProps> = ({ section, onChange }) => {
+  const { t } = useTranslation();
   const [items, setItems] = useState<any[]>(() => normalizeSectionItems(section));
 
   useEffect(() => {
@@ -62,17 +64,17 @@ export const EducationForm: React.FC<EducationFormProps> = ({ section, onChange 
           <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
               <GraduationCap size={14} className="text-blue-600" />
-              <span>{item.degree || item.institution ? `${item.degree || 'Bằng cấp'} - ${item.institution || 'Trường'}` : `Học vấn #${idx + 1}`}</span>
+              <span>{item.degree || item.institution ? `${item.degree || t('forms.degreeLabel', 'Bằng cấp')} - ${item.institution || t('forms.institutionLabel', 'Trường')}` : `${t('forms.educationPrefix', 'Học vấn')} #${idx + 1}`}</span>
             </div>
             {items.length > 1 && (
               <button
                 type="button"
                 onClick={() => handleRemoveItem(idx)}
                 className="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors text-xs flex items-center gap-1"
-                title="Xóa mục học vấn này"
+                title={t('forms.deleteItemButton', 'Xóa mục này')}
               >
                 <Trash2 size={13} />
-                <span>Xóa</span>
+                <span>{t('common.delete', 'Xóa')}</span>
               </button>
             )}
           </div>
@@ -80,33 +82,33 @@ export const EducationForm: React.FC<EducationFormProps> = ({ section, onChange 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Tên trường / Học viện <span className="text-rose-500">*</span>
+                {t('forms.schoolLabel', 'Tên trường / Học viện')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 value={item.institution || ''}
                 onChange={(e) => handleUpdateItem(idx, 'institution', e.target.value)}
-                placeholder="VD: Đại học Bách Khoa TP.HCM"
+                placeholder={t('forms.schoolPlaceholder', 'VD: Đại học Bách Khoa TP.HCM')}
                 className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white font-medium"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Bằng cấp / Ngành học <span className="text-rose-500">*</span>
+                {t('forms.degreeLabel', 'Bằng cấp / Ngành học')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 value={item.degree || item.field || ''}
                 onChange={(e) => handleUpdateItem(idx, 'degree', e.target.value)}
-                placeholder="VD: Kỹ sư Khoa học Máy tính"
+                placeholder={t('forms.degreePlaceholder', 'VD: Kỹ sư Khoa học Máy tính')}
                 className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Niên khóa / Thời gian học
+                {t('forms.durationLabel', 'Niên khóa / Thời gian học')}
               </label>
               <input
                 type="text"
@@ -119,13 +121,13 @@ export const EducationForm: React.FC<EducationFormProps> = ({ section, onChange 
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Điểm trung bình / Xếp loại
+                {t('forms.gradeLabel', 'Điểm trung bình / Xếp loại')}
               </label>
               <input
                 type="text"
                 value={item.score || item.gpa || ''}
                 onChange={(e) => handleUpdateItem(idx, 'score', e.target.value)}
-                placeholder="VD: GPA 3.65 / Giỏi"
+                placeholder={t('forms.gradePlaceholder', 'VD: GPA 3.65 / Giỏi')}
                 className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white"
               />
             </div>
@@ -142,7 +144,7 @@ export const EducationForm: React.FC<EducationFormProps> = ({ section, onChange 
           className="flex items-center gap-1.5 text-xs text-blue-600 border-blue-200 hover:bg-blue-50"
         >
           <Plus size={14} />
-          <span>Thêm học vấn</span>
+          <span>{t('canvas.addEducationItem', 'Thêm học vấn')}</span>
         </Button>
       </div>
     </div>
