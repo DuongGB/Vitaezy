@@ -9,6 +9,7 @@ export interface PortfolioSkillsProps {
   archetype?: PortfolioArchetype;
   primaryColor?: string;
   isDarkMode?: boolean;
+  deviceMode?: 'desktop' | 'tablet' | 'mobile';
 }
 
 interface SkillGroup {
@@ -22,6 +23,7 @@ export const PortfolioSkills: React.FC<PortfolioSkillsProps> = ({
   archetype = 'minimalist-pro',
   primaryColor = '#2563eb',
   isDarkMode = false,
+  deviceMode = 'desktop',
 }) => {
   const { t } = useTranslation();
 
@@ -98,7 +100,13 @@ export const PortfolioSkills: React.FC<PortfolioSkillsProps> = ({
         </div>
 
         {/* Skills Bento Matrix */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className={`grid ${
+          deviceMode === 'mobile'
+            ? 'grid-cols-1'
+            : deviceMode === 'tablet'
+            ? 'grid-cols-1 md:grid-cols-2'
+            : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+        } gap-6`}>
           {skillGroups.map((group, idx) => (
             <div
               key={idx}

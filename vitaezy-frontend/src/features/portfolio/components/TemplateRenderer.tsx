@@ -153,9 +153,15 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
     )
   );
 
+  const responsivePreviewClass = deviceMode === 'mobile' 
+    ? 'portfolio-mobile-preview' 
+    : deviceMode === 'tablet' 
+    ? 'portfolio-tablet-preview' 
+    : '';
+
   return (
     <div 
-      className={`portfolio-root min-h-screen transition-colors scroll-smooth ${fontSizeModifier}`}
+      className={`portfolio-root min-h-screen transition-colors scroll-smooth ${fontSizeModifier} ${responsivePreviewClass}`}
       style={{
         ...cssVariables,
         backgroundColor: effectiveBg,
@@ -184,6 +190,24 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
         .border-primary { border-color: var(--theme-primary) !important; }
         .text-secondary { color: var(--theme-secondary) !important; }
         .bg-secondary { background-color: var(--theme-secondary) !important; }
+
+        /* Scoped overrides for simulated mobile workbench frame */
+        .portfolio-root.portfolio-mobile-preview {
+          max-width: 100% !important;
+          overflow-x: hidden !important;
+        }
+        .portfolio-root.portfolio-mobile-preview .grid {
+          grid-template-columns: minmax(0, 1fr) !important;
+        }
+        .portfolio-root.portfolio-mobile-preview [class*="col-span-"] {
+          grid-column: span 1 / span 1 !important;
+        }
+        .portfolio-root.portfolio-mobile-preview nav.hidden {
+          display: none !important;
+        }
+        .portfolio-root.portfolio-mobile-preview .sm\\:hidden {
+          display: flex !important;
+        }
       `}</style>
 
       {/* 1. STICKY FROSTED WEB NAVBAR */}
@@ -198,6 +222,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
         hasExperience={Boolean(experienceSection && (experienceSection.content as any)?.items?.length > 0)}
         hasSkills={Boolean(skillSection && (skillSection.content as any)?.items?.length > 0)}
         hasEducation={Boolean(educationSection || certificationSection)}
+        deviceMode={deviceMode}
       />
 
       {/* 2. DYNAMIC FULL-BLEED HERO BANNER */}
@@ -210,6 +235,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
         primaryColor={primaryColor}
         secondaryColor={secondaryColor}
         isDarkMode={isDarkTheme}
+        deviceMode={deviceMode}
       />
 
       {/* 3. MAIN WEB SECTIONS */}
@@ -223,6 +249,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                 archetype={archetype}
                 primaryColor={primaryColor}
                 isDarkMode={isDarkTheme}
+                deviceMode={deviceMode}
               />
             )}
 
@@ -255,6 +282,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                 archetype={archetype}
                 primaryColor={primaryColor}
                 isDarkMode={isDarkTheme}
+                deviceMode={deviceMode}
               />
             )}
           </>
@@ -267,6 +295,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
             archetype={archetype}
             primaryColor={primaryColor}
             isDarkMode={isDarkTheme}
+            deviceMode={deviceMode}
           />
         )}
 
@@ -277,6 +306,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
             certificationSection={certificationSection}
             primaryColor={primaryColor}
             isDarkMode={isDarkTheme}
+            deviceMode={deviceMode}
           />
         )}
 

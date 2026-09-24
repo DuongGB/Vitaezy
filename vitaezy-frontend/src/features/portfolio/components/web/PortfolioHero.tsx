@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   Terminal, 
@@ -30,6 +30,7 @@ export interface PortfolioHeroProps {
   metrics?: Array<{ label: string; value: string }>;
   onExploreClick?: () => void;
   onContactClick?: () => void;
+  deviceMode?: 'desktop' | 'tablet' | 'mobile';
 }
 
 export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
@@ -44,17 +45,20 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
   metrics,
   onExploreClick,
   onContactClick,
+  deviceMode = 'desktop',
 }) => {
   const { t } = useTranslation();
+  const heroRef = useRef<HTMLElement>(null);
 
   const handleExplore = () => {
     if (onExploreClick) {
       onExploreClick();
       return;
     }
-    const projectsElem = document.getElementById('projects') || document.getElementById('experience');
+    const doc = heroRef.current?.ownerDocument || document;
+    const projectsElem = doc.getElementById('projects') || doc.getElementById('experience');
     if (projectsElem) {
-      projectsElem.scrollIntoView({ behavior: 'smooth' });
+      projectsElem.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
@@ -63,9 +67,10 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
       onContactClick();
       return;
     }
-    const contactElem = document.getElementById('contact');
+    const doc = heroRef.current?.ownerDocument || document;
+    const contactElem = doc.getElementById('contact');
     if (contactElem) {
-      contactElem.scrollIntoView({ behavior: 'smooth' });
+      contactElem.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
@@ -92,10 +97,10 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
         />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className={`grid ${deviceMode === 'mobile' ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-12'} gap-8 lg:gap-12 items-center`}>
             
             {/* Left Column: Developer Intro */}
-            <div className="lg:col-span-7 space-y-6">
+            <div className={`${deviceMode === 'mobile' ? 'col-span-1' : 'lg:col-span-7'} space-y-6`}>
               {/* Status Badge */}
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-mono">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block" />
@@ -150,7 +155,7 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
             </div>
 
             {/* Right Column: Terminal Window Mockup */}
-            <div className="lg:col-span-5">
+            <div className={`${deviceMode === 'mobile' ? 'col-span-1' : 'lg:col-span-5'}`}>
               <div className="bg-[#0B0F19] rounded-2xl border border-slate-800/90 shadow-2xl overflow-hidden font-mono text-xs sm:text-sm text-slate-200">
                 {/* Window Chrome */}
                 <div className="bg-[#131B2E] px-4 py-2.5 border-b border-slate-800 flex items-center justify-between select-none">
@@ -206,10 +211,10 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
     return (
       <section id="about" className="relative pt-12 pb-16 sm:pt-20 sm:pb-24 border-b border-slate-200/80 dark:border-slate-800/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+          <div className={`grid ${deviceMode === 'mobile' ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-12'} gap-6`}>
             
             {/* Bento Cell 1: Main Intro & Avatar (Spans 8 cols) */}
-            <div className={`md:col-span-8 p-6 sm:p-10 rounded-3xl border transition-all ${
+            <div className={`${deviceMode === 'mobile' ? 'col-span-1' : 'md:col-span-8'} p-6 sm:p-10 rounded-3xl border transition-all ${
               isDarkMode 
                 ? 'bg-slate-900/60 border-slate-800 backdrop-blur-md' 
                 : 'bg-white border-slate-200 shadow-sm'
@@ -271,7 +276,7 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
             </div>
 
             {/* Bento Cell 2: Quick Highlights & Philosophy (Spans 4 cols) */}
-            <div className={`md:col-span-4 p-6 sm:p-8 rounded-3xl border flex flex-col justify-between ${
+            <div className={`${deviceMode === 'mobile' ? 'col-span-1' : 'md:col-span-4'} p-6 sm:p-8 rounded-3xl border flex flex-col justify-between ${
               isDarkMode 
                 ? 'bg-slate-900/60 border-slate-800 backdrop-blur-md' 
                 : 'bg-white border-slate-200 shadow-sm'
@@ -346,7 +351,7 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
           </div>
 
           {/* Executive Impact Metrics Strip */}
-          <div className={`grid grid-cols-2 md:grid-cols-4 gap-4 p-6 rounded-2xl border ${
+          <div className={`grid ${deviceMode === 'mobile' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2 md:grid-cols-4'} gap-4 p-6 rounded-2xl border ${
             isDarkMode ? 'bg-slate-900/80 border-slate-800' : 'bg-slate-50 border-slate-200'
           }`}>
             {(metrics && metrics.length > 0 ? metrics : [

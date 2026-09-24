@@ -9,6 +9,7 @@ export interface PortfolioEducationProps {
   certificationSection?: Section;
   primaryColor?: string;
   isDarkMode?: boolean;
+  deviceMode?: 'desktop' | 'tablet' | 'mobile';
 }
 
 export const PortfolioEducation: React.FC<PortfolioEducationProps> = ({
@@ -16,6 +17,7 @@ export const PortfolioEducation: React.FC<PortfolioEducationProps> = ({
   certificationSection,
   primaryColor = '#2563eb',
   isDarkMode = false,
+  deviceMode = 'desktop',
 }) => {
   const { t } = useTranslation();
 
@@ -46,7 +48,7 @@ export const PortfolioEducation: React.FC<PortfolioEducationProps> = ({
         </div>
 
         {/* Education & Certifications Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+        <div className={`grid ${deviceMode === 'mobile' ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'} gap-6 lg:gap-8`}>
           {eduItems.map((item, idx) => (
             <div
               key={item.id || idx}

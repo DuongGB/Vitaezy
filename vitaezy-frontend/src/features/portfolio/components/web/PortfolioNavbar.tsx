@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Menu, X, Download, Send } from 'lucide-react';
 
@@ -15,6 +15,7 @@ export interface PortfolioNavbarProps {
   hasEducation?: boolean;
   cvDownloadUrl?: string;
   onContactClick?: () => void;
+  deviceMode?: 'desktop' | 'tablet' | 'mobile';
 }
 
 export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
@@ -30,31 +31,39 @@ export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
   hasEducation = true,
   cvDownloadUrl,
   onContactClick,
+  deviceMode = 'desktop',
 }) => {
   const { t } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+
+  const isMobileMode = deviceMode === 'mobile';
 
   useEffect(() => {
+    const win = navRef.current?.ownerDocument?.defaultView || window;
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      setIsScrolled((win.scrollY || win.pageYOffset || 0) > 20);
     };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    win.addEventListener('scroll', handleScroll, { passive: true });
+    return () => win.removeEventListener('scroll', handleScroll);
   }, []);
 
   const scrollToSection = (sectionId: string) => {
     setMobileMenuOpen(false);
-    const element = document.getElementById(sectionId);
+    const doc = navRef.current?.ownerDocument || document;
+    const element = doc.getElementById(sectionId);
     if (element) {
-      const headerOffset = 70;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-      window.scrollTo({
-        top: offsetPosition,
+      element.scrollIntoView({
         behavior: 'smooth',
+        block: 'start',
       });
     }
+  };
+
+  const scrollToTop = () => {
+    const win = navRef.current?.ownerDocument?.defaultView || window;
+    win.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const navLinks = [
@@ -85,6 +94,7 @@ export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
 
   return (
     <header
+      ref={navRef}
       role="navigation"
       className={`sticky top-0 z-50 w-full backdrop-blur-md transition-all duration-300 border-b ${navBackground}`}
     >
@@ -92,7 +102,7 @@ export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
         {/* Left: Brand Identity / Avatar / Name */}
         <button
           type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          onClick={scrollToTop}
           className="flex items-center gap-3 group text-left cursor-pointer transition-transform active:scale-95"
         >
           {userAvatar ? (
@@ -125,50 +135,54 @@ export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
         </button>
 
         {/* Center: Desktop Navigation Links */}
-        <nav className="hidden md:flex items-center gap-1 lg:gap-2">
-          {navLinks.map((link) => (
-            <button
-              key={link.id}
-              type="button"
-              onClick={() => scrollToSection(link.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-colors hover:text-primary ${textColor} hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer`}
-            >
-              {link.label}
-            </button>
-          ))}
-        </nav>
+        {!isMobileMode && (
+          <nav className="hidden md:flex items-center gap-1 lg:gap-2">
+            {navLinks.map((link) => (
+              <button
+                key={link.id}
+                type="button"
+                onClick={() => scrollToSection(link.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-colors hover:text-primary ${textColor} hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer`}
+              >
+                {link.label}
+              </button>
+            ))}
+          </nav>
+        )}
 
         {/* Right: Action CTAs */}
-        <div className="hidden sm:flex items-center gap-2.5">
-          {cvDownloadUrl && (
-            <a
-              href={cvDownloadUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
-                isDarkMode
-                  ? 'border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <Download size={13} />
-              <span>{t('portfolio.web.downloadCv', 'Tải CV')}</span>
-            </a>
-          )}
+        {!isMobileMode && (
+          <div className="hidden sm:flex items-center gap-2.5">
+            {cvDownloadUrl && (
+              <a
+                href={cvDownloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                  isDarkMode
+                    ? 'border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <Download size={13} />
+                <span>{t('portfolio.web.downloadCv', 'Tải CV')}</span>
+              </a>
+            )}
 
-          <button
-            type="button"
-            onClick={onContactClick ? onContactClick : () => scrollToSection('contact')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white shadow-xs transition-all hover:opacity-95 hover:shadow-md cursor-pointer active:scale-95"
-            style={{ backgroundColor: primaryColor }}
-          >
-            <Send size={12} />
-            <span>{t('portfolio.web.contactMe', 'Liên hệ')}</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={onContactClick ? onContactClick : () => scrollToSection('contact')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white shadow-xs transition-all hover:opacity-95 hover:shadow-md cursor-pointer active:scale-95"
+              style={{ backgroundColor: primaryColor }}
+            >
+              <Send size={12} />
+              <span>{t('portfolio.web.contactMe', 'Liên hệ')}</span>
+            </button>
+          </div>
+        )}
 
         {/* Mobile Hamburger Toggle */}
-        <div className="flex sm:hidden items-center gap-2">
+        <div className={`flex ${isMobileMode ? '' : 'sm:hidden'} items-center gap-2`}>
           <button
             type="button"
             onClick={onContactClick ? onContactClick : () => scrollToSection('contact')}

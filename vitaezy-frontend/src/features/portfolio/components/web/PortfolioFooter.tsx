@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   Mail, 
@@ -71,12 +71,15 @@ export const PortfolioFooter: React.FC<PortfolioFooterProps> = ({
     document.body.removeChild(textArea);
   };
 
+  const footerRef = useRef<HTMLElement>(null);
+
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const win = footerRef.current?.ownerDocument?.defaultView || window;
+    win.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <footer id="contact" role="contentinfo" className="py-20 sm:py-28 relative overflow-hidden">
+    <footer ref={footerRef} id="contact" role="contentinfo" className="py-20 sm:py-28 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Main Contact CTA Card */}

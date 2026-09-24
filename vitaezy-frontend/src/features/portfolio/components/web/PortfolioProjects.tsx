@@ -20,6 +20,7 @@ export interface PortfolioProjectsProps {
   primaryColor?: string;
   secondaryColor?: string;
   isDarkMode?: boolean;
+  deviceMode?: 'desktop' | 'tablet' | 'mobile';
 }
 
 export const PortfolioProjects: React.FC<PortfolioProjectsProps> = ({
@@ -28,6 +29,7 @@ export const PortfolioProjects: React.FC<PortfolioProjectsProps> = ({
   archetype = 'minimalist-pro',
   primaryColor = '#2563eb',
   isDarkMode = false,
+  deviceMode = 'desktop',
 }) => {
   const { t } = useTranslation();
 
@@ -89,7 +91,7 @@ export const PortfolioProjects: React.FC<PortfolioProjectsProps> = ({
         </div>
 
         {/* Projects Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+        <div className={`grid ${deviceMode === 'mobile' ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'} gap-6 lg:gap-8`}>
           {rawItems.map((item, idx) => {
             const techs = extractTechs(item);
             const projectUrl = item.link || item.url || item.demoUrl;
@@ -103,7 +105,7 @@ export const PortfolioProjects: React.FC<PortfolioProjectsProps> = ({
               <div
                 key={item.id || idx}
                 className={`rounded-2xl border p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 group hover:-translate-y-1 ${cardBgClass} ${
-                  isFeatured ? 'md:col-span-2' : ''
+                  isFeatured ? (deviceMode === 'mobile' ? 'col-span-1' : 'md:col-span-2') : ''
                 }`}
               >
                 <div>

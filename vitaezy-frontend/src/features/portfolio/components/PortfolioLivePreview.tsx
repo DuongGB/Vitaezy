@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Section, Template, ThemeConfig } from '@/types';
 import { TemplateRenderer } from './TemplateRenderer';
+import { IFramePreview } from './IFramePreview';
+import { isColorDark } from '../utils/themeUtils';
 import { 
   Monitor, 
   Tablet, 
@@ -41,6 +43,12 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
   const [zoomLevel, setZoomLevel] = useState<number>(100);
 
   const displayUrl = slug ? `vitaezy.com/p/${slug}` : 'vitaezy.com/p/preview';
+
+  const templateName = (template?.name || '').toLowerCase();
+  const isDarkModeConfig = Boolean(template?.layoutConfig?.darkMode) || templateName.includes('dark');
+  const defaultBg = isDarkModeConfig ? '#080C14' : '#FFFFFF';
+  const effectiveBg = themeConfig.backgroundColor || defaultBg;
+  const isDarkTheme = isColorDark(effectiveBg);
 
   const handleZoom = (delta: number) => {
     setZoomLevel((prev) => Math.min(Math.max(prev + delta, 60), 120));
@@ -198,38 +206,12 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
                 </div>
               </div>
 
-              {/* Viewport Content */}
-              <div className="overflow-y-auto max-h-[calc(100vh-170px)]">
-                <TemplateRenderer
-                  sections={sections}
-                  template={template}
-                  themeConfig={themeConfig}
-                  userName={userName}
-                  userAvatar={userAvatar}
-                  cvTitle={cvTitle}
-                  targetPosition={targetPosition}
-                  deviceMode="desktop"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* TABLET FRAME: Modern iPad Bezel */}
-          {deviceMode === 'tablet' && (
-            <div className="w-[768px] bg-slate-900 rounded-[32px] p-3.5 shadow-[0_25px_60px_rgba(0,0,0,0.2)] border-4 border-slate-700 my-4 transition-all">
-              <div className="bg-white rounded-[20px] overflow-hidden flex flex-col border border-gray-200">
-                {/* Simulated Tablet Status bar */}
-                <div className="h-6 bg-gray-50/90 border-b border-gray-100 px-4 flex items-center justify-between text-[10px] font-mono text-gray-500">
-                  <span>9:41 AM</span>
-                  <div className="flex items-center gap-1.5">
-                    <Lock size={10} className="text-gray-400" />
-                    <span className="text-gray-700 truncate max-w-[200px]">{displayUrl}</span>
-                  </div>
-                  <span>100%</span>
-                </div>
-
-                {/* Tablet Content */}
-                <div className="overflow-y-auto max-h-[720px] bg-white">
+              {/* Viewport Content with Isolated Viewport IFrame */}
+              <div 
+                className="w-full h-[calc(100vh-190px)] min-h-[620px] transition-colors"
+                style={{ backgroundColor: effectiveBg }}
+              >
+                <IFramePreview title="Desktop Preview">
                   <TemplateRenderer
                     sections={sections}
                     template={template}
@@ -238,8 +220,46 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
                     userAvatar={userAvatar}
                     cvTitle={cvTitle}
                     targetPosition={targetPosition}
-                    deviceMode="tablet"
+                    deviceMode="desktop"
                   />
+                </IFramePreview>
+              </div>
+            </div>
+          )}
+
+          {/* TABLET FRAME: Modern iPad Bezel */}
+          {deviceMode === 'tablet' && (
+            <div className="w-[768px] bg-slate-900 rounded-[32px] p-3.5 shadow-[0_25px_60px_rgba(0,0,0,0.2)] border-4 border-slate-700 my-4 transition-all">
+              <div 
+                className="rounded-[20px] overflow-hidden flex flex-col border border-gray-200"
+                style={{ backgroundColor: effectiveBg }}
+              >
+                {/* Simulated Tablet Status bar */}
+                <div className={`h-6 border-b px-4 flex items-center justify-between text-[10px] font-mono ${
+                  isDarkTheme ? 'bg-slate-900 border-slate-800 text-slate-400' : 'bg-gray-50/90 border-gray-100 text-gray-500'
+                }`}>
+                  <span>9:41 AM</span>
+                  <div className="flex items-center gap-1.5">
+                    <Lock size={10} className={isDarkTheme ? 'text-slate-400' : 'text-gray-400'} />
+                    <span className={`truncate max-w-[200px] ${isDarkTheme ? 'text-slate-200' : 'text-gray-700'}`}>{displayUrl}</span>
+                  </div>
+                  <span>100%</span>
+                </div>
+
+                {/* Tablet Content with Isolated Viewport IFrame */}
+                <div className="h-[740px] w-full">
+                  <IFramePreview title="Tablet Preview">
+                    <TemplateRenderer
+                      sections={sections}
+                      template={template}
+                      themeConfig={themeConfig}
+                      userName={userName}
+                      userAvatar={userAvatar}
+                      cvTitle={cvTitle}
+                      targetPosition={targetPosition}
+                      deviceMode="tablet"
+                    />
+                  </IFramePreview>
                 </div>
               </div>
             </div>
@@ -248,32 +268,48 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
           {/* MOBILE FRAME: Modern iPhone Chassis with Dynamic Island */}
           {deviceMode === 'mobile' && (
             <div className="w-[390px] bg-slate-950 rounded-[48px] p-3 shadow-[0_30px_70px_rgba(0,0,0,0.25)] border-[6px] border-slate-800 my-4 transition-all relative">
-              <div className="bg-white rounded-[36px] overflow-hidden flex flex-col border border-gray-300 relative">
+              <div 
+                className="rounded-[36px] overflow-hidden flex flex-col border relative transition-colors"
+                style={{ 
+                  backgroundColor: effectiveBg,
+                  borderColor: isDarkTheme ? '#1e293b' : '#e2e8f0',
+                }}
+              >
                 
                 {/* Dynamic Island Notch */}
-                <div className="h-8 bg-white border-b border-gray-100 flex items-center justify-center relative shrink-0">
+                <div 
+                  className={`h-8 border-b flex items-center justify-center relative shrink-0 ${
+                    isDarkTheme ? 'bg-[#080C14] border-slate-800/80' : 'bg-white border-gray-100'
+                  }`}
+                >
                   <div className="w-24 h-4 bg-slate-900 rounded-full flex items-center justify-end px-2">
                     <span className="w-2 h-2 rounded-full bg-slate-800" />
                   </div>
                 </div>
 
-                {/* Mobile Content */}
-                <div className="overflow-y-auto max-h-[680px] bg-white">
-                  <TemplateRenderer
-                    sections={sections}
-                    template={template}
-                    themeConfig={themeConfig}
-                    userName={userName}
-                    userAvatar={userAvatar}
-                    cvTitle={cvTitle}
-                    targetPosition={targetPosition}
-                    deviceMode="mobile"
-                  />
+                {/* Mobile Content with Isolated Viewport IFrame (Exact 390px Viewport) */}
+                <div className="h-[680px] w-full">
+                  <IFramePreview title="Mobile Preview">
+                    <TemplateRenderer
+                      sections={sections}
+                      template={template}
+                      themeConfig={themeConfig}
+                      userName={userName}
+                      userAvatar={userAvatar}
+                      cvTitle={cvTitle}
+                      targetPosition={targetPosition}
+                      deviceMode="mobile"
+                    />
+                  </IFramePreview>
                 </div>
 
                 {/* Home Indicator bar */}
-                <div className="h-5 bg-white flex items-center justify-center shrink-0">
-                  <div className="w-32 h-1 bg-slate-300 rounded-full" />
+                <div 
+                  className={`h-5 flex items-center justify-center shrink-0 ${
+                    isDarkTheme ? 'bg-[#080C14]' : 'bg-white'
+                  }`}
+                >
+                  <div className="w-32 h-1 bg-slate-400/40 rounded-full" />
                 </div>
               </div>
             </div>
@@ -283,3 +319,4 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
     </div>
   );
 };
+

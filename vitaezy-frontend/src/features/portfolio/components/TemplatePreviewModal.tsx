@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Template, CvSummary, Section } from '@/types';
 import { TemplateRenderer } from './TemplateRenderer';
+import { IFramePreview } from './IFramePreview';
 import { getTemplateSampleData } from '../utils/templateSampleData';
 import { useCvList } from '@/features/cv/hooks/useCvList';
 import { getCvDetail } from '@/features/cv/api/cvApi';
@@ -258,17 +259,19 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
               </p>
             </div>
           ) : (
-            <div className={`transition-all duration-300 w-full ${getContainerWidth()} bg-white shadow-2xl`}>
-              <TemplateRenderer
-                sections={renderSections}
-                template={template}
-                themeConfig={sampleData.themeConfig}
-                userName={renderUserName}
-                userAvatar={renderUserAvatar}
-                cvTitle={renderCvTitle}
-                targetPosition={renderTargetPosition}
-                deviceMode={deviceMode}
-              />
+            <div className={`transition-all duration-300 w-full ${getContainerWidth()} bg-white shadow-2xl h-[78vh] min-h-[500px]`}>
+              <IFramePreview title="Template Preview Modal">
+                <TemplateRenderer
+                  sections={renderSections}
+                  template={template}
+                  themeConfig={sampleData.themeConfig}
+                  userName={renderUserName}
+                  userAvatar={renderUserAvatar}
+                  cvTitle={renderCvTitle}
+                  targetPosition={renderTargetPosition}
+                  deviceMode={deviceMode}
+                />
+              </IFramePreview>
             </div>
           )}
         </div>
