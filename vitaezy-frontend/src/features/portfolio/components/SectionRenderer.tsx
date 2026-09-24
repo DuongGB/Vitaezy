@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Section, ThemeConfig } from '@/types';
 import { ExternalLink, Building2 } from 'lucide-react';
 import { isColorDark } from '../utils/themeUtils';
+import { FormattedDescription } from './FormattedDescription';
+
 
 export type SectionVariantType = 
   | 'default' 
@@ -85,9 +87,10 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
                       {item.duration || (item.startDate ? `${item.startDate} - ${item.endDate || t('common.present', 'Hiện tại')}` : '')}
                     </span>
                   </div>
-                  <p className={`text-xs leading-relaxed whitespace-pre-line mt-3 item-body ${bodyTextColorClass}`}>
-                    {item.description || item.summary}
-                  </p>
+                  <FormattedDescription 
+                    text={item.description || item.summary} 
+                    className={`text-xs mt-3 item-body ${bodyTextColorClass}`} 
+                  />
                 </div>
               ))}
             </div>
@@ -109,9 +112,10 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
                       </span>
                     </div>
                     <div className="text-xs font-semibold text-primary mb-2">{item.company || item.organization}</div>
-                    <p className={`text-xs leading-relaxed whitespace-pre-line item-body ${bodyTextColorClass}`}>
-                      {item.description || item.summary}
-                    </p>
+                    <FormattedDescription 
+                      text={item.description || item.summary} 
+                      className={`text-xs mt-2 item-body ${bodyTextColorClass}`} 
+                    />
                   </div>
                 </div>
               ))}
@@ -165,12 +169,14 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
                 <div className="text-sm font-semibold mb-2 text-primary">
                   {item.company || item.organization}
                 </div>
-                <p className={`text-xs sm:text-sm whitespace-pre-line leading-relaxed item-body ${bodyTextColorClass}`}>
-                  {item.description || item.summary}
-                </p>
+                <FormattedDescription 
+                  text={item.description || item.summary} 
+                  className={`text-xs sm:text-sm mt-2 item-body ${bodyTextColorClass}`} 
+                />
               </div>
             ))}
           </div>
+
         );
       }
       
@@ -209,7 +215,12 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
                   {item.duration || (item.startDate ? `${item.startDate} - ${item.endDate || ''}` : item.year || '')}
                   {item.score && ` • ${item.score}`}
                 </div>
-                {item.description && <p className={`text-xs mt-2 leading-relaxed item-body ${bodyTextColorClass}`}>{item.description}</p>}
+                {item.description && (
+                  <FormattedDescription 
+                    text={item.description} 
+                    className={`text-xs mt-2 item-body ${bodyTextColorClass}`} 
+                  />
+                )}
               </div>
             ))}
           </div>
@@ -236,7 +247,10 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
                       </span>
                     )}
                   </div>
-                  <p className={`text-xs leading-relaxed item-body ${bodyTextColorClass}`}>{item.description || item.name}</p>
+                  <FormattedDescription 
+                    text={item.description || item.name} 
+                    className={`text-xs item-body ${bodyTextColorClass}`} 
+                  />
                 </div>
               ))}
             </div>
@@ -283,7 +297,10 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
                       </span>
                     )}
                   </div>
-                  <p className={`text-xs mb-3 leading-relaxed item-body ${bodyTextColorClass}`}>{item.description}</p>
+                  <FormattedDescription 
+                    text={item.description} 
+                    className={`text-xs mb-3 item-body ${bodyTextColorClass}`} 
+                  />
                   {item.technologies && (
                     <div className="flex flex-wrap gap-1 mb-3">
                       {item.technologies.map((tech: string, i: number) => (
@@ -345,18 +362,30 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
                 <div key={item.id || idx} className={`${cardBgClass} mb-2`}>
                   <div className="font-semibold text-sm item-title text-primary">{item.title || item.name}</div>
                   {item.subtitle && <div className={`text-xs ${subTextColorClass}`}>{item.subtitle}</div>}
-                  {item.description && <p className={`text-xs mt-1 leading-relaxed item-body ${bodyTextColorClass}`}>{item.description}</p>}
+                  {item.description && (
+                    <FormattedDescription 
+                      text={item.description} 
+                      className={`text-xs mt-1 item-body ${bodyTextColorClass}`} 
+                    />
+                  )}
                 </div>
               ))}
             </div>
           );
         }
+        const textContent = typeof section.content.text === 'string' 
+          ? section.content.text 
+          : typeof section.content.summary === 'string' 
+          ? section.content.summary 
+          : JSON.stringify(section.content);
         return (
-          <div className={`prose max-w-none text-xs leading-relaxed whitespace-pre-wrap item-body ${bodyTextColorClass}`}>
-            {typeof section.content.text === 'string' ? section.content.text : JSON.stringify(section.content)}
-          </div>
+          <FormattedDescription 
+            text={textContent} 
+            className={`text-xs leading-relaxed item-body ${bodyTextColorClass}`} 
+          />
         );
       }
+
     }
   };
 

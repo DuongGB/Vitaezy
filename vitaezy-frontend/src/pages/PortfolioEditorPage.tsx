@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { usePortfolioDetail, useUpdatePortfolio } from '../features/portfolio/hooks/usePortfolio';
@@ -14,7 +14,10 @@ import {
   Lock, 
   Copy, 
   Check, 
-  Save 
+  Save,
+  Undo2,
+  Redo2,
+  RefreshCw
 } from 'lucide-react';
 import { ThemeConfig } from '@/types';
 import { useAuthStore } from '../features/auth/stores/authStore';
@@ -49,6 +52,18 @@ export const PortfolioEditorPage: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
 
+  // Undo / Redo History Stacks
+  const [historyPast, setHistoryPast] = useState<ThemeConfig[]>([]);
+  const [historyFuture, setHistoryFuture] = useState<ThemeConfig[]>([]);
+
+  // Production Auto-save & Debounce
+  const [autoSaveEnabled, setAutoSaveEnabled] = useState<boolean>(() => {
+    return localStorage.getItem('vitaezy_portfolio_autosave') !== 'false';
+  });
+  const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+
   useEffect(() => {
     if (portfolio) {
       if (portfolio.themeConfig && Object.keys(portfolio.themeConfig).length > 0) {
@@ -64,25 +79,66 @@ export const PortfolioEditorPage: React.FC = () => {
   }, [portfolio]);
 
   const handleThemeChange = (newTheme: ThemeConfig) => {
+    // Push current theme to history past stack (limit 25 steps)
+    setHistoryPast((prev) => [...prev.slice(-24), localTheme]);
+    setHistoryFuture([]); // clear redo stack on new action
     setLocalTheme(newTheme);
     setIsDirty(true);
+    setAutoSaveStatus('idle');
   };
+
+  const handleUndo = useCallback(() => {
+    if (historyPast.length === 0) return;
+    const previous = historyPast[historyPast.length - 1];
+    if (!previous) return;
+    setHistoryPast((prev) => prev.slice(0, prev.length - 1));
+    setHistoryFuture((prev) => [localTheme, ...prev]);
+    setLocalTheme(previous);
+    setIsDirty(true);
+    notify.info('Đã hoàn tác thao tác (Undo)');
+  }, [historyPast, localTheme]);
+
+  const handleRedo = useCallback(() => {
+    if (historyFuture.length === 0) return;
+    const next = historyFuture[0];
+    if (!next) return;
+    setHistoryFuture((prev) => prev.slice(1));
+    setHistoryPast((prev) => [...prev, localTheme]);
+    setLocalTheme(next);
+    setIsDirty(true);
+    notify.info('Đã làm lại thao tác (Redo)');
+  }, [historyFuture, localTheme]);
 
   const handleTemplateSelect = (templateId: string) => {
     setSelectedTemplateId(templateId);
     setIsDirty(true);
+    setAutoSaveStatus('idle');
   };
 
   const handleSlugChange = (slug: string) => {
     setLocalSlug(slug);
     setIsDirty(true);
+    setAutoSaveStatus('idle');
   };
 
   const handlePublicToggle = (pub: boolean) => {
     setIsPublic(pub);
     setIsDirty(true);
+    setAutoSaveStatus('idle');
   };
 
+  const handleToggleAutoSave = () => {
+    const nextState = !autoSaveEnabled;
+    setAutoSaveEnabled(nextState);
+    localStorage.setItem('vitaezy_portfolio_autosave', String(nextState));
+    if (nextState) {
+      notify.success('Đã bật tính năng Tự động lưu');
+    } else {
+      notify.info('Đã tắt tính năng Tự động lưu');
+    }
+  };
+
+  // Manual explicit save action (Ctrl+S or Save Button)
   const handleSave = useCallback(async () => {
     if (!portfolioId || updatePortfolioMutation.isPending) return;
     const toastId = notify.loading('Đang lưu cấu hình Portfolio...');
@@ -97,6 +153,8 @@ export const PortfolioEditorPage: React.FC = () => {
         },
       });
       setIsDirty(false);
+      setAutoSaveStatus('saved');
+      setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       notify.success('Đã lưu thiết kế Portfolio thành công!', { id: toastId });
     } catch (err: any) {
       const message = err?.response?.data?.detail || err?.response?.data?.message || err?.message || 'Có lỗi xảy ra khi lưu';
@@ -104,17 +162,62 @@ export const PortfolioEditorPage: React.FC = () => {
     }
   }, [portfolioId, updatePortfolioMutation, localTheme, selectedTemplateId, localSlug, isPublic]);
 
-  // Global hotkey Ctrl+S / Cmd+S
+  // Production Debounced Auto-save (fires 2000ms after user stops making edits)
+  useEffect(() => {
+    if (!isDirty || !autoSaveEnabled || !portfolioId) return;
+
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+
+    autoSaveTimerRef.current = setTimeout(async () => {
+      setAutoSaveStatus('saving');
+      try {
+        await updatePortfolioMutation.mutateAsync({
+          id: portfolioId,
+          data: {
+            themeConfig: localTheme,
+            templateId: selectedTemplateId || undefined,
+            slug: localSlug || undefined,
+            isPublic,
+          },
+        });
+        setIsDirty(false);
+        setAutoSaveStatus('saved');
+        setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      } catch (err: any) {
+        setAutoSaveStatus('idle');
+      }
+    }, 2000);
+
+    return () => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+      }
+    };
+  }, [localTheme, selectedTemplateId, localSlug, isPublic, isDirty, autoSaveEnabled, portfolioId, updatePortfolioMutation]);
+
+  // Global hotkeys: Ctrl+S (Save), Ctrl+Z (Undo), Ctrl+Y / Ctrl+Shift+Z (Redo)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+      const cmdKey = isMac ? e.metaKey : e.ctrlKey;
+
+      if (cmdKey && e.key === 's') {
         e.preventDefault();
         handleSave();
+      } else if (cmdKey && !e.shiftKey && e.key === 'z') {
+        e.preventDefault();
+        handleUndo();
+      } else if (cmdKey && (e.key === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        e.preventDefault();
+        handleRedo();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleSave]);
+  }, [handleSave, handleUndo, handleRedo]);
+
 
   const handleCopyLink = () => {
     const activeSlug = localSlug || portfolio?.slug;
@@ -222,34 +325,51 @@ export const PortfolioEditorPage: React.FC = () => {
 
           {/* Title & Status Pills */}
           <div className="flex items-center gap-2 min-w-0">
-            <span className="font-bold text-xs sm:text-sm text-gray-900 truncate max-w-[200px] sm:max-w-xs">
+            <span className="font-bold text-xs sm:text-sm text-gray-900 truncate max-w-[160px] sm:max-w-xs">
               {cvTitle}
             </span>
 
             {/* Public/Private Pill */}
             <span
-              className={`hidden md:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors ${
+              className={`hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors ${
                 isPublic
                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                   : 'bg-gray-100 text-gray-600 border border-gray-200'
               }`}
             >
-              {isPublic ? <Globe size={11} className="text-emerald-600" /> : <Lock size={11} />}
+              {isPublic ? <Globe size={10} className="text-emerald-600" /> : <Lock size={10} />}
               <span>{isPublic ? 'Công khai' : 'Riêng tư'}</span>
             </span>
 
-            {/* Dirty Pill */}
-            {isDirty ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                <span>Chưa lưu</span>
-              </span>
-            ) : (
-              <span className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-50 text-gray-400">
-                <Check size={11} className="text-emerald-500" />
-                <span>Đã lưu</span>
-              </span>
-            )}
+            {/* Undo / Redo Actions */}
+            <div className="flex items-center border-l border-gray-200 pl-1.5 gap-0.5">
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={historyPast.length === 0}
+                className={`p-1 rounded-lg transition-colors ${
+                  historyPast.length > 0 
+                    ? 'text-gray-700 hover:bg-gray-100 cursor-pointer' 
+                    : 'text-gray-300 cursor-not-allowed'
+                }`}
+                title="Hoàn tác (Ctrl+Z)"
+              >
+                <Undo2 size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={handleRedo}
+                disabled={historyFuture.length === 0}
+                className={`p-1 rounded-lg transition-colors ${
+                  historyFuture.length > 0 
+                    ? 'text-gray-700 hover:bg-gray-100 cursor-pointer' 
+                    : 'text-gray-300 cursor-not-allowed'
+                }`}
+                title="Làm lại (Ctrl+Y)"
+              >
+                <Redo2 size={15} />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -273,8 +393,42 @@ export const PortfolioEditorPage: React.FC = () => {
           </div>
         )}
 
-        {/* Right: Actions (Open Live + Save Button + Lang/User) */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {/* Right: Actions (Auto-save Status + Toggle + Open Live + Save Button + Lang/User) */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          
+          {/* Auto-save Status Indicator */}
+          {autoSaveStatus === 'saving' ? (
+            <span className="hidden xl:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
+              <RefreshCw size={11} className="animate-spin text-blue-600" />
+              <span>Tự động lưu...</span>
+            </span>
+          ) : isDirty ? (
+            <span className="hidden xl:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+              <span>Chưa lưu (Ctrl+S)</span>
+            </span>
+          ) : lastSavedAt ? (
+            <span className="hidden xl:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+              <Check size={11} className="text-emerald-600" />
+              <span>Lưu lúc {lastSavedAt}</span>
+            </span>
+          ) : null}
+
+          {/* Auto-save Toggle */}
+          <button
+            type="button"
+            onClick={handleToggleAutoSave}
+            className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-medium border transition-all ${
+              autoSaveEnabled 
+                ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800' 
+                : 'bg-gray-100 border-gray-200 text-gray-500'
+            }`}
+            title="Bật/Tắt chế độ tự động lưu thay đổi"
+          >
+            <span className={`w-2 h-2 rounded-full ${autoSaveEnabled ? 'bg-emerald-500' : 'bg-gray-400'}`} />
+            <span>Auto-save {autoSaveEnabled ? 'ON' : 'OFF'}</span>
+          </button>
+
           
           {/* Open Live Tab Button */}
           {activeSlug && (
