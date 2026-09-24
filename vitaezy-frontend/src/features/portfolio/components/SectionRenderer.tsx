@@ -24,6 +24,7 @@ interface SectionRendererProps {
   variant?: SectionVariantType;
   themeConfig?: ThemeConfig;
   deviceMode?: 'desktop' | 'tablet' | 'mobile';
+  isSidebar?: boolean;
 }
 
 export const SectionRenderer: React.FC<SectionRendererProps> = ({ 
@@ -31,7 +32,8 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
   isDarkMode = false,
   variant = 'default',
   themeConfig,
-  deviceMode = 'desktop'
+  deviceMode = 'desktop',
+  isSidebar = false,
 }) => {
   const { t } = useTranslation();
   if (!section.visible) return null;
@@ -46,25 +48,29 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
   const isCompact = variant === 'compact';
 
   const getGridCols = (desktopCols: string, tabletCols?: string): string => {
-    if (deviceMode === 'mobile') return 'grid-cols-1';
+    if (deviceMode === 'mobile' || isSidebar) return 'grid-cols-1';
     if (deviceMode === 'tablet') return tabletCols || 'grid-cols-1 md:grid-cols-2';
     return desktopCols;
   };
 
-  const mobilePaddingOverride = deviceMode === 'mobile' ? ' !p-3' : '';
+  const mobilePaddingOverride = (deviceMode === 'mobile' || isSidebar) ? ' !p-3.5' : '';
 
-  // Base card styles adapting to dark/light theme dynamically
+  // Base card styles adapting to dark/light theme dynamically with modern sleek aesthetics
   const cardBgClass = (isTerminal
     ? 'bg-slate-900/80 border border-slate-800 text-slate-100 shadow-sm rounded-xl p-4'
     : isCreative
-    ? (isDarkBg ? 'bg-slate-900/90 rounded-2xl border border-white/10 shadow-xs p-5' : 'bg-white/95 rounded-2xl border border-gray-100 shadow-xs hover:shadow-md transition-all p-5')
+    ? (isDarkBg 
+        ? 'bg-slate-900/70 rounded-2xl border border-white/10 shadow-xs p-4 hover:border-white/20 transition-all' 
+        : 'bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-md hover:border-slate-300 transition-all p-4')
     : isCorporate
     ? 'border-l-4 border-primary pl-4 py-2 bg-transparent'
     : isBento
-    ? (isDarkBg ? 'bg-slate-900/90 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-xs p-5' : 'bg-white/90 backdrop-blur-sm rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md transition-all p-5')
+    ? (isDarkBg 
+        ? 'bg-slate-900/90 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-xs p-4' 
+        : 'bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200/80 shadow-[0_4px_16px_rgba(0,0,0,0.04)] hover:shadow-md transition-all p-4.5')
     : isCards
-    ? (isDarkBg ? 'bg-slate-900 rounded-2xl border border-slate-800 shadow-sm p-5' : 'bg-white rounded-2xl border border-gray-200/90 shadow-sm hover:shadow-md transition-all p-5')
-    : (isDarkBg ? 'bg-slate-900/60 rounded-xl shadow-xs border border-slate-800 p-4' : 'bg-white rounded-xl shadow-xs border border-gray-100 p-4')) + mobilePaddingOverride;
+    ? (isDarkBg ? 'bg-slate-900 rounded-2xl border border-slate-800 shadow-sm p-4' : 'bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md transition-all p-4')
+    : (isDarkBg ? 'bg-slate-900/60 rounded-xl shadow-xs border border-slate-800 p-4' : 'bg-white rounded-xl shadow-xs border border-slate-100 p-4')) + mobilePaddingOverride;
 
   const titleColorClass = isTerminal
     ? 'text-primary font-mono'
@@ -156,39 +162,39 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
 
         // 4. Default / Standard Variant
         return (
-          <div className="space-y-4">
+          <div className="space-y-6">
             {items.map((item, idx) => (
               <div 
                 key={item.id || idx} 
                 className={isTerminal
                   ? 'border-l-2 border-primary/60 pl-4 pb-4 font-mono'
                   : isCorporate
-                  ? 'border-b border-gray-200/80 pb-4 last:border-b-0'
+                  ? 'border-b border-slate-200/80 dark:border-slate-800/80 pb-6 last:border-b-0'
                   : isCards
                   ? cardBgClass
-                  : 'border-l-2 border-primary pl-4 pb-4'
+                  : 'border-l-2 border-primary/60 pl-4.5 pb-6 last:pb-0 transition-colors'
                 }
               >
-                <div className="flex flex-wrap justify-between items-baseline gap-2 mb-1">
-                  <h4 className={`text-base font-bold item-title ${titleColorClass}`}>
+                <div className="flex flex-wrap justify-between items-baseline gap-2 mb-1.5">
+                  <h4 className={`text-base sm:text-lg font-bold tracking-tight item-title ${titleColorClass}`}>
                     {isTerminal && <span className="text-emerald-400 mr-1.5 font-normal">&gt;</span>}
                     {item.position || item.role || item.title}
                   </h4>
-                  <span className="text-xs font-mono px-2 py-0.5 rounded theme-accent-badge">
+                  <span className="text-xs font-mono font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700/60 theme-accent-badge shrink-0">
                     {item.duration || (item.startDate ? `${item.startDate} - ${item.endDate || t('common.present', 'Hiện tại')}` : '')}
                   </span>
                 </div>
-                <div className="text-sm font-semibold mb-2 text-primary">
-                  {item.company || item.organization}
+                <div className="text-xs sm:text-sm font-semibold mb-2.5 text-primary flex items-center gap-1.5">
+                  <Building2 size={13} className="shrink-0 opacity-80" />
+                  <span>{item.company || item.organization}</span>
                 </div>
                 <FormattedDescription 
                   text={item.description || item.summary} 
-                  className={`text-xs sm:text-sm mt-2 item-body ${bodyTextColorClass}`} 
+                  className={`text-xs sm:text-[13.5px] leading-[1.68] item-body ${bodyTextColorClass}`} 
                 />
               </div>
             ))}
           </div>
-
         );
       }
       
@@ -245,26 +251,45 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
 
         if (isBento || hasStructuredItems) {
           return (
-            <div className={`grid ${getGridCols('grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', 'grid-cols-1 sm:grid-cols-2')} gap-3`}>
-              {items.map((item, idx) => (
-                <div key={item.id || idx} className={cardBgClass}>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className={`font-bold text-xs item-title ${titleColorClass}`}>
-                      {isTerminal && <span className="text-cyan-400 mr-1">$</span>}
-                      {item.category || item.name}
-                    </span>
-                    {item.level && (
-                      <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded border theme-accent-badge font-semibold">
-                        {item.level}
+            <div className={`grid ${getGridCols('grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', 'grid-cols-1 sm:grid-cols-2')} gap-3.5`}>
+              {items.map((item, idx) => {
+                const rawDesc = item.description || item.name || '';
+                const isCommaList = typeof rawDesc === 'string' && rawDesc.includes(',') && !rawDesc.includes('\n');
+                const skillPills = isCommaList ? rawDesc.split(',').map((s: string) => s.trim()).filter(Boolean) : [];
+
+                return (
+                  <div key={item.id || idx} className={`${cardBgClass} transition-all duration-200`}>
+                    <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-100 dark:border-slate-800/80">
+                      <span className={`font-bold text-xs sm:text-[13px] tracking-tight truncate item-title ${titleColorClass}`}>
+                        {isTerminal && <span className="text-cyan-400 mr-1">$</span>}
+                        {item.category || item.name}
                       </span>
+                      {item.level && (
+                        <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full border theme-accent-badge font-semibold shrink-0 shadow-2xs">
+                          {item.level}
+                        </span>
+                      )}
+                    </div>
+                    {skillPills.length > 1 ? (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {skillPills.map((pill: string, pIdx: number) => (
+                          <span 
+                            key={pIdx} 
+                            className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border border-slate-200/60 dark:border-slate-700/60 hover:border-primary/40 transition-colors shadow-2xs"
+                          >
+                            {pill}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <FormattedDescription 
+                        text={rawDesc} 
+                        className={`text-xs leading-relaxed item-body ${bodyTextColorClass}`} 
+                      />
                     )}
                   </div>
-                  <FormattedDescription 
-                    text={item.description || item.name} 
-                    className={`text-xs item-body ${bodyTextColorClass}`} 
-                  />
-                </div>
-              ))}
+                );
+              })}
             </div>
           );
         }
@@ -276,7 +301,7 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
               return (
                 <span 
                   key={item.id || idx} 
-                  className="px-3 py-1 rounded-full text-xs font-medium border transition-all theme-accent-badge"
+                  className="px-3 py-1.5 rounded-xl text-xs font-medium border transition-all theme-accent-badge shadow-2xs hover:scale-[1.02]"
                 >
                   {isTerminal && <span className="text-primary mr-1">#</span>}
                   {label}
@@ -402,8 +427,8 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
   };
 
   return (
-    <section className="mb-8">
-      <h3 className={`font-heading ${deviceMode === 'mobile' ? 'text-sm' : 'text-xl sm:text-2xl'} font-bold mb-4 pb-2 uppercase ${deviceMode === 'mobile' ? 'tracking-wide' : 'tracking-wider'} flex items-center gap-2 text-primary border-b-2 border-primary/20 section-title`}>
+    <section className="mb-8 last:mb-0">
+      <h3 className={`font-heading ${isSidebar ? 'text-xs sm:text-[13px] font-bold tracking-wider' : deviceMode === 'mobile' ? 'text-sm font-bold tracking-wide' : 'text-base sm:text-lg font-bold tracking-wider'} mb-4 pb-2.5 uppercase flex items-center gap-2 text-primary border-b border-primary/25 section-title`}>
         {isTerminal && <span className="text-emerald-400 font-mono text-base font-normal">// </span>}
         <span>{section.title}</span>
       </h3>

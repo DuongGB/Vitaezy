@@ -104,18 +104,18 @@ export const FormattedDescription: React.FC<FormattedDescriptionProps> = ({
     if (isBullet) {
       const cleanContent = trimmed.replace(/^[-*•]\s+/, '');
       currentListItems.push(
-        <li key={idx} className="flex items-start gap-2 text-inherit">
+        <li key={idx} className="flex items-start gap-2.5 text-inherit leading-relaxed">
           <span 
-            className="w-1.5 h-1.5 rounded-full mt-2 shrink-0 bg-primary opacity-80" 
+            className="w-1.5 h-1.5 rounded-full mt-[0.55rem] shrink-0 bg-primary opacity-80" 
             aria-hidden="true" 
           />
-          <span className="flex-1 leading-relaxed">{parseInline(cleanContent)}</span>
+          <span className="flex-1 leading-relaxed text-inherit">{parseInline(cleanContent)}</span>
         </li>
       );
     } else {
       flushList();
       renderedBlocks.push(
-        <p key={idx} className="leading-relaxed mb-1 last:mb-0">
+        <p key={idx} className="leading-relaxed mb-2 last:mb-0 text-inherit">
           {parseInline(line)}
         </p>
       );
@@ -124,5 +124,5 @@ export const FormattedDescription: React.FC<FormattedDescriptionProps> = ({
 
   flushList();
 
-  return <div className={`space-y-1 text-inherit ${className}`}>{renderedBlocks}</div>;
+  return <div className={`space-y-1.5 text-inherit ${className}`}>{renderedBlocks}</div>;
 };

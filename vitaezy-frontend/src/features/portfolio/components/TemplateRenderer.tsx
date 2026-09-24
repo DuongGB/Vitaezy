@@ -114,9 +114,13 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
   const effectiveText = themeConfig.textColor || defaultText;
 
   // Typography Resolution
-  const defaultFontFamily = isDeveloperDark ? "'Fira Code', monospace" : isAcademic ? "'Merriweather', serif" : "'Inter', sans-serif";
+  const defaultFontFamily = isDeveloperDark 
+    ? "'Fira Code', 'JetBrains Mono', monospace" 
+    : isAcademic 
+    ? "'Merriweather', 'Lora', Georgia, serif" 
+    : "'Plus Jakarta Sans', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
   const effectiveFontFamily = themeConfig.fontFamily || defaultFontFamily;
-  const effectiveHeadingFontFamily = themeConfig.headingFontFamily || themeConfig.fontFamily || (isAcademic ? "'Merriweather', serif" : "'Inter', sans-serif");
+  const effectiveHeadingFontFamily = themeConfig.headingFontFamily || themeConfig.fontFamily || (isAcademic ? "'Merriweather', 'Lora', serif" : "'Plus Jakarta Sans', 'Geist', -apple-system, sans-serif");
 
   const cssVariables = {
     '--theme-primary': primaryColor,
@@ -154,33 +158,36 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
           background-color: var(--theme-bg);
           color: var(--theme-text);
           font-family: var(--theme-font);
+          letter-spacing: -0.011em;
+          -webkit-font-smoothing: antialiased;
         }
         .portfolio-root .font-heading {
           font-family: var(--theme-font-heading);
+          letter-spacing: -0.025em;
         }
         .portfolio-root.font-size-small {
           font-size: 0.875rem;
-          line-height: 1.45;
+          line-height: 1.58;
         }
-        .portfolio-root.font-size-small h1 { font-size: 1.85rem; }
-        .portfolio-root.font-size-small h2 { font-size: 1.35rem; }
-        .portfolio-root.font-size-small h3 { font-size: 1.1rem; }
+        .portfolio-root.font-size-small h1 { font-size: 1.75rem; line-height: 1.2; }
+        .portfolio-root.font-size-small h2 { font-size: 1.2rem; line-height: 1.3; }
+        .portfolio-root.font-size-small h3 { font-size: 1.05rem; line-height: 1.35; }
         
         .portfolio-root.font-size-medium {
-          font-size: 1rem;
-          line-height: 1.55;
+          font-size: 0.9375rem;
+          line-height: 1.68;
         }
-        .portfolio-root.font-size-medium h1 { font-size: 2.25rem; }
-        .portfolio-root.font-size-medium h2 { font-size: 1.5rem; }
-        .portfolio-root.font-size-medium h3 { font-size: 1.25rem; }
+        .portfolio-root.font-size-medium h1 { font-size: 2.125rem; line-height: 1.2; }
+        .portfolio-root.font-size-medium h2 { font-size: 1.35rem; line-height: 1.3; }
+        .portfolio-root.font-size-medium h3 { font-size: 1.15rem; line-height: 1.35; }
         
         .portfolio-root.font-size-large {
-          font-size: 1.125rem;
-          line-height: 1.65;
+          font-size: 1.0625rem;
+          line-height: 1.75;
         }
-        .portfolio-root.font-size-large h1 { font-size: 2.75rem; }
-        .portfolio-root.font-size-large h2 { font-size: 1.75rem; }
-        .portfolio-root.font-size-large h3 { font-size: 1.4rem; }
+        .portfolio-root.font-size-large h1 { font-size: 2.5rem; line-height: 1.2; }
+        .portfolio-root.font-size-large h2 { font-size: 1.55rem; line-height: 1.3; }
+        .portfolio-root.font-size-large h3 { font-size: 1.28rem; line-height: 1.35; }
 
         /* Mobile preview responsive overrides */
         .portfolio-root.portfolio-mobile-preview {
@@ -305,18 +312,20 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
 
             {/* Traditional Executive Header */}
             <header className={`${getInnerPadding()} border-b border-inherit text-center bg-black/5 dark:bg-white/5`}>
-              <h1 className={`font-heading ${deviceMode === 'mobile' ? 'text-xl' : 'text-3xl sm:text-4xl'} font-extrabold uppercase ${deviceMode === 'mobile' ? 'tracking-wide' : 'tracking-wider'} mb-2`}>
+              <div className="inline-block px-3 py-0.5 rounded-full text-[10px] font-mono tracking-widest uppercase text-primary bg-primary/10 border border-primary/20 mb-2.5">
+                EXECUTIVE RESUME &amp; PORTFOLIO
+              </div>
+              <h1 className={`font-heading ${deviceMode === 'mobile' ? 'text-xl' : 'text-2xl sm:text-3xl lg:text-4xl'} font-extrabold uppercase ${deviceMode === 'mobile' ? 'tracking-wide' : 'tracking-wider'} mb-2 text-inherit`}>
                 {candidateName}
               </h1>
-              <h2 className="text-lg sm:text-xl font-semibold" style={{ color: primaryColor }}>
+              <h2 className="text-base sm:text-lg font-semibold tracking-tight" style={{ color: primaryColor }}>
                 {candidatePosition}
               </h2>
               {candidateBio && (
-                <div className="max-w-2xl mx-auto mt-3 text-sm opacity-80 leading-relaxed italic">
+                <div className="max-w-2xl mx-auto mt-3.5 text-xs sm:text-sm opacity-85 leading-relaxed italic">
                   <FormattedDescription text={candidateBio} />
                 </div>
               )}
-
             </header>
 
             {/* Corporate Main Content */}
@@ -388,7 +397,8 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                         isDarkMode={true}
                         variant={getVariant(section.id, 'terminal')}
                         themeConfig={themeConfig}
-                  deviceMode={deviceMode}
+                        deviceMode={deviceMode}
+                        isSidebar={true}
                       />
                     ))}
                 </div>
@@ -438,7 +448,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
               {shouldShowPhoto && (
                 <div className="mb-4 inline-block relative group">
                   <div 
-                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl p-1 shadow-md"
+                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl p-1 shadow-md ring-4 ring-primary/10 transition-transform group-hover:scale-105 duration-300"
                     style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}
                   >
                     <img 
@@ -450,14 +460,19 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                 </div>
               )}
 
-              <h1 className="font-heading text-3xl sm:text-5xl font-extrabold mb-2 tracking-tight">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20 mb-3 shadow-2xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                <span>Portfolio • {template.category || 'Professional'}</span>
+              </div>
+
+              <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold mb-2.5 tracking-tight text-inherit">
                 {candidateName}
               </h1>
-              <h2 className="text-lg sm:text-xl font-semibold" style={{ color: secondaryColor }}>
+              <h2 className="text-base sm:text-lg font-semibold tracking-tight" style={{ color: secondaryColor }}>
                 {candidatePosition}
               </h2>
               {candidateBio && (
-                <div className="max-w-xl mx-auto mt-3 text-sm opacity-80 leading-relaxed">
+                <div className="max-w-xl mx-auto mt-3.5 text-xs sm:text-sm opacity-80 leading-relaxed font-normal">
                   <FormattedDescription text={candidateBio} />
                 </div>
               )}
@@ -476,8 +491,9 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                         section={section} 
                         variant={getVariant(section.id, 'creative')} 
                         themeConfig={themeConfig}
-                  deviceMode={deviceMode}
+                        deviceMode={deviceMode}
                         isDarkMode={isDarkTheme}
+                        isSidebar={true}
                       />
                     ))}
                 </div>
