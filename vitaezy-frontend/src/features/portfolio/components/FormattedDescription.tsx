@@ -43,20 +43,29 @@ export const FormattedDescription: React.FC<FormattedDescriptionProps> = ({
         );
       } else if (raw.startsWith('[') && raw.includes('](') && raw.endsWith(')')) {
         const label = raw.substring(1, raw.indexOf(']('));
-        const url = raw.substring(raw.indexOf('](') + 2, raw.length - 1);
+        const url = raw.substring(raw.indexOf('](') + 2, raw.length - 1).trim();
+        const isSafeUrl = /^(https?:\/\/|mailto:|tel:|\/)/i.test(url);
+
         tokens.push(
-          <a
-            key={match.index}
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary hover:underline font-medium inline-flex items-center gap-0.5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {label}
-          </a>
+          isSafeUrl ? (
+            <a
+              key={match.index}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline font-medium inline-flex items-center gap-0.5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {label}
+            </a>
+          ) : (
+            <span key={match.index} className="underline text-inherit">
+              {label}
+            </span>
+          )
         );
       }
+
 
       lastIndex = pattern.lastIndex;
     }

@@ -141,6 +141,9 @@ export const PortfolioEditorPage: React.FC = () => {
   // Manual explicit save action (Ctrl+S or Save Button)
   const handleSave = useCallback(async () => {
     if (!portfolioId || updatePortfolioMutation.isPending) return;
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
     const toastId = notify.loading('Đang lưu cấu hình Portfolio...');
     try {
       await updatePortfolioMutation.mutateAsync({
@@ -161,6 +164,7 @@ export const PortfolioEditorPage: React.FC = () => {
       notify.error(message, { id: toastId });
     }
   }, [portfolioId, updatePortfolioMutation, localTheme, selectedTemplateId, localSlug, isPublic]);
+
 
   // Production Debounced Auto-save (fires 2000ms after user stops making edits)
   useEffect(() => {
@@ -232,8 +236,12 @@ export const PortfolioEditorPage: React.FC = () => {
   const handleOpenLiveTab = useCallback(async () => {
     const targetSlug = localSlug || portfolio?.slug;
     if (!targetSlug) return;
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
 
     if (isDirty && portfolioId) {
+
       const toastId = notify.loading('Đang lưu thay đổi trước khi mở trang thực tế...');
       try {
         await updatePortfolioMutation.mutateAsync({

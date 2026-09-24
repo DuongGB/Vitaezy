@@ -93,11 +93,31 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
     updateSections(updated);
   };
 
-  // 4. Item Field Update
+  // Data field normalizers for polymorphic CV data
+  const getItemTitle = (item: any) => 
+    item.title || item.position || item.role || item.name || item.degree || '';
+
+  const getItemSubtitle = (item: any) => 
+    item.subtitle || item.company || item.organization || item.institution || item.school || '';
+
+  const getItemDate = (item: any) => 
+    item.date || item.duration || (item.startDate ? (item.endDate ? `${item.startDate} - ${item.endDate}` : `${item.startDate} - Hiện tại`) : '') || item.year || '';
+
+  const getItemDescription = (item: any) => 
+    item.description !== undefined ? item.description : (item.summary !== undefined ? item.summary : '');
+
+  const getItemTags = (item: any) => {
+    if (Array.isArray(item.tags)) return item.tags.join(', ');
+    if (Array.isArray(item.skills)) return item.skills.join(', ');
+    if (Array.isArray(item.technologies)) return item.technologies.join(', ');
+    return '';
+  };
+
+  // 4. Item Field Update (Synchronizes across polymorphic fields)
   const handleItemFieldChange = (
     sectionId: string, 
     itemIndex: number, 
-    field: string, 
+    field: 'title' | 'subtitle' | 'date' | 'description' | 'tags', 
     value: any
   ) => {
     const updated = effectiveSections.map((s) => {
@@ -108,10 +128,36 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
 
       if (!currentItems[itemIndex]) return s;
 
-      currentItems[itemIndex] = {
-        ...currentItems[itemIndex],
-        [field]: value,
-      };
+      const itemToUpdate = { ...currentItems[itemIndex] };
+
+      if (field === 'title') {
+        itemToUpdate.title = value;
+        if (itemToUpdate.position !== undefined) itemToUpdate.position = value;
+        if (itemToUpdate.role !== undefined) itemToUpdate.role = value;
+        if (itemToUpdate.name !== undefined) itemToUpdate.name = value;
+        if (itemToUpdate.degree !== undefined) itemToUpdate.degree = value;
+      } else if (field === 'subtitle') {
+        itemToUpdate.subtitle = value;
+        if (itemToUpdate.company !== undefined) itemToUpdate.company = value;
+        if (itemToUpdate.organization !== undefined) itemToUpdate.organization = value;
+        if (itemToUpdate.institution !== undefined) itemToUpdate.institution = value;
+        if (itemToUpdate.school !== undefined) itemToUpdate.school = value;
+      } else if (field === 'date') {
+        itemToUpdate.date = value;
+        if (itemToUpdate.duration !== undefined) itemToUpdate.duration = value;
+      } else if (field === 'description') {
+        itemToUpdate.description = value;
+        if (itemToUpdate.summary !== undefined) itemToUpdate.summary = value;
+      } else if (field === 'tags') {
+        const list = typeof value === 'string'
+          ? value.split(',').map((x: string) => x.trim()).filter(Boolean)
+          : value;
+        itemToUpdate.tags = list;
+        if (itemToUpdate.skills !== undefined) itemToUpdate.skills = list;
+        if (itemToUpdate.technologies !== undefined) itemToUpdate.technologies = list;
+      }
+
+      currentItems[itemIndex] = itemToUpdate;
 
       return {
         ...s,
@@ -123,6 +169,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
     });
     updateSections(updated);
   };
+
 
   // 5. Add New Item to a Section
   const handleAddItem = (sectionId: string, type: SectionType) => {
@@ -202,10 +249,8 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
     const updated = effectiveSections.map((s) => {
       if (s.id !== sectionId) return s;
       const currentItems = Array.isArray(s.content?.items) 
-        ? [...(s.content.items as any[])] 
+        ? (s.content.items as any[]).filter((_, idx) => idx !== itemIndex)
         : [];
-
-      currentItems.splice(itemIndex, 1);
 
       return {
         ...s,
@@ -217,6 +262,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
     });
     updateSections(updated);
   };
+
 
   // 7. Add Brand New Section
   const handleAddNewSection = (type: SectionType) => {
@@ -496,91 +542,88 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                           <span className="font-mono">{items.length} mục</span>
                         </div>
 
-                        {items.map((item, itmIdx) => (
-                          <div 
-                            key={item.id || itmIdx}
-                            className="p-3 bg-gray-50/70 rounded-xl border border-gray-200/80 space-y-2 relative group hover:border-gray-300 transition-colors"
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="font-mono text-[10px] text-gray-400">
-                                #{itmIdx + 1}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteItem(section.id, itmIdx)}
-                                className="text-gray-400 hover:text-red-600 hover:bg-red-50 p-1 rounded transition-colors"
-                                title="Xóa mục này"
-                              >
-                                <Trash2 size={12} />
-                              </button>
-                            </div>
+                        {items.map((item, itmIdx) => {
+                          const itemTitle = getItemTitle(item);
+                          const itemSubtitle = getItemSubtitle(item);
+                          const itemDate = getItemDate(item);
+                          const itemDescription = getItemDescription(item);
+                          const itemTags = getItemTags(item);
 
-                            {/* Item Title */}
-                            <div>
-                              <input
-                                type="text"
-                                value={item.title || ''}
-                                onChange={(e) => handleItemFieldChange(section.id, itmIdx, 'title', e.target.value)}
-                                placeholder="Tiêu đề (VD: Senior Engineer / Hệ thống E-commerce / Kỹ năng...)"
-                                className="w-full text-xs font-bold rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 focus:border-blue-500 outline-none"
-                              />
-                            </div>
+                          return (
+                            <div 
+                              key={item.id || `item-${section.id}-${itmIdx}`}
+                              className="p-3 bg-gray-50/70 rounded-xl border border-gray-200/80 space-y-2 relative group hover:border-gray-300 transition-colors"
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="font-mono text-[10px] text-gray-400">
+                                  #{itmIdx + 1}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteItem(section.id, itmIdx)}
+                                  className="text-gray-400 hover:text-red-600 hover:bg-red-50 p-1 rounded transition-colors"
+                                  title="Xóa mục này"
+                                >
+                                  <Trash2 size={12} />
+                                </button>
+                              </div>
 
-                            {/* Item Subtitle & Date (2 columns) */}
-                            <div className="grid grid-cols-2 gap-2">
-                              <input
-                                type="text"
-                                value={item.subtitle || ''}
-                                onChange={(e) => handleItemFieldChange(section.id, itmIdx, 'subtitle', e.target.value)}
-                                placeholder="Phụ đề / Công ty / Trường..."
-                                className="text-[11px] rounded-lg border border-gray-200 bg-white px-2 py-1 focus:border-blue-500 outline-none text-gray-700"
-                              />
-                              <input
-                                type="text"
-                                value={item.date || ''}
-                                onChange={(e) => handleItemFieldChange(section.id, itmIdx, 'date', e.target.value)}
-                                placeholder="Thời gian (VD: 2022 - 2024)"
-                                className="text-[11px] rounded-lg border border-gray-200 bg-white px-2 py-1 focus:border-blue-500 outline-none text-gray-700"
-                              />
-                            </div>
+                              {/* Item Title */}
+                              <div>
+                                <input
+                                  type="text"
+                                  value={itemTitle}
+                                  onChange={(e) => handleItemFieldChange(section.id, itmIdx, 'title', e.target.value)}
+                                  placeholder="Tiêu đề (VD: Senior Engineer / Dự án E-commerce / Kỹ năng...)"
+                                  className="w-full text-xs font-bold rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 focus:border-blue-500 outline-none"
+                                />
+                              </div>
 
-                            {/* Item Description (Optional/Multi-line) */}
-                            {item.description !== undefined && (
+                              {/* Item Subtitle & Date (2 columns) */}
+                              <div className="grid grid-cols-2 gap-2">
+                                <input
+                                  type="text"
+                                  value={itemSubtitle}
+                                  onChange={(e) => handleItemFieldChange(section.id, itmIdx, 'subtitle', e.target.value)}
+                                  placeholder="Phụ đề / Công ty / Trường..."
+                                  className="text-[11px] rounded-lg border border-gray-200 bg-white px-2 py-1 focus:border-blue-500 outline-none text-gray-700"
+                                />
+                                <input
+                                  type="text"
+                                  value={itemDate}
+                                  onChange={(e) => handleItemFieldChange(section.id, itmIdx, 'date', e.target.value)}
+                                  placeholder="Thời gian (VD: 2022 - 2024)"
+                                  className="text-[11px] rounded-lg border border-gray-200 bg-white px-2 py-1 focus:border-blue-500 outline-none text-gray-700"
+                                />
+                              </div>
+
+                              {/* Item Description (Multi-line bullet points) */}
                               <div>
                                 <textarea
-                                  value={item.description || ''}
+                                  value={itemDescription}
                                   onChange={(e) => handleItemFieldChange(section.id, itmIdx, 'description', e.target.value)}
-                                  placeholder="Chi tiết công việc, thành tích hoặc mô tả..."
+                                  placeholder="Chi tiết mô tả, thành tích (hỗ trợ - gạch đầu dòng, **in đậm**, [link](url))..."
                                   rows={2}
                                   className="w-full text-[11px] rounded-lg border border-gray-200 bg-white p-2 focus:border-blue-500 outline-none resize-y"
                                 />
                               </div>
-                            )}
 
-                            {/* Item Tags / Skills (if present) */}
-                            {(item.tags !== undefined || item.skills !== undefined) && (
-                              <div>
-                                <input
-                                  type="text"
-                                  value={
-                                    Array.isArray(item.tags) 
-                                      ? item.tags.join(', ') 
-                                      : Array.isArray(item.skills) 
-                                      ? item.skills.join(', ') 
-                                      : ''
-                                  }
-                                  onChange={(e) => {
-                                    const raw = e.target.value;
-                                    const list = raw.split(',').map((s) => s.trim()).filter(Boolean);
-                                    handleItemFieldChange(section.id, itmIdx, item.tags ? 'tags' : 'skills', list);
-                                  }}
-                                  placeholder="Tags (cách nhau bởi dấu phẩy, VD: React, Node.js, Docker)"
-                                  className="w-full text-[10px] font-mono rounded-lg border border-gray-200 bg-white px-2 py-1 text-gray-600 focus:border-blue-500 outline-none"
-                                />
-                              </div>
-                            )}
-                          </div>
-                        ))}
+                              {/* Item Tags / Skills / Tech */}
+                              {(section.type === 'SKILL' || section.type === 'PROJECT' || itemTags !== '') && (
+                                <div>
+                                  <input
+                                    type="text"
+                                    value={itemTags}
+                                    onChange={(e) => handleItemFieldChange(section.id, itmIdx, 'tags', e.target.value)}
+                                    placeholder="Tags / Kỹ năng (cách nhau bởi dấu phẩy, VD: React, Node.js, Docker)"
+                                    className="w-full text-[10px] font-mono rounded-lg border border-gray-200 bg-white px-2 py-1 text-gray-600 focus:border-blue-500 outline-none"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+
                       </div>
                     )}
 
