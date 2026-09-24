@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useGuestCvStore, WordFont, WordFontSize, WordMargins, WordSectionSpacing } from '../hooks/useGuestCvStore';
 import { ProfessionType, PROFESSIONS } from '../utils/industryPresets';
@@ -98,6 +99,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
   const professionMenuRef = useRef<HTMLDivElement>(null);
   const componentMenuRef = useRef<HTMLDivElement>(null);
   const marginPopoverRef = useRef<HTMLDivElement>(null);
+  const marginButtonRef = useRef<HTMLButtonElement>(null);
 
   // Click outside and Keyboard shortcuts (Ctrl+F1, Escape)
   useEffect(() => {
@@ -109,7 +111,12 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
       if (componentMenuRef.current && !componentMenuRef.current.contains(target)) {
         setIsComponentMenuOpen(false);
       }
-      if (marginPopoverRef.current && !marginPopoverRef.current.contains(target)) {
+      if (
+        marginPopoverRef.current &&
+        !marginPopoverRef.current.contains(target) &&
+        marginButtonRef.current &&
+        !marginButtonRef.current.contains(target)
+      ) {
         setIsMarginPopoverOpen(false);
       }
     };
@@ -217,7 +224,8 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
 
     addSection(type, title, initialContent);
     setIsComponentMenuOpen(false);
-  }, [addSection]);
+    notify.success(t('editor.blockInserted', 'Đã thêm khối "{{title}}" vào tài liệu!', { title }));
+  }, [addSection, t]);
 
   const handleExportJsonResume = useCallback(() => {
     const { personalInfo, targetPosition, sections } = useGuestCvStore.getState();
@@ -293,20 +301,20 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
       aria-label={t('editor.toolbarAriaLabel', 'Thanh công cụ định dạng CV')}
       className={
         isDocked
-          ? "w-full bg-white border-b border-gray-200/90 shadow-2xs shrink-0 z-20 no-print"
-          : "bg-white border border-[#EAEAEA] rounded-2xl shadow-sm mb-4 sticky top-4 z-30 no-print transition-all"
+          ? "w-full bg-white border-b border-gray-200/90 shadow-2xs shrink-0 z-30 relative no-print overflow-visible"
+          : "bg-white border border-[#EAEAEA] rounded-2xl shadow-sm mb-4 sticky top-4 z-30 no-print transition-all overflow-visible"
       }
     >
       {/* Top Menu Ribbon Bar */}
       <div
-        className={`flex items-center justify-between gap-2 text-xs overflow-x-auto no-scrollbar flex-nowrap ${
+        className={`flex items-center justify-between gap-x-2 gap-y-2 text-xs overflow-visible relative flex-wrap sm:flex-nowrap ${
           isDocked ? "px-3 sm:px-6 py-1.5 border-b border-gray-100" : "px-3 py-2 border-b border-[#EAEAEA] rounded-t-2xl"
         }`}
       >
         {/* Left section: Document style & presets */}
-        <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+        <div className={`flex items-center gap-1.5 shrink-0 flex-nowrap relative ${isProfessionMenuOpen || isComponentMenuOpen ? 'z-50' : 'z-10'}`}>
           {/* Preset Selector Dropdown */}
-          <div className="relative" ref={professionMenuRef}>
+          <div className={`relative ${isProfessionMenuOpen ? 'z-50' : 'z-10'}`} ref={professionMenuRef}>
             <button
               type="button"
               onClick={() => setIsProfessionMenuOpen(!isProfessionMenuOpen)}
@@ -323,7 +331,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
               <div
                 role="listbox"
                 aria-label={t('editor.selectProfessionAria', 'Chọn mẫu ngành nghề')}
-                className="absolute left-0 mt-1.5 w-64 bg-white border border-[#EAEAEA] rounded-xl shadow-lg p-1.5 z-50 animate-in fade-in-50 zoom-in-95"
+                className="absolute left-0 mt-1.5 w-64 bg-white border border-[#EAEAEA] rounded-xl shadow-xl p-1.5 z-50 animate-in fade-in-50 zoom-in-95 max-w-[calc(100vw-32px)] select-none"
               >
                 {(Object.keys(PROFESSIONS) as ProfessionType[]).map((pKey) => (
                   <button
@@ -334,6 +342,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
                     onClick={() => {
                       setProfession(pKey);
                       setIsProfessionMenuOpen(false);
+                      notify.success(t('editor.sectorChanged', 'Đã chuyển đổi sang mẫu ngành: {{profession}}', { profession: PROFESSIONS[pKey].title }));
                     }}
                     className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                       profession === pKey ? 'bg-[#F7F6F3] font-semibold text-[#111111]' : 'hover:bg-[#FBFBFA] text-[#787774]'
@@ -350,7 +359,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
           <div className="h-4 w-px bg-[#EAEAEA] mx-1" />
 
           {/* Add Component Menu */}
-          <div className="relative" ref={componentMenuRef}>
+          <div className={`relative ${isComponentMenuOpen ? 'z-50' : 'z-10'}`} ref={componentMenuRef}>
             <button
               type="button"
               onClick={() => setIsComponentMenuOpen(!isComponentMenuOpen)}
@@ -368,7 +377,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
               <div
                 role="menu"
                 aria-label={t('editor.selectCvComponent', 'Chọn thành phần CV:')}
-                className="absolute left-0 mt-1.5 w-56 bg-white border border-[#EAEAEA] rounded-xl shadow-lg p-1.5 z-50 space-y-0.5 text-xs animate-in fade-in-50 zoom-in-95"
+                className="absolute left-0 mt-1.5 w-56 bg-white border border-[#EAEAEA] rounded-xl shadow-xl p-1.5 z-50 space-y-0.5 text-xs animate-in fade-in-50 zoom-in-95 max-w-[calc(100vw-32px)] select-none"
               >
                 <div className="px-2.5 py-1 text-[10px] uppercase font-bold text-[#787774] tracking-wider">
                   {t('editor.selectCvComponent', 'Chọn thành phần CV:')}
@@ -433,7 +442,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
         </div>
 
         {/* Right Section: Save & Export Actions */}
-        <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+        <div className="flex items-center gap-1.5 shrink-0 flex-nowrap relative z-0">
           <button
             type="button"
             onClick={printCvDocument}
@@ -609,8 +618,9 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
               </select>
 
               {/* Custom Top/Bottom Margin Adjuster Button & Popover */}
-              <div className="relative flex items-center gap-1.5 shrink-0" ref={marginPopoverRef}>
+              <div className="relative flex items-center gap-1.5 shrink-0">
                 <button
+                  ref={marginButtonRef}
                   type="button"
                   onClick={() => setIsMarginPopoverOpen(!isMarginPopoverOpen)}
                   aria-haspopup="dialog"
@@ -636,11 +646,22 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
                   <span>{t('editor.autoFitA4', 'Tối ưu lề A4')}</span>
                 </button>
 
-                {isMarginPopoverOpen && (
+                {isMarginPopoverOpen && createPortal(
                   <div
+                    ref={marginPopoverRef}
                     role="dialog"
                     aria-label={t('editor.marginModalTitle', 'Căn khoảng cách lề Trên & Dưới (Word)')}
-                    className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-80 bg-white border border-slate-300 rounded-xl shadow-2xl p-4 z-50 text-slate-800 animate-in fade-in zoom-in-95 space-y-4"
+                    style={{
+                      position: 'fixed',
+                      top: marginButtonRef.current
+                        ? Math.min(marginButtonRef.current.getBoundingClientRect().bottom + 8, window.innerHeight - 440)
+                        : 100,
+                      left: marginButtonRef.current
+                        ? Math.max(16, Math.min(marginButtonRef.current.getBoundingClientRect().left, window.innerWidth - 336))
+                        : 16,
+                      zIndex: 99999,
+                    }}
+                    className="w-80 bg-white border border-slate-300 rounded-xl shadow-2xl p-4 text-slate-800 animate-in fade-in zoom-in-95 space-y-4"
                   >
                     <div className="flex items-center justify-between border-b pb-2">
                       <div className="flex items-center gap-1.5 font-bold text-xs text-slate-900">
@@ -790,7 +811,8 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
                         {t('editor.resetToStandard', 'Về chuẩn (2.2 cm)')}
                       </button>
                     </div>
-                  </div>
+                  </div>,
+                  document.body
                 )}
               </div>
             </div>
