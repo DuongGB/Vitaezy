@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGuestCvStore, WordFont, WordFontSize, WordMargins, WordSectionSpacing } from '../hooks/useGuestCvStore';
 import { ProfessionType, PROFESSIONS } from '../utils/industryPresets';
@@ -20,67 +20,129 @@ import {
   ZoomOut, 
   Save, 
   ChevronDown,
+  ChevronUp,
   ArrowUpDown,
   Sliders,
   X
 } from 'lucide-react';
 
-interface WordToolbarProps {
+export interface WordToolbarProps {
   onOpenImport: () => void;
   onOpenAi: () => void;
   onSaveCv: () => void;
   isSaving: boolean;
   saveButtonText?: string;
+  variant?: 'docked' | 'card';
 }
 
-export const WordToolbar: React.FC<WordToolbarProps> = ({
+const WordToolbarComponent: React.FC<WordToolbarProps> = ({
   onOpenImport,
   onOpenAi,
   onSaveCv,
   isSaving,
   saveButtonText,
+  variant = 'docked',
 }) => {
   const { t } = useTranslation();
-  const {
-    profession,
-    docFont,
-    docFontSize,
-    docMargins,
-    docMarginTop,
-    docMarginBottom,
-    docLayout,
-    docAlign,
-    sectionSpacing,
-    zoomLevel,
-    showRuler,
-    setProfession,
-    setDocFont,
-    setDocFontSize,
-    setDocMargins,
-    setDocMarginTop,
-    setDocMarginBottom,
-    setDocLayout,
-    setDocAlign,
-    setSectionSpacing,
-    setZoomLevel,
-    setShowRuler,
-    addSection,
-    resetToPreset,
-  } = useGuestCvStore();
+
+  // Fine-grained Zustand Selectors (Prevents re-renders during document editing)
+  const profession = useGuestCvStore((s) => s.profession);
+  const docFont = useGuestCvStore((s) => s.docFont);
+  const docFontSize = useGuestCvStore((s) => s.docFontSize);
+  const docMargins = useGuestCvStore((s) => s.docMargins);
+  const docMarginTop = useGuestCvStore((s) => s.docMarginTop);
+  const docMarginBottom = useGuestCvStore((s) => s.docMarginBottom);
+  const docLayout = useGuestCvStore((s) => s.docLayout);
+  const docAlign = useGuestCvStore((s) => s.docAlign);
+  const sectionSpacing = useGuestCvStore((s) => s.sectionSpacing);
+  const zoomLevel = useGuestCvStore((s) => s.zoomLevel);
+  const showRuler = useGuestCvStore((s) => s.showRuler);
+
+  const setProfession = useGuestCvStore((s) => s.setProfession);
+  const setDocFont = useGuestCvStore((s) => s.setDocFont);
+  const setDocFontSize = useGuestCvStore((s) => s.setDocFontSize);
+  const setDocMargins = useGuestCvStore((s) => s.setDocMargins);
+  const setDocMarginTop = useGuestCvStore((s) => s.setDocMarginTop);
+  const setDocMarginBottom = useGuestCvStore((s) => s.setDocMarginBottom);
+  const setDocLayout = useGuestCvStore((s) => s.setDocLayout);
+  const setDocAlign = useGuestCvStore((s) => s.setDocAlign);
+  const setSectionSpacing = useGuestCvStore((s) => s.setSectionSpacing);
+  const setZoomLevel = useGuestCvStore((s) => s.setZoomLevel);
+  const setShowRuler = useGuestCvStore((s) => s.setShowRuler);
+  const addSection = useGuestCvStore((s) => s.addSection);
+  const resetToPreset = useGuestCvStore((s) => s.resetToPreset);
 
   const [isComponentMenuOpen, setIsComponentMenuOpen] = useState(false);
   const [isProfessionMenuOpen, setIsProfessionMenuOpen] = useState(false);
   const [isMarginPopoverOpen, setIsMarginPopoverOpen] = useState(false);
 
-  const handleAutoFitPage = () => {
+  // Collapsible Ribbon State (persisted to localStorage)
+  const [isRibbonCollapsed, setIsRibbonCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('vitaezy_word_ribbon_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleRibbon = useCallback(() => {
+    setIsRibbonCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('vitaezy_word_ribbon_collapsed', String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const professionMenuRef = useRef<HTMLDivElement>(null);
+  const componentMenuRef = useRef<HTMLDivElement>(null);
+  const marginPopoverRef = useRef<HTMLDivElement>(null);
+
+  // Click outside and Keyboard shortcuts (Ctrl+F1, Escape)
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (professionMenuRef.current && !professionMenuRef.current.contains(target)) {
+        setIsProfessionMenuOpen(false);
+      }
+      if (componentMenuRef.current && !componentMenuRef.current.contains(target)) {
+        setIsComponentMenuOpen(false);
+      }
+      if (marginPopoverRef.current && !marginPopoverRef.current.contains(target)) {
+        setIsMarginPopoverOpen(false);
+      }
+    };
+
+    const handleKeydown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'F1') {
+        e.preventDefault();
+        toggleRibbon();
+      }
+      if (e.key === 'Escape') {
+        setIsProfessionMenuOpen(false);
+        setIsComponentMenuOpen(false);
+        setIsMarginPopoverOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeydown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeydown);
+    };
+  }, [toggleRibbon]);
+
+  const handleAutoFitPage = useCallback(() => {
     setDocMargins('narrow');
     setDocMarginTop(48);
     setDocMarginBottom(48);
     setSectionSpacing('compact');
     notify.success('Đã tự động tối ưu lề & giãn cách để khít đẹp khổ giấy A4, loại bỏ khoảng thừa đáy!');
-  };
+  }, [setDocMargins, setDocMarginTop, setDocMarginBottom, setSectionSpacing]);
 
-  const handleInsertComponent = (type: SectionType, title: string) => {
+  const handleInsertComponent = useCallback((type: SectionType, title: string) => {
     let initialContent: Record<string, any> = { items: [] };
 
     if (type === 'EXPERIENCE') {
@@ -155,9 +217,9 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
 
     addSection(type, title, initialContent);
     setIsComponentMenuOpen(false);
-  };
+  }, [addSection]);
 
-  const handleExportJsonResume = () => {
+  const handleExportJsonResume = useCallback(() => {
     const { personalInfo, targetPosition, sections } = useGuestCvStore.getState();
 
     const jsonResume = {
@@ -221,16 +283,28 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
-  };
+  }, []);
+
+  const isDocked = variant === 'docked';
 
   return (
-    <div className="bg-white border border-[#EAEAEA] rounded-2xl shadow-sm mb-4 sticky top-16 z-30 no-print transition-all">
+    <div
+      className={
+        isDocked
+          ? "w-full bg-white border-b border-gray-200/90 shadow-2xs shrink-0 z-20 no-print"
+          : "bg-white border border-[#EAEAEA] rounded-2xl shadow-sm mb-4 sticky top-4 z-30 no-print transition-all"
+      }
+    >
       {/* Top Menu Ribbon Bar */}
-      <div className="flex flex-wrap items-center justify-between px-3 py-2 border-b border-[#EAEAEA] gap-2 text-xs">
+      <div
+        className={`flex items-center justify-between gap-2 text-xs overflow-x-auto no-scrollbar flex-nowrap ${
+          isDocked ? "px-3 sm:px-6 py-1.5 border-b border-gray-100" : "px-3 py-2 border-b border-[#EAEAEA]"
+        }`}
+      >
         {/* Left section: Document style & presets */}
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
           {/* Preset Selector Dropdown */}
-          <div className="relative">
+          <div className="relative" ref={professionMenuRef}>
             <button
               onClick={() => setIsProfessionMenuOpen(!isProfessionMenuOpen)}
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EAEAEA] bg-[#F7F6F3] hover:bg-[#EAEAEA] transition-colors font-medium text-[#111111]"
@@ -263,7 +337,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
           <div className="h-4 w-px bg-[#EAEAEA] mx-1" />
 
           {/* Add Component Menu */}
-          <div className="relative">
+          <div className="relative" ref={componentMenuRef}>
             <button
               onClick={() => setIsComponentMenuOpen(!isComponentMenuOpen)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111111] text-white hover:bg-[#2A2A2A] transition-colors font-medium"
@@ -338,8 +412,9 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
         </div>
 
         {/* Right Section: Save & Export Actions */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
           <button
+            type="button"
             onClick={printCvDocument}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EAEAEA] hover:bg-[#F7F6F3] transition-colors text-[#111111]"
             title={t('editor.printPdfTitle', 'In hoặc Lưu PDF (Ctrl+P)')}
@@ -349,6 +424,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
           </button>
 
           <button
+            type="button"
             onClick={handleExportJsonResume}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EAEAEA] hover:bg-[#F7F6F3] transition-colors text-[#111111]"
             title={t('editor.jsonExportTitle', 'Tải tệp JSON Resume')}
@@ -358,6 +434,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
           </button>
 
           <button
+            type="button"
             onClick={() => resetToPreset(profession)}
             className="p-1.5 text-[#787774] hover:text-[#111111] hover:bg-[#F7F6F3] rounded-lg transition-colors"
             title={t('editor.resetPreset', 'Khôi phục mẫu gốc')}
@@ -367,6 +444,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
 
           {/* Strict Save Button */}
           <button
+            type="button"
             onClick={onSaveCv}
             disabled={isSaving}
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#111111] text-white font-medium hover:bg-[#2C2C2C] transition-colors shadow-sm ml-1"
@@ -374,13 +452,34 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
             <Save className="w-3.5 h-3.5" />
             <span>{isSaving ? t('editor.saving', 'Đang lưu...') : (saveButtonText || t('editor.saveToAccount', 'Lưu vào Tài khoản'))}</span>
           </button>
+
+          {/* Ribbon Toggle Button (Ctrl+F1) */}
+          <div className="h-4 w-px bg-[#EAEAEA] mx-0.5" />
+          <button
+            type="button"
+            onClick={toggleRibbon}
+            className={`p-1.5 rounded-lg border transition-colors flex items-center justify-center ${
+              isRibbonCollapsed
+                ? 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100 font-medium'
+                : 'text-[#787774] hover:text-[#111111] hover:bg-[#F7F6F3] border-transparent'
+            }`}
+            title={isRibbonCollapsed ? 'Mở rộng thanh định dạng Ribbon (Ctrl+F1)' : 'Thu gọn thanh định dạng Ribbon (Ctrl+F1)'}
+            aria-label={isRibbonCollapsed ? 'Mở rộng thanh Ribbon' : 'Thu gọn thanh Ribbon'}
+          >
+            {isRibbonCollapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
+          </button>
         </div>
       </div>
 
       {/* Formatting & Word Controls Bar (Second Ribbon) */}
-      <div className="flex flex-wrap items-center justify-between px-3 py-1.5 gap-2 text-xs bg-[#FBFBFA]">
-        {/* Font controls */}
-        <div className="flex items-center gap-1.5 flex-wrap">
+      {!isRibbonCollapsed && (
+        <div
+          className={`flex items-center justify-between gap-2 text-xs bg-[#FBFBFA] overflow-x-auto no-scrollbar flex-nowrap transition-all duration-150 animate-in fade-in-50 ${
+            isDocked ? "px-3 sm:px-6 py-1" : "px-3 py-1.5"
+          }`}
+        >
+          {/* Font controls */}
+          <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
           {/* Font Family Selector */}
           <select
             value={docFont}
@@ -473,7 +572,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
           </select>
 
           {/* Custom Top/Bottom Margin Adjuster Button & Popover */}
-          <div className="relative flex items-center gap-1.5">
+          <div className="relative flex items-center gap-1.5" ref={marginPopoverRef}>
             <button
               onClick={() => setIsMarginPopoverOpen(!isMarginPopoverOpen)}
               className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white hover:bg-slate-50 text-[#111111] text-xs font-medium flex items-center gap-1.5 transition-colors shadow-2xs"
@@ -652,7 +751,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
         </div>
 
         {/* Ruler toggle & Zoom controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0 flex-nowrap">
           <label className="flex items-center gap-1 text-[11px] text-[#787774] cursor-pointer">
             <input
               type="checkbox"
@@ -665,6 +764,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
 
           <div className="flex items-center border border-[#EAEAEA] rounded-md overflow-hidden bg-white">
             <button
+              type="button"
               onClick={() => setZoomLevel(Math.max(80, zoomLevel - 10))}
               className="p-1.5 text-[#787774] hover:bg-[#F7F6F3]"
               title={t('editor.zoomOut', 'Thu nhỏ')}
@@ -673,6 +773,7 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
             </button>
             <span className="px-1.5 text-[11px] font-mono text-[#111111]">{zoomLevel}%</span>
             <button
+              type="button"
               onClick={() => setZoomLevel(Math.min(130, zoomLevel + 10))}
               className="p-1.5 text-[#787774] hover:bg-[#F7F6F3]"
               title={t('editor.zoomIn', 'Phóng to')}
@@ -682,6 +783,9 @@ export const WordToolbar: React.FC<WordToolbarProps> = ({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 };
+
+export const WordToolbar = React.memo(WordToolbarComponent);

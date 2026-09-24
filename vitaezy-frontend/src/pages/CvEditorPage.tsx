@@ -542,28 +542,31 @@ export const CvEditorPage: React.FC = () => {
         </div>
       </header>
 
+      {/* Docked Word Ribbon Toolbar (Snaps flush under header) */}
+      {viewMode === 'word' && (
+        <WordToolbar
+          variant="docked"
+          onOpenImport={() => setIsImportModalOpen(true)}
+          onOpenAi={() => setIsAiAssistantOpen(true)}
+          onSaveCv={handleSaveCv}
+          isSaving={isSavingToBackend || isSaving}
+          saveButtonText={t('common.saveChanges', 'Lưu thay đổi')}
+        />
+      )}
+
       {/* Main Studio Canvas Workspace */}
-      <main className={`flex-1 overflow-y-auto ${
+      <main className={`flex-1 overflow-y-auto overscroll-y-contain scroll-smooth ${
         viewMode === 'word'
-          ? 'py-4 sm:py-6 px-2 sm:px-6 lg:px-8 bg-[#F4F4F6] bg-[radial-gradient(#d4d4d8_1px,transparent_1px)] [background-size:16px_16px]'
+          ? 'py-5 px-2 sm:px-6 lg:px-8 bg-[#F4F4F6] bg-[radial-gradient(#d4d4d8_1px,transparent_1px)] [background-size:16px_16px]'
           : 'py-8 px-4 bg-[#FBFBFA]'
       } print:p-0 print:m-0 print:overflow-visible print:bg-white print:block`}>
         
         {viewMode === 'word' ? (
           <div className="max-w-6xl mx-auto print:max-w-none print:w-full print:p-0 print:m-0 print:block">
-            {/* 1. Word Ribbon & Formatting Toolbar */}
-            <WordToolbar
-              onOpenImport={() => setIsImportModalOpen(true)}
-              onOpenAi={() => setIsAiAssistantOpen(true)}
-              onSaveCv={handleSaveCv}
-              isSaving={isSavingToBackend || isSaving}
-              saveButtonText={t('common.saveChanges', 'Lưu thay đổi')}
-            />
-
-            {/* 2. Word Document Ruler */}
+            {/* 1. Word Document Ruler */}
             <WordRuler />
 
-            {/* 3. Word A4 Document Canvas with Inline Editing */}
+            {/* 2. Word A4 Document Canvas with Inline Editing */}
             <WordDocumentCanvas />
           </div>
         ) : (

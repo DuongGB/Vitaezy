@@ -280,3 +280,13 @@ body.is-printing-cv main {
   margin: 0 !important;
   overflow: visible !important;
 }
+
+/* Hide scrollbar for clean horizontal ribbon bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+

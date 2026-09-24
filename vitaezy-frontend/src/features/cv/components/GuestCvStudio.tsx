@@ -70,6 +70,7 @@ export const GuestCvStudio: React.FC = () => {
     <section id="cv-studio" className="py-6 px-2 sm:px-6 lg:px-8 max-w-6xl mx-auto print:p-0 print:m-0 print:max-w-none">
       {/* 1. Word Ribbon & Formatting Toolbar */}
       <WordToolbar
+        variant="card"
         onOpenImport={() => setIsImportModalOpen(true)}
         onOpenAi={() => setIsAiModalOpen(true)}
         onSaveCv={handleSaveCv}
