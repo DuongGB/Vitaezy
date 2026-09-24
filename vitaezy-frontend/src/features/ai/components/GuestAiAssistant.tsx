@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGuestCvStore } from '../../cv/hooks/useGuestCvStore';
 import { apiClient } from '../../../shared/api/apiClient';
 import { notify } from '@/shared/lib/notify';
@@ -24,6 +25,7 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
   onClose, 
   defaultTab = 'rewrite' 
 }) => {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'rewrite' | 'jd-match'>(defaultTab);
   
   // Rewriter states
@@ -169,8 +171,8 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-lg font-serif font-bold text-[#111111]">Vitaezy AI Assistant</h3>
-              <p className="text-xs text-[#787774]">Tối ưu hóa mô tả STAR & So khớp chuẩn ATS</p>
+              <h3 className="text-lg font-serif font-bold text-[#111111]">{t('ai.assistantTitle', 'Vitaezy AI Assistant')}</h3>
+              <p className="text-xs text-[#787774]">{t('ai.assistantSubtitle', 'Tối ưu hóa mô tả STAR & So khớp chuẩn ATS')}</p>
             </div>
           </div>
           <button 
@@ -191,7 +193,7 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
                 : 'border-transparent text-[#787774] hover:text-[#111111]'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" /> Viết lại Nội dung (STAR Method)
+            <Sparkles className="w-3.5 h-3.5" /> {t('ai.tabRewrite', 'Viết lại Nội dung (STAR Method)')}
           </button>
 
           <button
@@ -202,7 +204,7 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
                 : 'border-transparent text-[#787774] hover:text-[#111111]'
             }`}
           >
-            <Target className="w-3.5 h-3.5" /> So khớp với JD Tuyển dụng
+            <Target className="w-3.5 h-3.5" /> {t('ai.tabJdMatch', 'So khớp với JD Tuyển dụng')}
           </button>
         </div>
 
@@ -213,40 +215,40 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-[#787774] mb-1.5">
-                  Nội dung mô tả ban đầu
+                  {t('ai.sourceTextLabel', 'Nội dung mô tả ban đầu')}
                 </label>
                 <textarea
                   rows={3}
                   value={sourceText}
                   onChange={(e) => setSourceText(e.target.value)}
                   className="w-full border border-[#EAEAEA] rounded-xl p-3 text-xs focus:ring-1 focus:ring-[#111111] focus:outline-none leading-relaxed"
-                  placeholder="Nhập đoạn mô tả cần viết lại..."
+                  placeholder={t('ai.sourceTextPlaceholder', 'Nhập đoạn mô tả cần viết lại...')}
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-[#787774] mb-1.5">
-                  Chọn tông giọng (Tone of Voice)
+                  {t('ai.toneLabel', 'Chọn tông giọng (Tone of Voice)')}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
-                    { id: 'IMPACTFUL', label: 'STAR / Tác động', desc: 'Định lượng số liệu & KPI' },
-                    { id: 'PROFESSIONAL', label: 'Chuyên nghiệp', desc: 'Trang trọng, tiêu chuẩn' },
-                    { id: 'CONCISE', label: 'Ngắn gọn', desc: 'Súc tích, cô đọng' },
-                    { id: 'CREATIVE', label: 'Sáng tạo', desc: 'Truyền cảm hứng' },
-                  ].map((t) => (
+                    { id: 'IMPACTFUL', label: t('ai.toneImpactful', 'STAR / Tác động'), desc: 'Định lượng số liệu & KPI' },
+                    { id: 'PROFESSIONAL', label: t('ai.toneProfessional', 'Chuyên nghiệp'), desc: 'Trang trọng, tiêu chuẩn' },
+                    { id: 'CONCISE', label: t('ai.toneConcise', 'Ngắn gọn'), desc: 'Súc tích, cô đọng' },
+                    { id: 'CREATIVE', label: t('ai.toneCreative', 'Sáng tạo'), desc: 'Truyền cảm hứng' },
+                  ].map((tItem) => (
                     <button
-                      key={t.id}
+                      key={tItem.id}
                       type="button"
-                      onClick={() => setTone(t.id as any)}
+                      onClick={() => setTone(tItem.id as any)}
                       className={`p-2.5 rounded-xl border text-left transition-all ${
-                        tone === t.id
+                        tone === tItem.id
                           ? 'border-[#111111] bg-[#F7F6F3] text-[#111111] font-semibold'
                           : 'border-[#EAEAEA] text-[#787774] hover:border-slate-300'
                       }`}
                     >
-                      <div className="text-xs font-medium">{t.label}</div>
-                      <div className="text-[10px] text-[#787774] mt-0.5">{t.desc}</div>
+                      <div className="text-xs font-medium">{tItem.label}</div>
+                      <div className="text-[10px] text-[#787774] mt-0.5">{tItem.desc}</div>
                     </button>
                   ))}
                 </div>
@@ -259,7 +261,7 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
                   className="px-5 py-2 rounded-xl bg-[#111111] text-white hover:bg-[#2A2A2A] text-xs font-medium flex items-center gap-2"
                 >
                   {isRewriting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                  AI Viết lại Ngay
+                  {isRewriting ? t('ai.btnRewriting', 'Đang viết lại...') : t('ai.btnRewrite', 'AI Viết lại Ngay')}
                 </button>
               </div>
 
@@ -267,14 +269,14 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
                 <div className="p-4 rounded-xl bg-[#F7F6F3] border border-[#EAEAEA]">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-mono uppercase tracking-wider text-[#111111] flex items-center gap-1.5">
-                      <CheckCircle className="w-3.5 h-3.5 text-[#111111]" /> Kết quả đề xuất:
+                      <CheckCircle className="w-3.5 h-3.5 text-[#111111]" /> {t('ai.rewrittenResult', 'Kết quả đề xuất:')}
                     </span>
                     <button
                       onClick={() => copyToClipboard(rewrittenText)}
                       className="text-xs font-medium text-[#111111] flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-[#EAEAEA]"
                     >
                       {copied ? <CheckCircle className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      {copied ? 'Đã chép' : 'Sao chép'}
+                      {copied ? t('ai.copied', 'Đã chép') : t('ai.btnCopy', 'Sao chép')}
                     </button>
                   </div>
                   <div className="text-xs text-[#333333] whitespace-pre-line leading-relaxed">
@@ -290,14 +292,14 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-[#787774] mb-1.5">
-                  Dán mô tả công việc (Job Description / JD)
+                  {t('ai.jdTextLabel', 'Dán mô tả công việc (Job Description / JD)')}
                 </label>
                 <textarea
                   rows={5}
                   value={jdText}
                   onChange={(e) => setJdText(e.target.value)}
                   className="w-full border border-[#EAEAEA] rounded-xl p-3 text-xs focus:ring-1 focus:ring-[#111111] focus:outline-none leading-relaxed"
-                  placeholder="Dán toàn bộ yêu cầu công việc vào đây để AI phân tích độ khớp với CV hiện tại..."
+                  placeholder={t('ai.jdPlaceholder', 'Dán toàn bộ yêu cầu công việc vào đây để AI phân tích độ khớp với CV hiện tại...')}
                 />
               </div>
 
@@ -308,7 +310,7 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
                   className="px-5 py-2 rounded-xl bg-[#111111] text-white hover:bg-[#2A2A2A] text-xs font-medium flex items-center gap-2"
                 >
                   {isMatching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Target className="w-3.5 h-3.5" />}
-                  Phân tích Độ khớp ATS
+                  {isMatching ? t('ai.btnMatching', 'Đang phân tích...') : t('ai.btnMatch', 'Phân tích Độ khớp ATS')}
                 </button>
               </div>
 
@@ -316,9 +318,9 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
                 <div className="space-y-4 pt-1">
                   <div className="p-4 rounded-xl bg-[#111111] text-white flex items-center justify-between">
                     <div>
-                      <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Điểm tương thích ATS</div>
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">{t('ai.scoreLabel', 'Điểm tương thích ATS')}</div>
                       <div className="text-2xl font-mono font-bold text-white mt-0.5">
-                        {matchResult.score}% Phù hợp
+                        {matchResult.score}%
                       </div>
                     </div>
                     <span className="px-3 py-1 bg-white/10 text-white rounded-full text-xs font-mono border border-white/20">
@@ -329,7 +331,7 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="p-3.5 bg-[#EDF3EC] border border-[#EAEAEA] rounded-xl">
                       <div className="text-xs font-medium text-[#346538] flex items-center gap-1.5 mb-2 font-mono">
-                        <FileCheck2 className="w-3.5 h-3.5 text-[#346538]" /> Kỹ năng đã khớp:
+                        <FileCheck2 className="w-3.5 h-3.5 text-[#346538]" /> {t('ai.matchingKeywords', 'Kỹ năng đã khớp:')}:
                       </div>
                       <div className="flex flex-wrap gap-1">
                         {matchResult.matchingKeywords.map((k, i) => (
@@ -342,7 +344,7 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
 
                     <div className="p-3.5 bg-[#FBF3DB] border border-[#EAEAEA] rounded-xl">
                       <div className="text-xs font-medium text-[#956400] flex items-center gap-1.5 mb-2 font-mono">
-                        <AlertTriangle className="w-3.5 h-3.5 text-[#956400]" /> Kỹ năng còn thiếu:
+                        <AlertTriangle className="w-3.5 h-3.5 text-[#956400]" /> {t('ai.missingKeywords', 'Kỹ năng còn thiếu:')}:
                       </div>
                       <div className="flex flex-wrap gap-1">
                         {matchResult.missingKeywords.map((k, i) => (
@@ -356,7 +358,7 @@ export const GuestAiAssistant: React.FC<GuestAiAssistantProps> = ({
 
                   <div className="p-4 bg-[#FBFBFA] border border-[#EAEAEA] rounded-xl space-y-2">
                     <div className="text-xs font-mono uppercase tracking-wider text-[#111111]">
-                      Khuyến nghị cải thiện:
+                      {t('ai.recommendations', 'Khuyến nghị cải thiện:')}
                     </div>
                     <ul className="text-xs text-[#555555] space-y-1.5 leading-relaxed">
                       {matchResult.recommendations.map((rec, i) => (

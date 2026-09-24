@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Section } from '@/types';
 import { useAutoSave } from '../../hooks/useAutoSave';
 import { normalizeSectionItems, syncSectionWithGuestStore } from '../../utils/sectionDataHelper';
@@ -11,6 +12,7 @@ interface CustomFormProps {
 }
 
 export const CustomForm: React.FC<CustomFormProps> = ({ section, onChange }) => {
+  const { t } = useTranslation();
   const [items, setItems] = useState<any[]>(() => normalizeSectionItems(section));
 
   useEffect(() => {
@@ -62,17 +64,17 @@ export const CustomForm: React.FC<CustomFormProps> = ({ section, onChange }) => 
           <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
               <BookOpen size={14} className="text-blue-600" />
-              <span>{item.title || item.name || `Mục tùy chỉnh #${idx + 1}`}</span>
+              <span>{item.title || item.name || `${t('forms.customDefault', 'Mục tùy chỉnh')} #${idx + 1}`}</span>
             </div>
             {items.length > 1 && (
               <button
                 type="button"
                 onClick={() => handleRemoveItem(idx)}
                 className="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors text-xs flex items-center gap-1"
-                title="Xóa mục này"
+                title={t('forms.removeCustom', 'Xóa')}
               >
                 <Trash2 size={13} />
-                <span>Xóa</span>
+                <span>{t('forms.removeCustom', 'Xóa')}</span>
               </button>
             )}
           </div>
@@ -80,7 +82,7 @@ export const CustomForm: React.FC<CustomFormProps> = ({ section, onChange }) => 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Tiêu đề mục tùy chỉnh <span className="text-rose-500">*</span>
+                {t('forms.customTitle', 'Tiêu đề mục tùy chỉnh')} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -89,20 +91,20 @@ export const CustomForm: React.FC<CustomFormProps> = ({ section, onChange }) => 
                   handleUpdateItem(idx, 'title', e.target.value);
                   handleUpdateItem(idx, 'name', e.target.value);
                 }}
-                placeholder="VD: Hoạt động ngoại khóa / Sở thích / Dự án nghiên cứu..."
+                placeholder={t('forms.customTitlePlaceholder', 'VD: Hoạt động ngoại khóa / Sở thích / Dự án nghiên cứu...')}
                 className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white font-medium"
               />
             </div>
 
             <div className="sm:col-span-1">
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Thời gian / Năm
+                {t('forms.customYear', 'Thời gian / Năm')}
               </label>
               <input
                 type="text"
                 value={item.year || ''}
                 onChange={(e) => handleUpdateItem(idx, 'year', e.target.value)}
-                placeholder="VD: 2024"
+                placeholder={t('forms.customYearPlaceholder', 'VD: 2024')}
                 className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white"
               />
             </div>
@@ -110,7 +112,7 @@ export const CustomForm: React.FC<CustomFormProps> = ({ section, onChange }) => 
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Nội dung mô tả chi tiết
+              {t('forms.customDescription', 'Nội dung mô tả chi tiết')}
             </label>
             <textarea
               rows={3}
@@ -119,7 +121,7 @@ export const CustomForm: React.FC<CustomFormProps> = ({ section, onChange }) => 
                 handleUpdateItem(idx, 'description', e.target.value);
                 handleUpdateItem(idx, 'text', e.target.value);
               }}
-              placeholder="Chi tiết nội dung của mục tùy chỉnh..."
+              placeholder={t('forms.customDescriptionPlaceholder', 'Chi tiết nội dung của mục tùy chỉnh...')}
               className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white leading-relaxed resize-y"
             />
           </div>
@@ -135,7 +137,7 @@ export const CustomForm: React.FC<CustomFormProps> = ({ section, onChange }) => 
           className="flex items-center gap-1.5 text-xs text-blue-600 border-blue-200 hover:bg-blue-50"
         >
           <Plus size={14} />
-          <span>Thêm mục tùy chỉnh</span>
+          <span>{t('forms.addCustom', 'Thêm mục tùy chỉnh')}</span>
         </Button>
       </div>
     </div>

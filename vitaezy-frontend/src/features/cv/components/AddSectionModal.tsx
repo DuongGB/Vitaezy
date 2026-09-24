@@ -15,12 +15,12 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({ isOpen, onClos
   if (!isOpen) return null;
 
   const sectionTypes: { type: SectionType; label: string; desc: string }[] = [
-    { type: 'EXPERIENCE', label: t('cv.sections.experience', 'Kinh nghiệm làm việc'), desc: 'Add your work history and achievements' },
-    { type: 'EDUCATION', label: t('cv.sections.education', 'Học vấn & Bằng cấp'), desc: 'Add your academic background' },
-    { type: 'SKILL', label: t('cv.sections.skills', 'Kỹ năng chuyên môn'), desc: 'List your technical and soft skills' },
-    { type: 'PROJECT', label: t('cv.sections.projects', 'Dự án tiêu biểu'), desc: 'Showcase your personal or professional projects' },
-    { type: 'CERTIFICATION', label: t('cv.sections.certifications', 'Chứng chỉ & Giải thưởng'), desc: 'Add your professional certificates' },
-    { type: 'CUSTOM', label: t('cv.sections.custom', 'Mục tùy chỉnh'), desc: 'Create a custom text section' }
+    { type: 'EXPERIENCE', label: t('cv.sections.experience', 'Kinh nghiệm làm việc'), desc: t('addSectionModal.descExperience', 'Thêm lịch sử công việc và các thành tựu nổi bật') },
+    { type: 'EDUCATION', label: t('cv.sections.education', 'Học vấn & Bằng cấp'), desc: t('addSectionModal.descEducation', 'Thêm bằng cấp, học vấn và các giải thưởng học thuật') },
+    { type: 'SKILL', label: t('cv.sections.skills', 'Kỹ năng chuyên môn'), desc: t('addSectionModal.descSkills', 'Liệt kê các kỹ năng kỹ thuật, công nghệ và kỹ năng mềm') },
+    { type: 'PROJECT', label: t('cv.sections.projects', 'Dự án tiêu biểu'), desc: t('addSectionModal.descProjects', 'Giới thiệu các dự án cá nhân hoặc dự án thực tế tiêu biểu') },
+    { type: 'CERTIFICATION', label: t('cv.sections.certifications', 'Chứng chỉ & Giải thưởng'), desc: t('addSectionModal.descCertifications', 'Thêm các chứng chỉ quốc tế và chứng nhận nghiệp vụ') },
+    { type: 'CUSTOM', label: t('cv.sections.custom', 'Mục tùy chỉnh'), desc: t('addSectionModal.descCustom', 'Tự do tạo khối nội dung văn bản theo nhu cầu riêng') }
   ];
 
   return (

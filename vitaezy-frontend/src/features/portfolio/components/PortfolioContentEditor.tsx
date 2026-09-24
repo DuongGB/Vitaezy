@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Section, SectionType, ThemeConfig } from '@/types';
 import { 
   Plus, 
@@ -34,6 +35,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
   defaultUserName = 'Ứng viên',
   defaultTargetPosition = 'Chuyên gia chuyên môn',
 }) => {
+  const { t } = useTranslation();
   // Effective sections: use customSections if user has edited, otherwise fallback to CV sections
   const effectiveSections: Section[] = (themeConfig.customSections && themeConfig.customSections.length > 0)
     ? themeConfig.customSections
@@ -350,7 +352,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
             <User size={13} className="text-blue-600" />
-            <span>Thông tin cá nhân (Header)</span>
+            <span>{t('portfolio.editor.candidateInfoTitle', 'Thông tin cá nhân (Header)')}</span>
           </h4>
           <span className="text-[10px] text-gray-400 font-mono">Portfolio text</span>
         </div>
@@ -358,7 +360,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
         {/* Candidate Name */}
         <div className="space-y-1">
           <label className="block text-[11px] font-medium text-gray-600">
-            Họ tên ứng viên
+            {t('portfolio.editor.candidateName', 'Họ tên ứng viên')}
           </label>
           <input
             type="text"
@@ -372,7 +374,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
         {/* Candidate Target Position / Headline */}
         <div className="space-y-1">
           <label className="block text-[11px] font-medium text-gray-600">
-            Chức danh / Định hướng công việc
+            {t('portfolio.editor.candidatePosition', 'Chức danh / Định hướng công việc')}
           </label>
           <input
             type="text"
@@ -386,12 +388,12 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
         {/* Candidate Bio / Summary */}
         <div className="space-y-1">
           <label className="block text-[11px] font-medium text-gray-600">
-            Giới thiệu bản thân (Bio ngắn)
+            {t('portfolio.editor.candidateBio', 'Giới thiệu bản thân (Bio ngắn)')}
           </label>
           <textarea
             value={themeConfig.customBio || ''}
             onChange={(e) => handleBioChange(e.target.value)}
-            placeholder="Viết một đoạn giới thiệu ấn tượng về kinh nghiệm, thế mạnh và đam mê công nghệ của bạn..."
+            placeholder={t('portfolio.editor.bioPlaceholder', 'Viết một đoạn giới thiệu ấn tượng về kinh nghiệm, thế mạnh và đam mê công nghệ của bạn...')}
             rows={3}
             className="w-full text-xs rounded-xl border border-gray-300 p-2.5 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all shadow-2xs resize-y"
           />
@@ -405,7 +407,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
             <FileText size={13} className="text-emerald-600" />
-            <span>Nội dung từng khối ({effectiveSections.length})</span>
+            <span>{t('portfolio.editor.sectionsContentTitle', 'Nội dung từng khối')} ({effectiveSections.length})</span>
           </h4>
 
           {hasCustomEdits && (
@@ -413,10 +415,10 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
               type="button"
               onClick={() => setShowResetConfirm(true)}
               className="text-[11px] text-amber-700 hover:text-amber-800 flex items-center gap-1 font-medium bg-amber-50 hover:bg-amber-100/80 px-2 py-0.5 rounded-lg border border-amber-200 transition-colors cursor-pointer"
-              title="Khôi phục toàn bộ text về nguyên bản CV gốc"
+              title={t('portfolio.editor.resetToCv', 'Khôi phục CV')}
             >
               <RotateCcw size={11} />
-              <span>Khôi phục CV</span>
+              <span>{t('portfolio.editor.resetToCv', 'Khôi phục CV')}</span>
             </button>
           )}
         </div>
@@ -427,7 +429,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
             <div className="flex items-start gap-2">
               <AlertCircle size={15} className="text-amber-600 shrink-0 mt-0.5" />
               <p className="text-[11px] text-amber-900 leading-relaxed">
-                Bạn có chắc chắn muốn xóa tất cả chỉnh sửa văn bản và <strong>khôi phục lại 100% dữ liệu gốc từ CV</strong>?
+                {t('portfolio.editor.resetConfirmTitle', 'Bạn có chắc chắn muốn xóa tất cả chỉnh sửa văn bản và khôi phục lại 100% dữ liệu gốc từ CV?')}
               </p>
             </div>
             <div className="flex items-center justify-end gap-2 pt-1">
@@ -436,14 +438,14 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                 onClick={() => setShowResetConfirm(false)}
                 className="px-2.5 py-1 text-[11px] font-medium text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
               >
-                Hủy bỏ
+                {t('portfolio.editor.cancel', 'Hủy bỏ')}
               </button>
               <button
                 type="button"
                 onClick={handleResetToCv}
                 className="px-2.5 py-1 text-[11px] font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg shadow-2xs"
               >
-                Đồng ý khôi phục
+                {t('portfolio.editor.confirmReset', 'Đồng ý khôi phục')}
               </button>
             </div>
           </div>
@@ -480,7 +482,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                       {section.title || `Khối ${secIdx + 1}`}
                     </span>
                     <span className="text-[10px] font-mono text-gray-400 shrink-0">
-                      ({items.length > 0 ? `${items.length} mục` : 'Văn bản'})
+                      ({items.length > 0 ? t('portfolio.editor.itemCount', { count: items.length, defaultValue: `${items.length} mục` }) : t('portfolio.editor.textOnly', 'Văn bản')})
                     </span>
                   </div>
 
@@ -492,7 +494,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                         handleDeleteSection(section.id);
                       }}
                       className="p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Xóa khối này"
+                      title={t('portfolio.editor.deleteSection', 'Xóa khối này')}
                     >
                       <Trash2 size={13} />
                     </button>
@@ -509,7 +511,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                     {/* Section Title Input */}
                     <div className="space-y-1">
                       <label className="block text-[11px] font-medium text-gray-600">
-                        Tiêu đề hiển thị của khối
+                        {t('portfolio.editor.sectionTitleLabel', 'Tiêu đề hiển thị của khối')}
                       </label>
                       <input
                         type="text"
@@ -523,7 +525,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                     {hasText && items.length === 0 && (
                       <div className="space-y-1">
                         <label className="block text-[11px] font-medium text-gray-600">
-                          Nội dung văn bản
+                          {t('portfolio.editor.sectionTextLabel', 'Nội dung văn bản')}
                         </label>
                         <textarea
                           value={(section.content?.summary || section.content?.text || '') as string}
@@ -538,8 +540,8 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                     {items.length > 0 && (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between text-[11px] font-medium text-gray-500">
-                          <span>Danh sách các mục:</span>
-                          <span className="font-mono">{items.length} mục</span>
+                          <span>{t('portfolio.editor.itemsList', 'Danh sách các mục:')}</span>
+                          <span className="font-mono">{t('portfolio.editor.itemCount', { count: items.length, defaultValue: `${items.length} mục` })}</span>
                         </div>
 
                         {items.map((item, itmIdx) => {
@@ -634,7 +636,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                       className="w-full py-2 border-2 border-dashed border-gray-200 hover:border-blue-400 hover:bg-blue-50/30 rounded-xl text-blue-600 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all"
                     >
                       <Plus size={13} strokeWidth={2.5} />
-                      <span>Thêm mục vào khối này</span>
+                      <span>{t('portfolio.editor.addItem', 'Thêm mục vào khối này')}</span>
                     </button>
                   </div>
                 )}
@@ -655,21 +657,21 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
               className="w-full py-2.5 rounded-xl border border-gray-300 hover:border-gray-400 bg-white text-gray-700 text-xs font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-all"
             >
               <Plus size={14} />
-              <span>Thêm khối nội dung mới vào Portfolio</span>
+              <span>{t('portfolio.editor.addNewSection', 'Thêm khối nội dung mới vào Portfolio')}</span>
             </Button>
           ) : (
             <div className="p-3.5 bg-gray-50/90 rounded-2xl border border-gray-200 space-y-2.5 animate-fade-in shadow-xs">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-gray-900 text-xs flex items-center gap-1">
                   <Sparkles size={13} className="text-amber-500" />
-                  <span>Chọn loại khối muốn thêm</span>
+                  <span>{t('portfolio.editor.selectSectionType', 'Chọn loại khối muốn thêm')}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowAddMenu(false)}
                   className="text-gray-400 hover:text-gray-600 text-xs"
                 >
-                  Đóng
+                  {t('portfolio.editor.close', 'Đóng')}
                 </button>
               </div>
 
@@ -681,8 +683,8 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                 >
                   <Briefcase size={14} className="text-blue-500 shrink-0" />
                   <div>
-                    <div className="font-bold text-gray-900 text-[11px]">Kinh nghiệm</div>
-                    <div className="text-[10px] text-gray-400">Công việc, chức vụ</div>
+                    <div className="font-bold text-gray-900 text-[11px]">{t('cv.sections.experience', 'Kinh nghiệm')}</div>
+                    <div className="text-[10px] text-gray-400">{t('addSectionModal.descExperience', 'Công việc, chức vụ')}</div>
                   </div>
                 </button>
 
@@ -693,8 +695,8 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                 >
                   <FolderGit2 size={14} className="text-emerald-500 shrink-0" />
                   <div>
-                    <div className="font-bold text-gray-900 text-[11px]">Dự án</div>
-                    <div className="text-[10px] text-gray-400">Sản phẩm, code repo</div>
+                    <div className="font-bold text-gray-900 text-[11px]">{t('cv.sections.projects', 'Dự án')}</div>
+                    <div className="text-[10px] text-gray-400">{t('addSectionModal.descProjects', 'Sản phẩm, code repo')}</div>
                   </div>
                 </button>
 
@@ -705,8 +707,8 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                 >
                   <Cpu size={14} className="text-purple-500 shrink-0" />
                   <div>
-                    <div className="font-bold text-gray-900 text-[11px]">Kỹ năng</div>
-                    <div className="text-[10px] text-gray-400">Tech stack, tools</div>
+                    <div className="font-bold text-gray-900 text-[11px]">{t('cv.sections.skills', 'Kỹ năng')}</div>
+                    <div className="text-[10px] text-gray-400">{t('addSectionModal.descSkills', 'Tech stack, tools')}</div>
                   </div>
                 </button>
 
@@ -717,8 +719,8 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                 >
                   <GraduationCap size={14} className="text-amber-500 shrink-0" />
                   <div>
-                    <div className="font-bold text-gray-900 text-[11px]">Học vấn</div>
-                    <div className="text-[10px] text-gray-400">Bằng cấp, trường học</div>
+                    <div className="font-bold text-gray-900 text-[11px]">{t('cv.sections.education', 'Học vấn')}</div>
+                    <div className="text-[10px] text-gray-400">{t('addSectionModal.descEducation', 'Bằng cấp, trường học')}</div>
                   </div>
                 </button>
 
@@ -729,8 +731,8 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                 >
                   <Award size={14} className="text-rose-500 shrink-0" />
                   <div>
-                    <div className="font-bold text-gray-900 text-[11px]">Chứng chỉ</div>
-                    <div className="text-[10px] text-gray-400">Chứng nhận chuyên môn</div>
+                    <div className="font-bold text-gray-900 text-[11px]">{t('cv.sections.certifications', 'Chứng chỉ')}</div>
+                    <div className="text-[10px] text-gray-400">{t('addSectionModal.descCertifications', 'Chứng nhận chuyên môn')}</div>
                   </div>
                 </button>
 
@@ -741,8 +743,8 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                 >
                   <Layers size={14} className="text-indigo-500 shrink-0" />
                   <div>
-                    <div className="font-bold text-gray-900 text-[11px]">Tùy chỉnh</div>
-                    <div className="text-[10px] text-gray-400">Khối tự do khác</div>
+                    <div className="font-bold text-gray-900 text-[11px]">{t('cv.sections.custom', 'Tùy chỉnh')}</div>
+                    <div className="text-[10px] text-gray-400">{t('addSectionModal.descCustom', 'Khối tự do khác')}</div>
                   </div>
                 </button>
               </div>

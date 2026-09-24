@@ -168,10 +168,10 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
             }`}
-            title="Tùy chỉnh nội dung văn bản"
+            title={t('portfolio.editor.tabContent', 'Nội dung')}
           >
             <FileText size={13} className={activeTab === 'content' ? 'text-blue-600' : ''} />
-            <span className="truncate">Nội dung</span>
+            <span className="truncate">{t('portfolio.editor.tabContent', 'Nội dung')}</span>
           </button>
 
           <button
@@ -182,10 +182,10 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
             }`}
-            title="Sắp xếp kéo thả & Bố cục các khối"
+            title={t('portfolio.editor.tabLayout', 'Bố cục')}
           >
             <Layers size={13} className={activeTab === 'layout' ? 'text-blue-600' : ''} />
-            <span className="truncate">Bố cục</span>
+            <span className="truncate">{t('portfolio.editor.tabLayout', 'Bố cục')}</span>
           </button>
 
           <button
@@ -196,10 +196,10 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
             }`}
-            title="Màu sắc & Phông chữ"
+            title={t('portfolio.editor.tabTheme', 'Giao diện')}
           >
             <Palette size={13} className={activeTab === 'theme' ? 'text-blue-600' : ''} />
-            <span className="truncate">Giao diện</span>
+            <span className="truncate">{t('portfolio.editor.tabTheme', 'Giao diện')}</span>
           </button>
 
           <button
@@ -210,10 +210,10 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
             }`}
-            title="Chọn giao diện Template"
+            title={t('portfolio.editor.tabTemplate', 'Mẫu')}
           >
             <Layout size={13} className={activeTab === 'template' ? 'text-blue-600' : ''} />
-            <span className="truncate">Mẫu</span>
+            <span className="truncate">{t('portfolio.editor.tabTemplate', 'Mẫu')}</span>
           </button>
 
           <button
@@ -224,10 +224,10 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
             }`}
-            title="Cài đặt Slug & Xuất bản"
+            title={t('portfolio.editor.tabSettings', 'Cài đặt')}
           >
             <Sliders size={13} className={activeTab === 'settings' ? 'text-blue-600' : ''} />
-            <span className="truncate">Cài đặt</span>
+            <span className="truncate">{t('portfolio.editor.tabSettings', 'Cài đặt')}</span>
           </button>
         </div>
       </div>
@@ -328,7 +328,7 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
               <div className="grid grid-cols-2 gap-2.5">
                 {/* Primary Color */}
                 <div className="p-2.5 bg-gray-50/80 rounded-xl border border-gray-200 flex flex-col gap-1.5">
-                  <span className="text-[11px] font-medium text-gray-500">Màu chủ đạo</span>
+                  <span className="text-[11px] font-medium text-gray-500">{t('portfolio.editor.primaryColor', 'Màu chủ đạo')}</span>
                   <div className="flex items-center gap-2">
                     <label className="relative cursor-pointer">
                       <input
@@ -353,7 +353,7 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
 
                 {/* Secondary Color */}
                 <div className="p-2.5 bg-gray-50/80 rounded-xl border border-gray-200 flex flex-col gap-1.5">
-                  <span className="text-[11px] font-medium text-gray-500">Màu phụ trợ</span>
+                  <span className="text-[11px] font-medium text-gray-500">{t('portfolio.editor.secondaryColor', 'Màu phụ trợ')}</span>
                   <div className="flex items-center gap-2">
                     <label className="relative cursor-pointer">
                       <input
@@ -378,7 +378,7 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
 
                 {/* Background Color */}
                 <div className="p-2.5 bg-gray-50/80 rounded-xl border border-gray-200 flex flex-col gap-1.5">
-                  <span className="text-[11px] font-medium text-gray-500">Màu nền trang</span>
+                  <span className="text-[11px] font-medium text-gray-500">{t('portfolio.editor.backgroundColor', 'Màu nền trang')}</span>
                   <div className="flex items-center gap-2">
                     <label className="relative cursor-pointer">
                       <input
@@ -403,7 +403,7 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
 
                 {/* Text Color */}
                 <div className="p-2.5 bg-gray-50/80 rounded-xl border border-gray-200 flex flex-col gap-1.5">
-                  <span className="text-[11px] font-medium text-gray-500">Màu chữ chính</span>
+                  <span className="text-[11px] font-medium text-gray-500">{t('portfolio.editor.textColor', 'Màu chữ chính')}</span>
                   <div className="flex items-center gap-2">
                     <label className="relative cursor-pointer">
                       <input
@@ -614,12 +614,12 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                   </div>
                   <div>
                     <h5 className="text-xs font-bold text-gray-900">
-                      {isPublic ? 'Đang Công khai (Public)' : 'Chế độ Riêng tư (Private)'}
+                      {isPublic ? t('portfolio.editor.publicStatusActive', 'Đang Công khai (Public)') : t('portfolio.editor.publicStatusInactive', 'Chế độ Riêng tư (Private)')}
                     </h5>
                     <p className="text-[11px] text-gray-500 mt-0.5">
                       {isPublic
-                        ? 'Bất kỳ ai có đường link đều có thể xem trang.'
-                        : 'Chỉ bạn mới có thể xem trang khi đăng nhập.'}
+                        ? t('portfolio.statusPublicDesc', 'Bất kỳ ai có đường link đều có thể xem trang.')
+                        : t('portfolio.statusPrivateDesc', 'Chỉ bạn mới có thể xem trang khi đăng nhập.')}
                     </p>
                   </div>
                 </div>
@@ -649,7 +649,7 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                 </div>
 
                 <p className="text-[11px] text-gray-500 leading-relaxed">
-                  Các mục nội dung (kinh nghiệm, kỹ năng, dự án) được tự động nạp từ bản CV này.
+                  {t('portfolio.editor.sourceCvDesc', 'Các mục nội dung (kinh nghiệm, kỹ năng, dự án) được tự động nạp từ bản CV này.')}
                 </p>
 
                 <a
@@ -658,7 +658,7 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-xs text-blue-600 font-semibold hover:text-blue-800 transition-colors pt-1"
                 >
-                  <span>Chỉnh sửa nội dung bản CV này</span>
+                  <span>{t('portfolio.editor.openSourceCv', 'Chỉnh sửa nội dung bản CV này')}</span>
                   <ExternalLink size={12} />
                 </a>
               </div>
@@ -673,12 +673,12 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
           {isDirty ? (
             <span className="flex items-center gap-1 text-amber-600 font-medium">
               <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-              <span>Chưa lưu (Ctrl+S)</span>
+              <span>{t('portfolio.editor.unsavedBadge', 'Chưa lưu')} (Ctrl+S)</span>
             </span>
           ) : (
             <span className="flex items-center gap-1 text-emerald-600 font-medium">
               <CheckCircle2 size={13} />
-              <span>Đã đồng bộ</span>
+              <span>{t('common.saved', 'Đã lưu')}</span>
             </span>
           )}
         </div>

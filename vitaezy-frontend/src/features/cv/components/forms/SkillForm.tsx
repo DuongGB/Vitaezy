@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Section } from '@/types';
 import { useAutoSave } from '../../hooks/useAutoSave';
 import { normalizeSectionItems, syncSectionWithGuestStore } from '../../utils/sectionDataHelper';
@@ -11,6 +12,7 @@ interface SkillFormProps {
 }
 
 export const SkillForm: React.FC<SkillFormProps> = ({ section, onChange }) => {
+  const { t } = useTranslation();
   const [items, setItems] = useState<any[]>(() => normalizeSectionItems(section));
   const [newTagInput, setNewTagInput] = useState('');
 
@@ -41,9 +43,9 @@ export const SkillForm: React.FC<SkillFormProps> = ({ section, onChange }) => {
   const handleAddGroup = () => {
     const newItem = {
       id: `sk-${Date.now()}`,
-      name: 'Nhóm kỹ năng mới',
-      category: 'Nhóm kỹ năng mới',
-      description: 'Chi tiết các kỹ năng, công nghệ áp dụng...',
+      name: t('forms.skillGroupDefault', 'Nhóm kỹ năng mới'),
+      category: t('forms.skillGroupDefault', 'Nhóm kỹ năng mới'),
+      description: t('forms.skillGroupDetailsDefault', 'Chi tiết các kỹ năng, công nghệ áp dụng...'),
       level: 'Advanced',
     };
     setItems((prev) => [...prev, newItem]);
@@ -61,8 +63,8 @@ export const SkillForm: React.FC<SkillFormProps> = ({ section, onChange }) => {
       if (prev.length === 0) {
         return [{
           id: `sk-${Date.now()}`,
-          name: 'Kỹ năng chuyên môn',
-          category: 'Kỹ năng chuyên môn',
+          name: t('forms.defaultSkillGroup', 'Kỹ năng chuyên môn'),
+          category: t('forms.defaultSkillGroup', 'Kỹ năng chuyên môn'),
           description: tag,
           level: 'Advanced',
         }];
@@ -85,7 +87,7 @@ export const SkillForm: React.FC<SkillFormProps> = ({ section, onChange }) => {
           value={newTagInput} 
           onChange={(e) => setNewTagInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleQuickAddTag()}
-          placeholder="Nhập tên kỹ năng nhanh (VD: Docker, React, Spring Boot) rồi nhấn Enter..."
+          placeholder={t('forms.quickAddSkillPlaceholder', 'Nhập tên kỹ năng nhanh (VD: Docker, React, Spring Boot) rồi nhấn Enter...')}
         />
         <Button 
           onClick={handleQuickAddTag} 
@@ -94,7 +96,7 @@ export const SkillForm: React.FC<SkillFormProps> = ({ section, onChange }) => {
           className="flex items-center gap-1 text-xs"
         >
           <Plus size={14} />
-          <span>Thêm nhanh</span>
+          <span>{t('forms.quickAdd', 'Thêm nhanh')}</span>
         </Button>
       </div>
 
@@ -112,17 +114,17 @@ export const SkillForm: React.FC<SkillFormProps> = ({ section, onChange }) => {
               <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
                   <Wrench size={14} className="text-blue-600" />
-                  <span>{categoryName || `Nhóm kỹ năng #${idx + 1}`}</span>
+                  <span>{categoryName || `${t('forms.skillGroupDefault', 'Nhóm kỹ năng')} #${idx + 1}`}</span>
                 </div>
                 {items.length > 1 && (
                   <button
                     type="button"
                     onClick={() => handleRemoveGroup(idx)}
                     className="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors text-xs flex items-center gap-1"
-                    title="Xóa nhóm kỹ năng này"
+                    title={t('forms.removeGroup', 'Xóa nhóm')}
                   >
                     <Trash2 size={13} />
-                    <span>Xóa nhóm</span>
+                    <span>{t('forms.removeGroup', 'Xóa nhóm')}</span>
                   </button>
                 )}
               </div>
@@ -130,7 +132,7 @@ export const SkillForm: React.FC<SkillFormProps> = ({ section, onChange }) => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-1">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Tên nhóm kỹ năng <span className="text-rose-500">*</span>
+                    {t('forms.skillGroupName', 'Tên nhóm kỹ năng')} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -139,20 +141,20 @@ export const SkillForm: React.FC<SkillFormProps> = ({ section, onChange }) => {
                       handleUpdateItem(idx, 'category', e.target.value);
                       handleUpdateItem(idx, 'name', e.target.value);
                     }}
-                    placeholder="VD: Backend, Frontend, Cloud & DevOps..."
+                    placeholder={t('forms.skillGroupNamePlaceholder', 'VD: Backend, Frontend, Cloud & DevOps...')}
                     className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white font-semibold text-slate-800"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Danh sách các kỹ năng, công nghệ (phân cách bởi dấu phẩy) <span className="text-rose-500">*</span>
+                    {t('forms.skillList', 'Danh sách các kỹ năng, công nghệ (phân cách bởi dấu phẩy)')} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
                     value={item.description || ''}
                     onChange={(e) => handleUpdateItem(idx, 'description', e.target.value)}
-                    placeholder="VD: Java 21, Spring Boot 3, PostgreSQL, Redis, Kafka, Docker..."
+                    placeholder={t('forms.skillListPlaceholder', 'VD: Java 21, Spring Boot 3, PostgreSQL, Redis, Kafka, Docker...')}
                     className="w-full text-xs sm:text-sm border border-slate-300 rounded-lg p-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white"
                   />
                 </div>
@@ -185,7 +187,7 @@ export const SkillForm: React.FC<SkillFormProps> = ({ section, onChange }) => {
           className="flex items-center gap-1.5 text-xs text-blue-600 border-blue-200 hover:bg-blue-50"
         >
           <Plus size={14} />
-          <span>Thêm nhóm kỹ năng</span>
+          <span>{t('forms.addSkillGroup', 'Thêm nhóm kỹ năng')}</span>
         </Button>
       </div>
     </div>

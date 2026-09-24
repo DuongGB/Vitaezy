@@ -122,7 +122,7 @@ export const PortfolioManagerPage: React.FC = () => {
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-24 gap-3">
             <LoadingSpinner size="lg" className="text-[#111111]" />
-            <p className="text-xs font-mono text-[#787774]">Đang tải danh sách portfolio của bạn...</p>
+            <p className="text-xs font-mono text-[#787774]">{t('portfolio.modal.loadingCvs', 'Đang tải danh sách portfolio của bạn...')}</p>
           </div>
         ) : (
           <div>
@@ -236,7 +236,7 @@ export const PortfolioManagerPage: React.FC = () => {
                         <div className="flex items-center gap-3 text-[#787774] text-[11px] font-mono">
                           <span className="flex items-center gap-1">
                             <Eye size={12} />
-                            <span>{portfolio.viewCount} views</span>
+                            <span>{portfolio.viewCount} {t('portfolio.views', 'views')}</span>
                           </span>
                           <span>•</span>
                           <span className="flex items-center gap-1">
@@ -252,7 +252,7 @@ export const PortfolioManagerPage: React.FC = () => {
                             className="bg-[#111111] hover:bg-[#2A2A2A] text-white text-xs px-3.5 py-1.5 rounded-xl font-medium flex items-center gap-1.5 shadow-2xs"
                           >
                             <Sliders size={13} />
-                            <span>{t('portfolio.btnEdit', 'Chỉnh sửa Studio')}</span>
+                            <span>{t('portfolio.btnEdit', 'Chỉnh sửa Portfolio')}</span>
                           </Button>
 
                           <button 

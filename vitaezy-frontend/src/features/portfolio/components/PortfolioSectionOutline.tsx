@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   DndContext, 
   closestCenter,
@@ -75,6 +76,7 @@ const SortablePortfolioItem: React.FC<SortablePortfolioItemProps> = ({
   onMoveUp,
   onMoveDown,
 }) => {
+  const { t } = useTranslation();
   const [showVariants, setShowVariants] = useState(false);
 
   const {
@@ -110,7 +112,7 @@ const SortablePortfolioItem: React.FC<SortablePortfolioItemProps> = ({
             {...attributes}
             {...listeners}
             className="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded cursor-grab active:cursor-grabbing transition-colors shrink-0"
-            title="Kéo thả sắp xếp khối"
+            title={t('portfolio.editor.outlineTitle', 'Kéo thả sắp xếp')}
           >
             <GripVertical size={16} />
           </button>
@@ -130,10 +132,11 @@ const SortablePortfolioItem: React.FC<SortablePortfolioItemProps> = ({
             </div>
             <div className="flex items-center gap-1.5 text-[10px] text-gray-500 mt-0.5">
               <span className="capitalize text-blue-600 font-medium">
-                {currentVariant === 'bento' ? 'Bento Grid' :
-                 currentVariant === 'timeline' ? 'Timeline' :
-                 currentVariant === 'cards' ? 'Cards' :
-                 currentVariant === 'compact' ? 'Gọn nhẹ' : 'Mặc định'}
+                {currentVariant === 'bento' ? t('portfolio.editor.variantBento', 'Bento Grid') :
+                 currentVariant === 'timeline' ? t('portfolio.editor.variantTimeline', 'Timeline') :
+                 currentVariant === 'cards' ? t('portfolio.editor.variantCards', 'Cards') :
+                 currentVariant === 'compact' ? t('portfolio.editor.variantCompact', 'Thu gọn') : 
+                 t('portfolio.editor.variantDefault', 'Mặc định')}
               </span>
             </div>
           </div>
@@ -148,7 +151,7 @@ const SortablePortfolioItem: React.FC<SortablePortfolioItemProps> = ({
             className={`p-1.5 rounded-lg transition-colors text-xs ${
               showVariants ? 'bg-blue-50 text-blue-600' : 'text-gray-400 hover:text-gray-700 hover:bg-gray-100'
             }`}
-            title="Tùy biến kiểu hiển thị khối này"
+            title={t('portfolio.editor.customDisplay', 'Tùy biến hiển thị')}
           >
             <SlidersHorizontal size={13} />
           </button>
@@ -161,7 +164,7 @@ const SortablePortfolioItem: React.FC<SortablePortfolioItemProps> = ({
             className={`p-1.5 rounded-lg transition-colors ${
               index > 0 ? 'text-gray-400 hover:text-gray-800 hover:bg-gray-100' : 'text-gray-200 cursor-not-allowed'
             }`}
-            title="Đẩy lên"
+            title={t('portfolio.editor.moveUp', 'Đẩy lên')}
           >
             <ArrowUp size={13} />
           </button>
@@ -174,7 +177,7 @@ const SortablePortfolioItem: React.FC<SortablePortfolioItemProps> = ({
             className={`p-1.5 rounded-lg transition-colors ${
               index < total - 1 ? 'text-gray-400 hover:text-gray-800 hover:bg-gray-100' : 'text-gray-200 cursor-not-allowed'
             }`}
-            title="Đẩy xuống"
+            title={t('portfolio.editor.moveDown', 'Đẩy xuống')}
           >
             <ArrowDown size={13} />
           </button>
@@ -186,7 +189,7 @@ const SortablePortfolioItem: React.FC<SortablePortfolioItemProps> = ({
             className={`p-1.5 rounded-lg transition-colors ${
               isVisible ? 'text-gray-400 hover:text-gray-800 hover:bg-gray-100' : 'text-amber-600 bg-amber-50 hover:bg-amber-100'
             }`}
-            title={isVisible ? 'Ẩn khỏi Portfolio' : 'Hiện lại trên Portfolio'}
+            title={isVisible ? t('portfolio.editor.hideSection', 'Ẩn khối này') : t('portfolio.editor.showSection', 'Hiện khối này')}
           >
             {isVisible ? <Eye size={13} /> : <EyeOff size={13} />}
           </button>
@@ -197,15 +200,15 @@ const SortablePortfolioItem: React.FC<SortablePortfolioItemProps> = ({
       {showVariants && (
         <div className="mt-2.5 pt-2.5 border-t border-gray-100 animate-in fade-in-50 duration-150">
           <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">
-            Chọn kiểu hiển thị khối:
+            {t('portfolio.editor.customDisplay', 'Chọn kiểu hiển thị:')}
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             {[
-              { id: 'default', label: 'Mặc định (Template)' },
-              { id: 'bento', label: 'Bento Grid (Đột phá)' },
-              { id: 'timeline', label: 'Dòng thời gian (Timeline)' },
-              { id: 'cards', label: 'Thẻ hiện đại (Cards)' },
-              { id: 'compact', label: 'Thu nhỏ (Compact)' },
+              { id: 'default', label: t('portfolio.editor.variantDefault', 'Mặc định') },
+              { id: 'bento', label: t('portfolio.editor.variantBento', 'Lưới Bento') },
+              { id: 'timeline', label: t('portfolio.editor.variantTimeline', 'Timeline') },
+              { id: 'cards', label: t('portfolio.editor.variantCards', 'Cards') },
+              { id: 'compact', label: t('portfolio.editor.variantCompact', 'Thu gọn') },
             ].map((v) => {
               const isActive = currentVariant === v.id;
               return (
@@ -238,6 +241,7 @@ export const PortfolioSectionOutline: React.FC<PortfolioSectionOutlineProps> = (
   themeConfig,
   onThemeChange,
 }) => {
+  const { t } = useTranslation();
   const [activeId, setActiveId] = useState<string | null>(null);
 
   const sensors = useSensors(
@@ -287,7 +291,7 @@ export const PortfolioSectionOutline: React.FC<PortfolioSectionOutlineProps> = (
         ...themeConfig,
         sectionOrder: newOrderIds,
       });
-      notify.success('Đã thay đổi thứ tự hiển thị khối trên Portfolio!');
+      notify.success(t('portfolio.editor.outlineTitle', 'Đã thay đổi thứ tự hiển thị khối!'));
     }
   };
 
@@ -331,7 +335,7 @@ export const PortfolioSectionOutline: React.FC<PortfolioSectionOutlineProps> = (
       ...themeConfig,
       sectionVariants: newVariants,
     });
-    notify.success(`Đã đổi kiểu hiển thị khối sang "${variant}"`);
+    notify.success(t('portfolio.editor.customDisplay', 'Đã cập nhật kiểu hiển thị khối'));
   };
 
   const handleResetOrder = () => {
@@ -341,7 +345,7 @@ export const PortfolioSectionOutline: React.FC<PortfolioSectionOutlineProps> = (
       sectionVisibility: undefined,
       sectionVariants: undefined,
     });
-    notify.info('Đã hoàn tác thứ tự và bố cục về mặc định của bản CV');
+    notify.info(t('portfolio.editor.resetOrderToast', 'Đã đặt lại thứ tự các phần về mặc định'));
   };
 
   const activeSection = orderedSections.find((s) => s.id === activeId) || null;
@@ -353,10 +357,10 @@ export const PortfolioSectionOutline: React.FC<PortfolioSectionOutlineProps> = (
         <div>
           <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
             <Layers size={13} className="text-blue-600" />
-            <span>Kéo thả & Bố cục Khối</span>
+            <span>{t('portfolio.editor.outlineTitle', 'Thứ tự & Kiểu hiển thị')}</span>
           </h4>
           <p className="text-xs text-gray-500 mt-0.5">
-            Kéo tay cầm để sắp xếp lại vị trí hoặc đổi kiểu hiển thị riêng cho Portfolio.
+            {t('portfolio.editor.outlineDesc', 'Kéo thả để sắp xếp lại thứ tự xuất hiện các khối trên trang Portfolio.')}
           </p>
         </div>
 
@@ -365,10 +369,10 @@ export const PortfolioSectionOutline: React.FC<PortfolioSectionOutlineProps> = (
             type="button"
             onClick={handleResetOrder}
             className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-1 text-[11px]"
-            title="Hoàn tác về thứ tự mặc định của CV"
+            title={t('portfolio.editor.resetOrder', 'Khôi phục thứ tự gốc')}
           >
             <RotateCcw size={12} />
-            <span className="hidden sm:inline">Khôi phục</span>
+            <span className="hidden sm:inline">{t('portfolio.editor.resetOrder', 'Khôi phục')}</span>
           </button>
         )}
       </div>
