@@ -550,7 +550,7 @@ export const CvEditorPage: React.FC = () => {
           onOpenAi={() => setIsAiAssistantOpen(true)}
           onSaveCv={handleSaveCv}
           isSaving={isSavingToBackend || isSaving}
-          saveButtonText={t('common.saveChanges', 'Lưu thay đổi')}
+          saveButtonText={t('common.saveChanges', t('common.save', 'Lưu thay đổi'))}
         />
       )}
 

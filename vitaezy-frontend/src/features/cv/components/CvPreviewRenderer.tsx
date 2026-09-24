@@ -6,7 +6,6 @@ import { printCvDocument } from '../utils/printCv';
 import { 
   Printer, 
   FileJson, 
-  ExternalLink, 
   Mail, 
   Phone, 
   MapPin, 
@@ -302,12 +301,13 @@ export const CvPreviewRenderer: React.FC = () => {
                         {items.map((item: any, i: number) => (
                           <div key={i} className="cv-auto-page-break text-xs space-y-1">
                             <div className="flex justify-between items-baseline font-bold text-gray-900">
-                              <span className="flex items-center gap-1.5">
-                                {item.title}
-                                {item.link && (
-                                  <a href={item.link} target="_blank" rel="noreferrer" className="text-blue-500 hover:text-blue-700 inline-flex items-center">
-                                    <ExternalLink className="w-3 h-3" />
+                              <span>
+                                {item.link ? (
+                                  <a href={item.link} target="_blank" rel="noreferrer" className="hover:underline text-inherit">
+                                    {item.title}
                                   </a>
+                                ) : (
+                                  item.title
                                 )}
                               </span>
                               {item.role && <span className="text-gray-500 font-normal">{item.role}</span>}

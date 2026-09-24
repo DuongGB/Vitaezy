@@ -5,7 +5,6 @@ import { notify } from '../../../shared/lib/notify';
 import { 
   Trash2, 
   Plus, 
-  ExternalLink,
   Briefcase,
   GraduationCap,
   Wrench,
@@ -901,7 +900,7 @@ export const WordDocumentCanvas: React.FC = () => {
                   ✕
                 </button>
                 <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} font-semibold text-[#111111]`}>
-                  <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                  <div className="flex-1 min-w-0">
                     <input
                       type="text"
                       value={item.title}
@@ -909,11 +908,6 @@ export const WordDocumentCanvas: React.FC = () => {
                       placeholder={t('canvas.projectTitlePlaceholder', 'Tên dự án...')}
                       className="font-bold text-xs sm:text-sm bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full"
                     />
-                    {item.link && (
-                      <a href={item.link} target="_blank" rel="noreferrer" className="text-blue-500 hover:text-blue-700 shrink-0">
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
                   </div>
                   <WordAutoInput
                     value={item.role}

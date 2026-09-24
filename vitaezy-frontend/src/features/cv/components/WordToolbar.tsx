@@ -289,6 +289,8 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
 
   return (
     <div
+      role="toolbar"
+      aria-label={t('editor.toolbarAriaLabel', 'Thanh công cụ định dạng CV')}
       className={
         isDocked
           ? "w-full bg-white border-b border-gray-200/90 shadow-2xs shrink-0 z-20 no-print"
@@ -298,7 +300,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
       {/* Top Menu Ribbon Bar */}
       <div
         className={`flex items-center justify-between gap-2 text-xs overflow-x-auto no-scrollbar flex-nowrap ${
-          isDocked ? "px-3 sm:px-6 py-1.5 border-b border-gray-100" : "px-3 py-2 border-b border-[#EAEAEA]"
+          isDocked ? "px-3 sm:px-6 py-1.5 border-b border-gray-100" : "px-3 py-2 border-b border-[#EAEAEA] rounded-t-2xl"
         }`}
       >
         {/* Left section: Document style & presets */}
@@ -306,27 +308,38 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
           {/* Preset Selector Dropdown */}
           <div className="relative" ref={professionMenuRef}>
             <button
+              type="button"
               onClick={() => setIsProfessionMenuOpen(!isProfessionMenuOpen)}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EAEAEA] bg-[#F7F6F3] hover:bg-[#EAEAEA] transition-colors font-medium text-[#111111]"
+              aria-haspopup="listbox"
+              aria-expanded={isProfessionMenuOpen}
+              aria-label={t('editor.selectProfessionAria', 'Chọn mẫu ngành nghề')}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EAEAEA] bg-[#F7F6F3] hover:bg-[#EAEAEA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors font-medium text-[#111111]"
             >
-              <span>{t('editor.professionPrefix', 'Ngành: ')}<strong>{PROFESSIONS[profession].title}</strong></span>
+              <span>{t('editor.professionPrefix', 'Ngành: ')}<strong>{t(`templates.${profession.toLowerCase()}`, PROFESSIONS[profession].title)}</strong></span>
               <ChevronDown className="w-3.5 h-3.5 opacity-60" />
             </button>
 
             {isProfessionMenuOpen && (
-              <div className="absolute left-0 mt-1.5 w-64 bg-white border border-[#EAEAEA] rounded-xl shadow-lg p-1.5 z-50">
+              <div
+                role="listbox"
+                aria-label={t('editor.selectProfessionAria', 'Chọn mẫu ngành nghề')}
+                className="absolute left-0 mt-1.5 w-64 bg-white border border-[#EAEAEA] rounded-xl shadow-lg p-1.5 z-50 animate-in fade-in-50 zoom-in-95"
+              >
                 {(Object.keys(PROFESSIONS) as ProfessionType[]).map((pKey) => (
                   <button
                     key={pKey}
+                    type="button"
+                    role="option"
+                    aria-selected={profession === pKey}
                     onClick={() => {
                       setProfession(pKey);
                       setIsProfessionMenuOpen(false);
                     }}
-                    className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors flex flex-col ${
+                    className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                       profession === pKey ? 'bg-[#F7F6F3] font-semibold text-[#111111]' : 'hover:bg-[#FBFBFA] text-[#787774]'
                     }`}
                   >
-                    <span className="font-medium text-[#111111]">{PROFESSIONS[pKey].title}</span>
+                    <span className="font-medium text-[#111111]">{t(`templates.${pKey.toLowerCase()}`, PROFESSIONS[pKey].title)}</span>
                     <span className="text-[10px] text-[#787774] mt-0.5">{PROFESSIONS[pKey].badge}</span>
                   </button>
                 ))}
@@ -339,8 +352,12 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
           {/* Add Component Menu */}
           <div className="relative" ref={componentMenuRef}>
             <button
+              type="button"
               onClick={() => setIsComponentMenuOpen(!isComponentMenuOpen)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111111] text-white hover:bg-[#2A2A2A] transition-colors font-medium"
+              aria-haspopup="menu"
+              aria-expanded={isComponentMenuOpen}
+              aria-label={t('editor.insertBlockAria', 'Chèn khối nội dung vào CV')}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111111] text-white hover:bg-[#2A2A2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors font-medium"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{t('editor.insertBlock', 'Chèn Khối Nội Dung')}</span>
@@ -348,7 +365,11 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
             </button>
 
             {isComponentMenuOpen && (
-              <div className="absolute left-0 mt-1.5 w-56 bg-white border border-[#EAEAEA] rounded-xl shadow-lg p-1.5 z-50 space-y-0.5 text-xs">
+              <div
+                role="menu"
+                aria-label={t('editor.selectCvComponent', 'Chọn thành phần CV:')}
+                className="absolute left-0 mt-1.5 w-56 bg-white border border-[#EAEAEA] rounded-xl shadow-lg p-1.5 z-50 space-y-0.5 text-xs animate-in fade-in-50 zoom-in-95"
+              >
                 <div className="px-2.5 py-1 text-[10px] uppercase font-bold text-[#787774] tracking-wider">
                   {t('editor.selectCvComponent', 'Chọn thành phần CV:')}
                 </div>
@@ -474,315 +495,340 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
       {/* Formatting & Word Controls Bar (Second Ribbon) */}
       {!isRibbonCollapsed && (
         <div
-          className={`flex items-center justify-between gap-2 text-xs bg-[#FBFBFA] overflow-x-auto no-scrollbar flex-nowrap transition-all duration-150 animate-in fade-in-50 ${
-            isDocked ? "px-3 sm:px-6 py-1" : "px-3 py-1.5"
+          className={`flex items-center justify-between gap-2 text-xs bg-[#FBFBFA] transition-all duration-150 animate-in fade-in-50 ${
+            isDocked ? "px-3 sm:px-6 py-1" : "px-3 py-1.5 rounded-b-2xl"
           }`}
         >
-          {/* Font controls */}
-          <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
-          {/* Font Family Selector */}
-          <select
-            value={docFont}
-            onChange={(e) => setDocFont(e.target.value as WordFont)}
-            className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus:outline-none"
-          >
-            <option value="serif">{t('editor.fontSerif', 'Phông: Editorial Serif (Newsreader)')}</option>
-            <option value="sans">{t('editor.fontSans', 'Phông: Geometric Sans (Plus Jakarta)')}</option>
-            <option value="mono">{t('editor.fontMono', 'Phông: Technical Mono (JetBrains)')}</option>
-          </select>
+          {/* Left: Scrollable Formatting Controls container */}
+          <div className="flex-1 min-w-0 overflow-x-auto no-scrollbar touch-pan-x overscroll-x-contain">
+            <div className="flex items-center gap-1.5 w-max py-0.5">
+              {/* Font Family Selector */}
+              <select
+                value={docFont}
+                onChange={(e) => setDocFont(e.target.value as WordFont)}
+                className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 max-w-[145px]"
+                title={t('editor.fontTitle', 'Phông chữ văn bản')}
+                aria-label={t('editor.fontTitle', 'Phông chữ văn bản')}
+              >
+                <option value="serif">{t('editor.fontSerif', 'Newsreader (Serif)')}</option>
+                <option value="sans">{t('editor.fontSans', 'Plus Jakarta (Sans)')}</option>
+                <option value="mono">{t('editor.fontMono', 'JetBrains (Mono)')}</option>
+              </select>
 
-          {/* Font Size */}
-          <select
-            value={docFontSize}
-            onChange={(e) => setDocFontSize(e.target.value as WordFontSize)}
-            className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus:outline-none"
-          >
-            <option value="10pt">{t('editor.size10pt', 'Cỡ: 10pt (Nhỏ gọn)')}</option>
-            <option value="11pt">{t('editor.size11pt', 'Cỡ: 11pt (Chuẩn Word)')}</option>
-            <option value="12pt">{t('editor.size12pt', 'Cỡ: 12pt (Rộng rãi)')}</option>
-          </select>
+              {/* Font Size */}
+              <select
+                value={docFontSize}
+                onChange={(e) => setDocFontSize(e.target.value as WordFontSize)}
+                className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 max-w-[115px]"
+                title={t('editor.sizeTitle', 'Cỡ chữ')}
+                aria-label={t('editor.sizeTitle', 'Cỡ chữ')}
+              >
+                <option value="10pt">{t('editor.size10pt', '10pt (Nhỏ gọn)')}</option>
+                <option value="11pt">{t('editor.size11pt', '11pt (Chuẩn Word)')}</option>
+                <option value="12pt">{t('editor.size12pt', '12pt (Rộng rãi)')}</option>
+              </select>
 
-          <div className="h-4 w-px bg-[#EAEAEA] mx-1" />
+              <div className="h-4 w-px bg-[#EAEAEA] mx-0.5 shrink-0" />
 
-          {/* Alignment */}
-          <div className="flex items-center border border-[#EAEAEA] rounded-md overflow-hidden bg-white">
-            <button
-              onClick={() => setDocAlign('left')}
-              className={`p-1.5 transition-colors ${docAlign === 'left' ? 'bg-[#EAEAEA] text-[#111111]' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
-              title={t('editor.alignLeft', 'Căn trái')}
-            >
-              <AlignLeft className="w-3 h-3" />
-            </button>
-            <button
-              onClick={() => setDocAlign('center')}
-              className={`p-1.5 transition-colors ${docAlign === 'center' ? 'bg-[#EAEAEA] text-[#111111]' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
-              title={t('editor.alignCenter', 'Căn giữa')}
-            >
-              <AlignCenter className="w-3 h-3" />
-            </button>
-            <button
-              onClick={() => setDocAlign('justify')}
-              className={`p-1.5 transition-colors ${docAlign === 'justify' ? 'bg-[#EAEAEA] text-[#111111]' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
-              title={t('editor.alignJustify', 'Căn đều 2 bên')}
-            >
-              <AlignJustify className="w-3 h-3" />
-            </button>
-          </div>
-
-          <div className="h-4 w-px bg-[#EAEAEA] mx-1" />
-
-          {/* Layout Column Toggle */}
-          <div className="flex items-center border border-[#EAEAEA] rounded-md overflow-hidden bg-white text-[11px]">
-            <button
-              onClick={() => setDocLayout('single')}
-              className={`px-2 py-1 transition-colors ${docLayout === 'single' ? 'bg-[#111111] text-white font-semibold' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
-            >
-              {t('editor.layoutSingle', '1 Cột (ATS)')}
-            </button>
-            <button
-              onClick={() => setDocLayout('two-column')}
-              className={`px-2 py-1 transition-colors flex items-center gap-1 ${docLayout === 'two-column' ? 'bg-[#111111] text-white font-semibold' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
-            >
-              <Columns className="w-3 h-3" />
-              <span>{t('editor.layoutTwoColumn', '2 Cột Modern')}</span>
-            </button>
-          </div>
-
-          {/* Margins */}
-          <select
-            value={docMargins}
-            onChange={(e) => setDocMargins(e.target.value as WordMargins)}
-            className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus:outline-none"
-          >
-            <option value="normal">{t('editor.marginNormal', 'Lề: Chuẩn (2.0 cm)')}</option>
-            <option value="narrow">{t('editor.marginNarrow', 'Lề: Hẹp (1.2 cm)')}</option>
-            <option value="wide">{t('editor.marginWide', 'Lề: Rộng (2.5 cm)')}</option>
-          </select>
-
-          {/* Section Spacing */}
-          <select
-            value={sectionSpacing}
-            onChange={(e) => setSectionSpacing(e.target.value as WordSectionSpacing)}
-            className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus:outline-none"
-            title={t('editor.sectionSpacingTitle', 'Khoảng cách giữa các khối (Section spacing)')}
-          >
-            <option value="compact">{t('editor.spacingCompact', 'Giãn khối: Gọn (10px)')}</option>
-            <option value="normal">{t('editor.spacingNormal', 'Giãn khối: Chuẩn (16px)')}</option>
-            <option value="relaxed">{t('editor.spacingRelaxed', 'Giãn khối: Rộng (24px)')}</option>
-          </select>
-
-          {/* Custom Top/Bottom Margin Adjuster Button & Popover */}
-          <div className="relative flex items-center gap-1.5" ref={marginPopoverRef}>
-            <button
-              onClick={() => setIsMarginPopoverOpen(!isMarginPopoverOpen)}
-              className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white hover:bg-slate-50 text-[#111111] text-xs font-medium flex items-center gap-1.5 transition-colors shadow-2xs"
-              title={t('editor.customMarginsTooltip', 'Tùy chỉnh khoảng cách lề trên và lề dưới (cm / px)')}
-            >
-              <ArrowUpDown className="w-3.5 h-3.5 text-blue-600" />
-              <span>{t('editor.customMargins', 'Căn lề trên/dưới')}</span>
-              <span className="text-[10px] text-blue-700 font-mono bg-blue-50 px-1 py-0.5 rounded font-semibold border border-blue-200/60">
-                {(docMarginTop / 37.8).toFixed(1)}/{(docMarginBottom / 37.8).toFixed(1)} cm
-              </span>
-            </button>
-
-            {/* Quick Auto-Fit Page Button */}
-            <button
-              onClick={handleAutoFitPage}
-              className="h-7 px-2 border border-blue-200 rounded-md bg-blue-50/80 hover:bg-blue-100 text-blue-700 text-xs font-medium flex items-center gap-1 transition-colors shadow-2xs"
-              title={t('editor.autoFitA4Tooltip', 'Tự động căn chỉnh lề và khoảng cách khối để vừa vặn khổ A4, không thừa khoảng cách đáy')}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-              <span>{t('editor.autoFitA4', 'Tối ưu lề A4')}</span>
-            </button>
-
-            {isMarginPopoverOpen && (
-              <div className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-80 bg-white border border-slate-300 rounded-xl shadow-2xl p-4 z-50 text-slate-800 animate-in fade-in zoom-in-95 space-y-4">
-                <div className="flex items-center justify-between border-b pb-2">
-                  <div className="flex items-center gap-1.5 font-bold text-xs text-slate-900">
-                    <Sliders className="w-4 h-4 text-blue-600" />
-                    <span>{t('editor.marginModalTitle', 'Căn khoảng cách lề Trên & Dưới (Word)')}</span>
-                  </div>
-                  <button
-                    onClick={() => setIsMarginPopoverOpen(false)}
-                    className="text-slate-400 hover:text-slate-700 p-0.5"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* 1. TOP MARGIN */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-700">{t('editor.topMarginLabel', 'Lề Trên (Top Margin):')}</span>
-                    <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                      {(docMarginTop / 37.8).toFixed(1)} cm ({docMarginTop}px)
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="36"
-                    max="130"
-                    step="2"
-                    value={docMarginTop}
-                    onChange={(e) => setDocMarginTop(Number(e.target.value))}
-                    className="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg"
-                  />
-                  <div className="flex items-center gap-1">
-                    {[
-                      { label: '1.0 cm', val: 38 },
-                      { label: '1.5 cm', val: 56 },
-                      { label: '2.0 cm', val: 76 },
-                      { label: '2.2 cm', val: 84 },
-                      { label: '2.5 cm', val: 96 },
-                    ].map((p) => (
-                      <button
-                        key={p.label}
-                        onClick={() => setDocMarginTop(p.val)}
-                        className={`flex-1 py-1 rounded text-[10px] font-medium border transition-colors ${
-                          Math.abs(docMarginTop - p.val) <= 4
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 2. BOTTOM MARGIN */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-700">{t('editor.bottomMarginLabel', 'Lề Dưới (Bottom Margin):')}</span>
-                    <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                      {(docMarginBottom / 37.8).toFixed(1)} cm ({docMarginBottom}px)
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min="36"
-                    max="130"
-                    step="2"
-                    value={docMarginBottom}
-                    onChange={(e) => setDocMarginBottom(Number(e.target.value))}
-                    className="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg"
-                  />
-                  <div className="flex items-center gap-1">
-                    {[
-                      { label: '1.0 cm', val: 38 },
-                      { label: '1.5 cm', val: 56 },
-                      { label: '2.0 cm', val: 76 },
-                      { label: '2.2 cm', val: 84 },
-                      { label: '2.5 cm', val: 96 },
-                    ].map((p) => (
-                      <button
-                        key={p.label}
-                        onClick={() => setDocMarginBottom(p.val)}
-                        className={`flex-1 py-1 rounded text-[10px] font-medium border transition-colors ${
-                          Math.abs(docMarginBottom - p.val) <= 4
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Quick 1-click Presets */}
-                <div className="pt-2 border-t space-y-1.5">
-                  <div className="text-[11px] font-semibold text-slate-700">{t('editor.smartPresetsLabel', 'Mẫu lề thông minh (1-Click):')}</div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <button
-                      onClick={() => {
-                        setDocMargins('narrow');
-                        setDocMarginTop(48);
-                        setDocMarginBottom(48);
-                        setSectionSpacing('compact');
-                        setIsMarginPopoverOpen(false);
-                        notify.success(t('editor.presetAppliedFit', 'Đã áp dụng mẫu: Khít A4 (1.2 cm, Giãn khối gọn)'));
-                      }}
-                      className="text-left p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-[11px] transition-colors"
-                    >
-                      <div className="font-semibold text-slate-800">{t('editor.presetFitA4', 'Khít A4 (1.2 cm)')}</div>
-                      <div className="text-[9px] text-slate-500">{t('editor.presetFitA4Desc', 'Giãn gọn 10px, tối ưu 1 trang')}</div>
-                    </button>
-                    <button
-                      onClick={() => {
-                        setDocMargins('normal');
-                        setDocMarginTop(84);
-                        setDocMarginBottom(84);
-                        setSectionSpacing('normal');
-                        setIsMarginPopoverOpen(false);
-                        notify.success(t('editor.presetAppliedWord', 'Đã áp dụng mẫu: Chuẩn Word (2.2 cm, Giãn chuẩn 16px)'));
-                      }}
-                      className="text-left p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-[11px] transition-colors"
-                    >
-                      <div className="font-semibold text-slate-800">{t('editor.presetWord', 'Chuẩn Word (2.2 cm)')}</div>
-                      <div className="text-[9px] text-slate-500">{t('editor.presetWordDesc', 'Lề 2.2cm, giãn chuẩn 16px')}</div>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Action buttons */}
-                <div className="flex items-center justify-between pt-2 border-t text-xs">
-                  <button
-                    onClick={() => {
-                      setDocMarginBottom(docMarginTop);
-                    }}
-                    className="text-blue-600 hover:text-blue-800 font-medium text-[11px]"
-                  >
-                    {t('editor.syncBottomWithTop', 'Đồng bộ Lề dưới = Lề trên')}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setDocMarginTop(84);
-                      setDocMarginBottom(84);
-                    }}
-                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-medium text-[11px]"
-                  >
-                    {t('editor.resetToStandard', 'Về chuẩn (2.2 cm)')}
-                  </button>
-                </div>
+              {/* Alignment */}
+              <div className="flex items-center border border-[#EAEAEA] rounded-md overflow-hidden bg-white shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setDocAlign('left')}
+                  className={`p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${docAlign === 'left' ? 'bg-[#EAEAEA] text-[#111111]' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
+                  title={t('editor.alignLeft', 'Căn trái')}
+                  aria-label={t('editor.alignLeft', 'Căn trái')}
+                >
+                  <AlignLeft className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDocAlign('center')}
+                  className={`p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${docAlign === 'center' ? 'bg-[#EAEAEA] text-[#111111]' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
+                  title={t('editor.alignCenter', 'Căn giữa')}
+                  aria-label={t('editor.alignCenter', 'Căn giữa')}
+                >
+                  <AlignCenter className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDocAlign('justify')}
+                  className={`p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${docAlign === 'justify' ? 'bg-[#EAEAEA] text-[#111111]' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
+                  title={t('editor.alignJustify', 'Căn đều 2 bên')}
+                  aria-label={t('editor.alignJustify', 'Căn đều 2 bên')}
+                >
+                  <AlignJustify className="w-3 h-3" />
+                </button>
               </div>
-            )}
+
+              <div className="h-4 w-px bg-[#EAEAEA] mx-0.5 shrink-0" />
+
+              {/* Layout Column Toggle */}
+              <div className="flex items-center border border-[#EAEAEA] rounded-md overflow-hidden bg-white text-[11px] shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setDocLayout('single')}
+                  className={`px-2 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${docLayout === 'single' ? 'bg-[#111111] text-white font-semibold' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
+                >
+                  {t('editor.layoutSingle', '1 Cột (ATS)')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDocLayout('two-column')}
+                  className={`px-2 py-1 transition-colors flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${docLayout === 'two-column' ? 'bg-[#111111] text-white font-semibold' : 'text-[#787774] hover:bg-[#F7F6F3]'}`}
+                >
+                  <Columns className="w-3 h-3" />
+                  <span>{t('editor.layoutTwoColumn', '2 Cột Modern')}</span>
+                </button>
+              </div>
+
+              {/* Margins */}
+              <select
+                value={docMargins}
+                onChange={(e) => setDocMargins(e.target.value as WordMargins)}
+                className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 max-w-[115px] shrink-0"
+                title={t('editor.marginTitle', 'Căn lề trang')}
+                aria-label={t('editor.marginTitle', 'Căn lề trang')}
+              >
+                <option value="normal">{t('editor.marginNormal', 'Chuẩn (2.0 cm)')}</option>
+                <option value="narrow">{t('editor.marginNarrow', 'Hẹp (1.2 cm)')}</option>
+                <option value="wide">{t('editor.marginWide', 'Rộng (2.5 cm)')}</option>
+              </select>
+
+              {/* Section Spacing */}
+              <select
+                value={sectionSpacing}
+                onChange={(e) => setSectionSpacing(e.target.value as WordSectionSpacing)}
+                className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 max-w-[110px] shrink-0"
+                title={t('editor.sectionSpacingTitle', 'Khoảng cách giữa các khối (Section spacing)')}
+                aria-label={t('editor.sectionSpacingTitle', 'Khoảng cách giữa các khối')}
+              >
+                <option value="compact">{t('editor.spacingCompact', 'Gọn (10px)')}</option>
+                <option value="normal">{t('editor.spacingNormal', 'Chuẩn (16px)')}</option>
+                <option value="relaxed">{t('editor.spacingRelaxed', 'Rộng (24px)')}</option>
+              </select>
+
+              {/* Custom Top/Bottom Margin Adjuster Button & Popover */}
+              <div className="relative flex items-center gap-1.5 shrink-0" ref={marginPopoverRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsMarginPopoverOpen(!isMarginPopoverOpen)}
+                  aria-haspopup="dialog"
+                  aria-expanded={isMarginPopoverOpen}
+                  aria-label={t('editor.customMarginsTooltip', 'Tùy chỉnh khoảng cách lề trên và lề dưới')}
+                  className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white hover:bg-slate-50 text-[#111111] text-xs font-medium flex items-center gap-1.5 transition-colors shadow-2xs shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  title={t('editor.customMarginsTooltip', 'Tùy chỉnh khoảng cách lề trên và lề dưới (cm / px)')}
+                >
+                  <ArrowUpDown className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <span className="text-[10px] text-blue-700 font-mono bg-blue-50 px-1 py-0.5 rounded font-semibold border border-blue-200/60">
+                    {(docMarginTop / 37.8).toFixed(1)}/{(docMarginBottom / 37.8).toFixed(1)} cm
+                  </span>
+                </button>
+
+                {/* Quick Auto-Fit Page Button */}
+                <button
+                  type="button"
+                  onClick={handleAutoFitPage}
+                  className="h-7 px-2 border border-blue-200 rounded-md bg-blue-50/80 hover:bg-blue-100 text-blue-700 text-xs font-medium flex items-center gap-1 transition-colors shadow-2xs shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  title={t('editor.autoFitA4Tooltip', 'Tự động căn chỉnh lề và khoảng cách khối để vừa vặn khổ A4, không thừa khoảng cách đáy')}
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <span>{t('editor.autoFitA4', 'Tối ưu lề A4')}</span>
+                </button>
+
+                {isMarginPopoverOpen && (
+                  <div
+                    role="dialog"
+                    aria-label={t('editor.marginModalTitle', 'Căn khoảng cách lề Trên & Dưới (Word)')}
+                    className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-80 bg-white border border-slate-300 rounded-xl shadow-2xl p-4 z-50 text-slate-800 animate-in fade-in zoom-in-95 space-y-4"
+                  >
+                    <div className="flex items-center justify-between border-b pb-2">
+                      <div className="flex items-center gap-1.5 font-bold text-xs text-slate-900">
+                        <Sliders className="w-4 h-4 text-blue-600" />
+                        <span>{t('editor.marginModalTitle', 'Căn khoảng cách lề Trên & Dưới (Word)')}</span>
+                      </div>
+                      <button
+                        onClick={() => setIsMarginPopoverOpen(false)}
+                        className="text-slate-400 hover:text-slate-700 p-0.5"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    {/* 1. TOP MARGIN */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-slate-700">{t('editor.topMarginLabel', 'Lề Trên (Top Margin):')}</span>
+                        <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                          {(docMarginTop / 37.8).toFixed(1)} cm ({docMarginTop}px)
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="36"
+                        max="130"
+                        step="2"
+                        value={docMarginTop}
+                        onChange={(e) => setDocMarginTop(Number(e.target.value))}
+                        className="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg"
+                      />
+                      <div className="flex items-center gap-1">
+                        {[
+                          { label: '1.0 cm', val: 38 },
+                          { label: '1.5 cm', val: 56 },
+                          { label: '2.0 cm', val: 76 },
+                          { label: '2.2 cm', val: 84 },
+                          { label: '2.5 cm', val: 96 },
+                        ].map((p) => (
+                          <button
+                            key={p.label}
+                            onClick={() => setDocMarginTop(p.val)}
+                            className={`flex-1 py-1 rounded text-[10px] font-medium border transition-colors ${
+                              Math.abs(docMarginTop - p.val) <= 4
+                                ? 'bg-blue-600 text-white border-blue-600'
+                                : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
+                            }`}
+                          >
+                            {p.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* 2. BOTTOM MARGIN */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-slate-700">{t('editor.bottomMarginLabel', 'Lề Dưới (Bottom Margin):')}</span>
+                        <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                          {(docMarginBottom / 37.8).toFixed(1)} cm ({docMarginBottom}px)
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="36"
+                        max="130"
+                        step="2"
+                        value={docMarginBottom}
+                        onChange={(e) => setDocMarginBottom(Number(e.target.value))}
+                        className="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg"
+                      />
+                      <div className="flex items-center gap-1">
+                        {[
+                          { label: '1.0 cm', val: 38 },
+                          { label: '1.5 cm', val: 56 },
+                          { label: '2.0 cm', val: 76 },
+                          { label: '2.2 cm', val: 84 },
+                          { label: '2.5 cm', val: 96 },
+                        ].map((p) => (
+                          <button
+                            key={p.label}
+                            onClick={() => setDocMarginBottom(p.val)}
+                            className={`flex-1 py-1 rounded text-[10px] font-medium border transition-colors ${
+                              Math.abs(docMarginBottom - p.val) <= 4
+                                ? 'bg-blue-600 text-white border-blue-600'
+                                : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
+                            }`}
+                          >
+                            {p.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Quick 1-click Presets */}
+                    <div className="pt-2 border-t space-y-1.5">
+                      <div className="text-[11px] font-semibold text-slate-700">{t('editor.smartPresetsLabel', 'Mẫu lề thông minh (1-Click):')}</div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          onClick={() => {
+                            setDocMargins('narrow');
+                            setDocMarginTop(48);
+                            setDocMarginBottom(48);
+                            setSectionSpacing('compact');
+                            setIsMarginPopoverOpen(false);
+                            notify.success(t('editor.presetAppliedFit', 'Đã áp dụng mẫu: Khít A4 (1.2 cm, Giãn khối gọn)'));
+                          }}
+                          className="text-left p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-[11px] transition-colors"
+                        >
+                          <div className="font-semibold text-slate-800">{t('editor.presetFitA4', 'Khít A4 (1.2 cm)')}</div>
+                          <div className="text-[9px] text-slate-500">{t('editor.presetFitA4Desc', 'Giãn gọn 10px, tối ưu 1 trang')}</div>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setDocMargins('normal');
+                            setDocMarginTop(84);
+                            setDocMarginBottom(84);
+                            setSectionSpacing('normal');
+                            setIsMarginPopoverOpen(false);
+                            notify.success(t('editor.presetAppliedWord', 'Đã áp dụng mẫu: Chuẩn Word (2.2 cm, Giãn chuẩn 16px)'));
+                          }}
+                          className="text-left p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-[11px] transition-colors"
+                        >
+                          <div className="font-semibold text-slate-800">{t('editor.presetWord', 'Chuẩn Word (2.2 cm)')}</div>
+                          <div className="text-[9px] text-slate-500">{t('editor.presetWordDesc', 'Lề 2.2cm, giãn chuẩn 16px')}</div>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Action buttons */}
+                    <div className="flex items-center justify-between pt-2 border-t text-xs">
+                      <button
+                        onClick={() => {
+                          setDocMarginBottom(docMarginTop);
+                        }}
+                        className="text-blue-600 hover:text-blue-800 font-medium text-[11px]"
+                      >
+                        {t('editor.syncBottomWithTop', 'Đồng bộ Lề dưới = Lề trên')}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setDocMarginTop(84);
+                          setDocMarginBottom(84);
+                        }}
+                        className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-medium text-[11px]"
+                      >
+                        {t('editor.resetToStandard', 'Về chuẩn (2.2 cm)')}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Fixed & Separated Ruler & Zoom Controls (CAN NEVER OVERLAP) */}
+          <div className="flex items-center gap-2 shrink-0 pl-2.5 border-l border-[#EAEAEA] bg-[#FBFBFA]">
+            <label className="flex items-center gap-1 text-[11px] text-[#787774] cursor-pointer select-none shrink-0">
+              <input
+                type="checkbox"
+                checked={showRuler}
+                onChange={(e) => setShowRuler(e.target.checked)}
+                className="rounded border-[#EAEAEA] text-[#111111] focus:ring-0"
+              />
+              <span>{t('editor.ruler', 'Thước kẻ')}</span>
+            </label>
+
+            <div className="flex items-center border border-[#EAEAEA] rounded-md overflow-hidden bg-white shrink-0">
+              <button
+                type="button"
+                onClick={() => setZoomLevel(Math.max(80, zoomLevel - 10))}
+                className="p-1.5 text-[#787774] hover:bg-[#F7F6F3]"
+                title={t('editor.zoomOut', 'Thu nhỏ')}
+              >
+                <ZoomOut className="w-3 h-3" />
+              </button>
+              <span className="px-1.5 text-[11px] font-mono text-[#111111]">{zoomLevel}%</span>
+              <button
+                type="button"
+                onClick={() => setZoomLevel(Math.min(130, zoomLevel + 10))}
+                className="p-1.5 text-[#787774] hover:bg-[#F7F6F3]"
+                title={t('editor.zoomIn', 'Phóng to')}
+              >
+                <ZoomIn className="w-3 h-3" />
+              </button>
+            </div>
           </div>
         </div>
-
-        {/* Ruler toggle & Zoom controls */}
-        <div className="flex items-center gap-2 shrink-0 flex-nowrap">
-          <label className="flex items-center gap-1 text-[11px] text-[#787774] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={showRuler}
-              onChange={(e) => setShowRuler(e.target.checked)}
-              className="rounded border-[#EAEAEA] text-[#111111] focus:ring-0"
-            />
-            <span>{t('editor.ruler', 'Thước kẻ')}</span>
-          </label>
-
-          <div className="flex items-center border border-[#EAEAEA] rounded-md overflow-hidden bg-white">
-            <button
-              type="button"
-              onClick={() => setZoomLevel(Math.max(80, zoomLevel - 10))}
-              className="p-1.5 text-[#787774] hover:bg-[#F7F6F3]"
-              title={t('editor.zoomOut', 'Thu nhỏ')}
-            >
-              <ZoomOut className="w-3 h-3" />
-            </button>
-            <span className="px-1.5 text-[11px] font-mono text-[#111111]">{zoomLevel}%</span>
-            <button
-              type="button"
-              onClick={() => setZoomLevel(Math.min(130, zoomLevel + 10))}
-              className="p-1.5 text-[#787774] hover:bg-[#F7F6F3]"
-              title={t('editor.zoomIn', 'Phóng to')}
-            >
-              <ZoomIn className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-      </div>
       )}
     </div>
   );
