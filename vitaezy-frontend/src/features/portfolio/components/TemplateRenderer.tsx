@@ -1,7 +1,7 @@
 import React from 'react';
 import { Section, Template, ThemeConfig } from '@/types';
 import { SectionRenderer } from './SectionRenderer';
-import { Sparkles, Briefcase, GraduationCap, Terminal } from 'lucide-react';
+import { GraduationCap, Terminal } from 'lucide-react';
 import { isColorDark } from '../utils/themeUtils';
 import { FormattedDescription } from './FormattedDescription';
 
@@ -187,16 +187,6 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                 <Terminal size={13} style={{ color: primaryColor }} />
                 <span>dev.vitaezy.io ~ {candidateName.toLowerCase().replace(/\s+/g, '-')} (bash)</span>
               </div>
-              <div 
-                className="text-[11px] font-bold px-2 py-0.5 rounded border hidden sm:block"
-                style={{
-                  color: primaryColor,
-                  borderColor: 'color-mix(in srgb, var(--theme-primary) 30%, transparent)',
-                  backgroundColor: 'color-mix(in srgb, var(--theme-primary) 10%, transparent)',
-                }}
-              >
-                [TECH / TERMINAL]
-              </div>
             </div>
 
             {/* Terminal CLI Header Body */}
@@ -266,16 +256,6 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
 
             {/* Traditional Executive Header */}
             <header className="p-6 sm:p-10 border-b border-inherit text-center bg-black/5 dark:bg-white/5">
-              <div 
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider mb-3 border"
-                style={{
-                  backgroundColor: 'color-mix(in srgb, var(--theme-primary) 12%, transparent)',
-                  color: primaryColor,
-                  borderColor: 'color-mix(in srgb, var(--theme-primary) 30%, transparent)',
-                }}
-              >
-                <Briefcase size={12} /> Executive Profile (ATS Compliant)
-              </div>
               <h1 className="font-heading text-3xl sm:text-4xl font-extrabold uppercase tracking-wider mb-2">
                 {candidateName}
               </h1>
@@ -362,10 +342,6 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                     ))}
                 </div>
               </div>
-
-              <div className="text-[11px] text-slate-400 pt-6 border-t border-slate-800 font-mono mt-8">
-                Executive Profile Portfolio
-              </div>
             </aside>
 
             {/* Right Main Body: Experience & Projects */}
@@ -405,17 +381,6 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
           <div className={`${cardSurfaceClass} backdrop-blur-md rounded-3xl shadow-xl p-6 sm:p-10 border`}>
             {/* Creative Header */}
             <header className="mb-10 text-center pb-8 border-b border-inherit">
-              <div 
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider mb-4 shadow-2xs border"
-                style={{
-                  backgroundColor: 'color-mix(in srgb, var(--theme-primary) 12%, transparent)',
-                  color: primaryColor,
-                  borderColor: 'color-mix(in srgb, var(--theme-primary) 25%, transparent)',
-                }}
-              >
-                <Sparkles size={13} /> Creative Portfolio
-              </div>
-
               {/* Show photo ONLY if CV actually has a photo */}
               {shouldShowPhoto && (
                 <div className="mb-4 inline-block relative group">
@@ -543,9 +508,6 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
             {/* Minimalist Studio Header */}
             <header className="mb-10 pb-6 border-b border-inherit flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div className="border-l-4 pl-4 sm:pl-5 space-y-1" style={{ borderColor: primaryColor }}>
-                <span className="text-[11px] font-mono uppercase tracking-wider opacity-60 block">
-                  Curated Portfolio
-                </span>
                 <h1 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight">
                   {candidateName}
                 </h1>
