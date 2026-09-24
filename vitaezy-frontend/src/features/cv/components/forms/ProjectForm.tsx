@@ -64,7 +64,7 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({ section, onChange }) =
           <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
               <FolderGit2 size={14} className="text-blue-600" />
-              <span>{item.title || item.name || `Dự án #${idx + 1}`}</span>
+              <span>{item.title || item.name || `${t('forms.projectPrefix', 'Dự án')} #${idx + 1}`}</span>
             </div>
             {items.length > 1 && (
               <button

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   GripVertical, 
   ArrowUp, 
@@ -46,6 +47,8 @@ export const FloatingSectionToolbar: React.FC<FloatingSectionToolbarProps> = ({
   onAiPolish,
   className = '',
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div 
       className={`flex items-center gap-1 bg-white/95 backdrop-blur-md border border-gray-200/90 rounded-xl shadow-md p-1 select-none transition-all ${className}`}
@@ -58,8 +61,8 @@ export const FloatingSectionToolbar: React.FC<FloatingSectionToolbarProps> = ({
           {...dragAttributes}
           {...dragListeners}
           className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg cursor-grab active:cursor-grabbing transition-colors"
-          title="Kéo thả để đổi thứ tự khối"
-          aria-label="Kéo thả khối"
+          title={t('sectionBlock.dragTooltip', 'Kéo thả để đổi thứ tự khối')}
+          aria-label={t('sectionBlock.dragTooltip', 'Kéo thả khối')}
         >
           <GripVertical size={16} />
         </button>
@@ -76,7 +79,7 @@ export const FloatingSectionToolbar: React.FC<FloatingSectionToolbarProps> = ({
               ? 'text-gray-500 hover:text-gray-900 hover:bg-gray-100' 
               : 'text-gray-300 cursor-not-allowed'
           }`}
-          title="Di chuyển lên trên"
+          title={t('sectionBlock.moveUp', 'Di chuyển lên trên')}
         >
           <ArrowUp size={14} />
         </button>
@@ -92,7 +95,7 @@ export const FloatingSectionToolbar: React.FC<FloatingSectionToolbarProps> = ({
               ? 'text-gray-500 hover:text-gray-900 hover:bg-gray-100' 
               : 'text-gray-300 cursor-not-allowed'
           }`}
-          title="Di chuyển xuống dưới"
+          title={t('sectionBlock.moveDown', 'Di chuyển xuống dưới')}
         >
           <ArrowDown size={14} />
         </button>
@@ -106,7 +109,7 @@ export const FloatingSectionToolbar: React.FC<FloatingSectionToolbarProps> = ({
           type="button"
           onClick={onAiPolish}
           className="p-1.5 text-purple-600 hover:text-purple-800 hover:bg-purple-50 rounded-lg transition-colors flex items-center gap-1"
-          title="AI tối ưu & gợi ý nội dung khối này"
+          title={t('sectionBlock.aiPolish', 'AI tối ưu & gợi ý nội dung khối này')}
         >
           <Sparkles size={14} />
         </button>
@@ -118,7 +121,7 @@ export const FloatingSectionToolbar: React.FC<FloatingSectionToolbarProps> = ({
           type="button"
           onClick={onDuplicate}
           className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
-          title="Nhân bản khối này"
+          title={t('sectionBlock.duplicate', 'Nhân bản khối này')}
         >
           <Copy size={14} />
         </button>
@@ -134,7 +137,7 @@ export const FloatingSectionToolbar: React.FC<FloatingSectionToolbarProps> = ({
               ? 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
               : 'text-amber-600 bg-amber-50 hover:bg-amber-100'
           }`}
-          title={section.visible ? 'Ẩn khỏi CV' : 'Hiện lại trong CV'}
+          title={section.visible ? t('sectionBlock.hide', 'Ẩn khỏi CV') : t('sectionBlock.show', 'Hiện lại trong CV')}
         >
           {section.visible ? <Eye size={14} /> : <EyeOff size={14} />}
         </button>
@@ -146,7 +149,7 @@ export const FloatingSectionToolbar: React.FC<FloatingSectionToolbarProps> = ({
           type="button"
           onClick={onDelete}
           className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
-          title="Xóa khối nội dung"
+          title={t('sectionBlock.delete', 'Xóa khối nội dung')}
         >
           <Trash2 size={14} />
         </button>
@@ -160,7 +163,7 @@ export const FloatingSectionToolbar: React.FC<FloatingSectionToolbarProps> = ({
             type="button"
             onClick={onToggleExpand}
             className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
-            title={isExpanded ? 'Thu gọn chi tiết' : 'Mở rộng chi tiết'}
+            title={isExpanded ? t('cvHeader.collapse', 'Thu gọn chi tiết') : t('cvHeader.expand', 'Mở rộng chi tiết')}
           >
             {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>

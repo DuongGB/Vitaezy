@@ -115,7 +115,7 @@ export const CreateCvModal: React.FC<CreateCvModalProps> = ({
             onClick={onClose}
             disabled={isSubmitting}
             className="text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg p-1.5 transition-colors disabled:opacity-50"
-            aria-label="Đóng modal"
+            aria-label={t('common.close', 'Đóng')}
           >
             <X size={18} />
           </button>
@@ -182,7 +182,7 @@ export const CreateCvModal: React.FC<CreateCvModalProps> = ({
                 className="block text-xs font-bold text-gray-800 tracking-wide uppercase font-sans"
               >
                 {t('cvList.createModal.targetPositionLabel', 'Vị trí ứng tuyển mục tiêu')}
-                <span className="text-[11px] font-normal lowercase text-gray-400 ml-1">(tùy chọn)</span>
+                <span className="text-[11px] font-normal lowercase text-gray-400 ml-1">{t('common.optional', '(tùy chọn)')}</span>
               </label>
             </div>
 
@@ -220,7 +220,7 @@ export const CreateCvModal: React.FC<CreateCvModalProps> = ({
                 </h4>
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                   <span className="inline-flex items-center text-[10px] font-medium text-blue-700 bg-white border border-blue-200 px-2 py-0.5 rounded-md">
-                    {targetPosition.trim() || 'Chưa định vị trí'}
+                    {targetPosition.trim() || t('cvList.noTargetPosition', 'Chưa định vị trí')}
                   </span>
                   <span className="text-[11px] text-gray-400">
                     {t('cvList.createModal.previewType', 'Khổ giấy A4 tiêu chuẩn')}
@@ -237,7 +237,7 @@ export const CreateCvModal: React.FC<CreateCvModalProps> = ({
           {/* Footer Actions */}
           <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
             <span className="hidden sm:inline-block text-[11px] text-gray-400">
-              Nhấn <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-gray-100 border border-gray-200 rounded text-gray-600">Enter ↵</kbd> để tạo nhanh
+              {t('cvList.createModal.enterToSubmit', 'Nhấn')} <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-gray-100 border border-gray-200 rounded text-gray-600">Enter ↵</kbd> {t('cvList.createModal.enterToSubmitSuffix', 'để tạo nhanh')}
             </span>
 
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">

@@ -68,7 +68,7 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({ section, onChang
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
               <Briefcase size={14} className="text-blue-600" />
               <span>
-                {item.role || item.company ? `${item.role || 'Chức danh'} @ ${item.company || 'Công ty'}` : `Kinh nghiệm #${idx + 1}`}
+                {item.role || item.company ? `${item.role || t('forms.roleLabel', 'Chức danh')} @ ${item.company || t('forms.companyLabel', 'Công ty')}` : `${t('forms.experiencePrefix', 'Kinh nghiệm')} #${idx + 1}`}
               </span>
             </div>
             {items.length > 1 && (

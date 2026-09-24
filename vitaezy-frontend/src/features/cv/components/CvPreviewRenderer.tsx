@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGuestCvStore } from '../hooks/useGuestCvStore';
 import { PROFESSIONS } from '../utils/industryPresets';
 import { printCvDocument } from '../utils/printCv';
@@ -21,6 +22,7 @@ import {
 import { usePaginationTracker, A4_PAGE_HEIGHT_PX } from '../hooks/usePaginationTracker';
 
 export const CvPreviewRenderer: React.FC = () => {
+  const { t } = useTranslation();
   const { profession, targetPosition, personalInfo, sections } = useGuestCvStore();
   const cvPrintRef = useRef<HTMLDivElement>(null);
   const { totalPages, isSinglePage } = usePaginationTracker(cvPrintRef);
@@ -104,7 +106,11 @@ export const CvPreviewRenderer: React.FC = () => {
               : 'bg-amber-50 text-amber-800 border-amber-300'
           }`}>
             <FileText className="w-3.5 h-3.5" />
-            <span>{isSinglePage ? '1 Trang A4 (ATS)' : `${totalPages} Trang A4`}</span>
+            <span>
+              {isSinglePage 
+                ? t('canvas.singlePageAts', '1 Trang A4 (ATS)') 
+                : t('canvas.multiPageA4', { count: totalPages, defaultValue: `${totalPages} Trang A4` })}
+            </span>
           </span>
         </div>
 
@@ -112,16 +118,16 @@ export const CvPreviewRenderer: React.FC = () => {
           <button
             onClick={handlePrint}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
-            title="In hoặc Lưu dạng PDF (A4)"
+            title={t('canvas.exportPdfTooltip', 'In hoặc Lưu dạng PDF (A4)')}
           >
             <Printer className="w-3.5 h-3.5 text-blue-600" />
-            <span>Xuất PDF (A4)</span>
+            <span>{t('canvas.exportPdf', 'Xuất PDF (A4)')}</span>
           </button>
 
           <button
             onClick={handleExportJsonResume}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
-            title="Tải tệp JSON Resume chuẩn quốc tế"
+            title={t('canvas.exportJsonTooltip', 'Tải tệp JSON Resume chuẩn quốc tế')}
           >
             <FileJson className="w-3.5 h-3.5 text-emerald-600" />
             <span>JSON Resume</span>
@@ -150,14 +156,14 @@ export const CvPreviewRenderer: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
               <div>
                 <h1 className="text-3xl font-extrabold tracking-tight text-gray-900">
-                  {personalInfo.fullName || 'Họ và Tên của bạn'}
+                  {personalInfo.fullName || t('cvHeader.placeholderFullName', 'Họ và Tên của bạn')}
                 </h1>
                 <p className={`text-lg font-semibold mt-1 ${
                   profession === 'TECH' ? 'text-blue-600' :
                   profession === 'CREATIVE' ? 'text-pink-600' :
                   profession === 'BUSINESS' ? 'text-teal-700' : 'text-indigo-800'
                 }`}>
-                  {targetPosition || 'Vị trí công việc mục tiêu'}
+                  {targetPosition || t('cvHeader.placeholderTarget', 'Vị trí công việc mục tiêu')}
                 </p>
               </div>
             </div>
@@ -336,7 +342,7 @@ export const CvPreviewRenderer: React.FC = () => {
 
           {/* Footer note for public sharing */}
           <footer className="mt-12 pt-6 border-t border-gray-100 flex justify-between items-center text-[10px] text-gray-400">
-            <span>Được tạo và tối ưu hóa bằng Vitaezy AI CV Builder</span>
+            <span>{t('editor.footerAttribution', 'Được tạo và tối ưu hóa bằng Vitaezy AI CV Builder')}</span>
             <span className="flex items-center gap-1">
               Public Portfolio Link: <span className="font-mono text-blue-600">vitaezy.io/p/profile</span>
             </span>

@@ -207,7 +207,7 @@ export const CvEditorPage: React.FC = () => {
         }
       }
 
-      notify.success(t('common.saved', 'Đã lưu hồ sơ CV thành công!'), { id: toastId });
+      notify.success(t('editor.saveSuccessToast', 'Đã lưu CV vào tài khoản thành công!'), { id: toastId });
     } catch (err: any) {
       notify.error(
         t('editor.saveErrorToast', 'Lỗi khi lưu vào máy chủ: ') + (err.message || 'Vui lòng thử lại sau'),
@@ -240,10 +240,10 @@ export const CvEditorPage: React.FC = () => {
       },
       {
         onSuccess: () => {
-          notify.success('Đã thêm khối nội dung mới vào CV!');
+          notify.success(t('editor.addSectionSuccess', 'Đã thêm khối nội dung mới vào CV!'));
         },
         onError: () => {
-          notify.error('Không thể thêm khối nội dung. Vui lòng thử lại!');
+          notify.error(t('editor.addSectionError', 'Không thể thêm khối nội dung. Vui lòng thử lại!'));
         },
       }
     );
@@ -260,8 +260,8 @@ export const CvEditorPage: React.FC = () => {
       title: `${section.title} (Bản sao)`,
       content: JSON.parse(JSON.stringify(section.content || {}))
     }, {
-      onSuccess: () => notify.success(`Đã nhân bản khối "${section.title}"!`),
-      onError: () => notify.error('Không thể nhân bản khối. Vui lòng thử lại!'),
+      onSuccess: () => notify.success(t('editor.duplicateSectionSuccess', { title: section.title, defaultValue: `Đã nhân bản khối "${section.title}"!` })),
+      onError: () => notify.error(t('editor.duplicateSectionError', 'Không thể nhân bản khối. Vui lòng thử lại!')),
     });
   };
 
@@ -307,7 +307,7 @@ export const CvEditorPage: React.FC = () => {
   };
 
   const handleExportPdfA4 = () => {
-    notify.info('Đang mở hộp thoại in / xuất PDF khổ A4 chuẩn Word...');
+    notify.info(t('editor.exportPdfNotice', 'Đang mở hộp thoại in / xuất PDF khổ A4 chuẩn Word...'));
     syncToWordCanvas();
     if (viewMode !== 'word') {
       setViewMode('word');
@@ -323,7 +323,7 @@ export const CvEditorPage: React.FC = () => {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#FBFBFA] gap-3">
         <LoadingSpinner size="lg" className="text-blue-600" />
-        <p className="text-xs font-mono text-gray-500">Đang khởi tạo CV Studio...</p>
+        <p className="text-xs font-mono text-gray-500">{t('editor.loadingStudio', 'Đang khởi tạo CV Studio...')}</p>
       </div>
     );
   }
@@ -340,7 +340,7 @@ export const CvEditorPage: React.FC = () => {
             type="button"
             onClick={() => navigate('/cvs')}
             className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-colors shrink-0"
-            title="Về danh sách Hồ sơ CV"
+            title={t('editor.backToCvList', 'Về danh sách Hồ sơ CV')}
           >
             <ArrowLeft size={18} />
           </button>
@@ -361,7 +361,7 @@ export const CvEditorPage: React.FC = () => {
                 value={localTitle}
                 onChange={(e) => setLocalTitle(e.target.value)}
                 className="text-xs sm:text-sm font-bold text-gray-900 bg-transparent hover:bg-gray-100/70 focus:bg-white focus:ring-1 focus:ring-blue-300 rounded px-1.5 py-0.5 outline-none w-full max-w-[200px] sm:max-w-xs transition-all tracking-tight"
-                placeholder="Tiêu đề CV (VD: CV Senior Engineer)"
+                placeholder={t('editor.cvTitlePlaceholder', 'Tiêu đề CV (VD: CV Senior Engineer)')}
               />
               
               {/* Status Pill Switcher */}
@@ -375,7 +375,7 @@ export const CvEditorPage: React.FC = () => {
                     ? 'bg-gray-100 text-gray-600 border-gray-200'
                     : 'bg-amber-50 text-amber-700 border-amber-200'
                 }`}
-                title="Thay đổi trạng thái tài liệu"
+                title={t('editor.changeStatusTitle', 'Thay đổi trạng thái tài liệu')}
               >
                 <option value="DRAFT">DRAFT</option>
                 <option value="PUBLISHED">PUBLISHED</option>
@@ -389,7 +389,7 @@ export const CvEditorPage: React.FC = () => {
                 value={localTarget}
                 onChange={(e) => setLocalTarget(e.target.value)}
                 className="text-[11px] text-gray-500 hover:text-gray-800 bg-transparent hover:bg-gray-100/70 focus:bg-white focus:ring-1 focus:ring-blue-300 rounded outline-none transition-all flex-1 min-w-[80px] max-w-[160px] truncate"
-                placeholder="Vị trí mục tiêu..."
+                placeholder={t('editor.targetPositionPlaceholder', 'Vị trí mục tiêu...')}
               />
               <span className="text-gray-300 shrink-0 hidden sm:inline">•</span>
               <div className="shrink-0 flex items-center">
@@ -409,10 +409,10 @@ export const CvEditorPage: React.FC = () => {
                 ? 'bg-white text-blue-600 shadow-2xs font-semibold' 
                 : 'text-gray-600 hover:text-gray-900'
             }`}
-            title="Giao diện Soạn thảo Word chuẩn A4 WYSIWYG"
+            title={t('editor.wordEditorTooltip', 'Giao diện Soạn thảo Word chuẩn A4 WYSIWYG')}
           >
             <FileText size={13} />
-            <span>Soạn thảo Word</span>
+            <span>{t('editor.wordEditorTab', 'Soạn thảo Word')}</span>
           </button>
           <button
             type="button"
@@ -422,10 +422,10 @@ export const CvEditorPage: React.FC = () => {
                 ? 'bg-white text-gray-900 shadow-2xs font-semibold' 
                 : 'text-gray-600 hover:text-gray-900'
             }`}
-            title="Chế độ soạn thảo theo từng khối form"
+            title={t('editor.blocksEditorTooltip', 'Chế độ soạn thảo theo từng khối form')}
           >
             <LayoutList size={13} />
-            <span>Soạn thảo khối</span>
+            <span>{t('editor.blocksEditorTab', 'Soạn thảo khối')}</span>
           </button>
         </div>
 
@@ -438,7 +438,7 @@ export const CvEditorPage: React.FC = () => {
               type="button"
               onClick={() => setAiMenuOpen(!aiMenuOpen)}
               className="flex items-center gap-1.5 text-xs font-medium text-purple-700 bg-purple-50/70 border border-purple-200/80 hover:bg-purple-100/80 rounded-xl px-2.5 py-1.5 h-8 transition-colors shadow-2xs"
-              title="Công cụ trí tuệ nhân tạo hỗ trợ CV"
+              title={t('editor.aiStudioTitle', 'Công cụ trí tuệ nhân tạo hỗ trợ CV')}
             >
               <Sparkles size={13} className="text-purple-600" />
               <span className="hidden lg:inline">AI Studio</span>
@@ -448,7 +448,7 @@ export const CvEditorPage: React.FC = () => {
             {aiMenuOpen && (
               <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-gray-100 py-1.5 z-50 animate-in fade-in-50 zoom-in-95 duration-100">
                 <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-400 border-b border-gray-100">
-                  AI CV Assistance
+                  {t('editor.aiCvAssistance', 'AI CV Assistance')}
                 </div>
                 <button 
                   type="button"
@@ -457,8 +457,8 @@ export const CvEditorPage: React.FC = () => {
                 >
                   <Brain size={15} className="text-purple-600 shrink-0" />
                   <div>
-                    <div className="font-medium">Match Job Description</div>
-                    <div className="text-[10px] text-gray-400">Đối chiếu yêu cầu công việc</div>
+                    <div className="font-medium">{t('editor.matchJd', 'Match Job Description')}</div>
+                    <div className="text-[10px] text-gray-400">{t('editor.matchJdDesc', 'Đối chiếu yêu cầu công việc')}</div>
                   </div>
                 </button>
                 <button 
@@ -468,8 +468,8 @@ export const CvEditorPage: React.FC = () => {
                 >
                   <Sparkles size={15} className="text-purple-600 shrink-0" />
                   <div>
-                    <div className="font-medium">Suggest Skills</div>
-                    <div className="text-[10px] text-gray-400">Gợi ý kỹ năng chuyên sâu</div>
+                    <div className="font-medium">{t('editor.suggestSkills', 'Suggest Skills')}</div>
+                    <div className="text-[10px] text-gray-400">{t('editor.suggestSkillsDesc', 'Gợi ý kỹ năng chuyên sâu')}</div>
                   </div>
                 </button>
               </div>
@@ -481,10 +481,10 @@ export const CvEditorPage: React.FC = () => {
             type="button"
             onClick={handleOpenPortfolio} 
             className="flex items-center gap-1.5 text-xs font-medium text-blue-700 bg-blue-50/70 border border-blue-200/80 hover:bg-blue-100/80 rounded-xl px-2.5 py-1.5 h-8 transition-colors shadow-2xs"
-            title={existingPortfolio ? 'Mở trang chỉnh sửa Portfolio của CV này' : 'Tạo Portfolio mới từ bản CV này'}
+            title={existingPortfolio ? t('editor.openPortfolioTooltip', 'Mở trang chỉnh sửa Portfolio của CV này') : t('editor.createPortfolioTooltip', 'Tạo Portfolio mới từ bản CV này')}
           >
             <Globe size={13} className="text-blue-600" />
-            <span className="hidden xl:inline">{existingPortfolio ? 'Sửa Portfolio' : 'Tạo Portfolio'}</span>
+            <span className="hidden xl:inline">{existingPortfolio ? t('editor.editPortfolio', 'Sửa Portfolio') : t('editor.createPortfolio', 'Tạo Portfolio')}</span>
           </button>
 
           {/* Version History */}
@@ -492,7 +492,7 @@ export const CvEditorPage: React.FC = () => {
             type="button"
             onClick={() => setIsVersionPanelOpen(true)} 
             className="p-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-100 border border-gray-200/80 rounded-xl h-8 w-8 flex items-center justify-center transition-colors shadow-2xs"
-            title="Lịch sử các phiên bản"
+            title={t('editor.versionHistoryTooltip', 'Lịch sử các phiên bản')}
           >
             <History size={14} />
           </button>
@@ -502,10 +502,10 @@ export const CvEditorPage: React.FC = () => {
             type="button"
             onClick={handleExportPdfA4} 
             className="flex items-center gap-1.5 text-xs font-semibold bg-[#111111] hover:bg-[#2A2A2A] text-white rounded-xl px-3 py-1.5 h-8 transition-all shadow-2xs"
-            title="In hoặc Lưu dạng PDF khổ A4 chuẩn Word (Ctrl+P)"
+            title={t('editor.exportPdfTooltip', 'In hoặc Lưu dạng PDF khổ A4 chuẩn Word (Ctrl+P)')}
           >
             <Printer size={13} />
-            <span className="hidden sm:inline">Xuất PDF</span>
+            <span className="hidden sm:inline">{t('editor.exportPdf', 'Xuất PDF')}</span>
           </button>
 
           {/* Export JSON / More */}
@@ -513,7 +513,7 @@ export const CvEditorPage: React.FC = () => {
             type="button"
             onClick={() => setIsExportDialogOpen(true)} 
             className="p-1.5 text-gray-600 hover:text-gray-900 hover:bg-gray-100 border border-gray-200/80 rounded-xl h-8 w-8 flex items-center justify-center transition-colors shadow-2xs"
-            title="Xuất file JSON Resume hoặc định dạng khác"
+            title={t('editor.exportOtherTooltip', 'Xuất file JSON Resume hoặc định dạng khác')}
           >
             <Download size={14} />
           </button>
@@ -579,15 +579,15 @@ export const CvEditorPage: React.FC = () => {
                 <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
                   <FileText size={24} />
                 </div>
-                <h3 className="text-base font-serif font-bold text-gray-900 mb-1">Chưa có khối nội dung nào</h3>
+                <h3 className="text-base font-serif font-bold text-gray-900 mb-1">{t('editor.emptySectionsTitle', 'Chưa có khối nội dung nào')}</h3>
                 <p className="text-xs text-gray-500 mb-5 max-w-sm mx-auto">
-                  Khởi tạo bản CV chuyên nghiệp bằng cách thêm các mục học vấn, kinh nghiệm làm việc hoặc kỹ năng.
+                  {t('editor.emptySectionsDesc', 'Khởi tạo bản CV chuyên nghiệp bằng cách thêm các mục học vấn, kinh nghiệm làm việc hoặc kỹ năng.')}
                 </p>
                 <Button 
                   onClick={() => setIsAddSectionOpen(true)} 
                   className="bg-[#111111] hover:bg-[#2A2A2A] text-white px-5 py-2 rounded-xl text-xs font-semibold shadow-xs inline-flex items-center"
                 >
-                  <Plus size={15} className="mr-1.5" /> Thêm khối nội dung
+                  <Plus size={15} className="mr-1.5" /> {t('editor.addSection', 'Thêm khối nội dung')}
                 </Button>
               </div>
             ) : (
@@ -608,7 +608,7 @@ export const CvEditorPage: React.FC = () => {
                     className="flex items-center gap-2 px-6 py-2.5 rounded-full border-2 border-dashed border-gray-300 hover:border-[#111111] text-xs font-semibold text-gray-600 hover:text-gray-900 bg-white hover:bg-gray-50 shadow-2xs transition-all"
                   >
                     <Plus size={15} />
-                    <span>Thêm khối nội dung (Section)</span>
+                    <span>{t('editor.addSectionPrompt', 'Thêm khối nội dung (Section)')}</span>
                   </button>
                 </div>
               </>

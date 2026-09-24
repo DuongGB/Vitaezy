@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   DndContext, 
   closestCenter,
@@ -37,6 +38,7 @@ export const SortableSectionList: React.FC<SortableSectionListProps> = ({
   onDuplicate,
   onAiPolish
 }) => {
+  const { t } = useTranslation();
   const [activeId, setActiveId] = useState<string | null>(null);
 
   const sensors = useSensors(
@@ -127,7 +129,7 @@ export const SortableSectionList: React.FC<SortableSectionListProps> = ({
         {activeSection ? (
           <SectionDragOverlay 
             section={activeSection} 
-            subtitle={`${sections.findIndex(s => s.id === activeSection.id) + 1} / ${sections.length} khối`} 
+            subtitle={`${sections.findIndex(s => s.id === activeSection.id) + 1} / ${sections.length} ${t('sectionBlock.sectionUnit', 'khối')}`} 
           />
         ) : null}
       </DragOverlay>

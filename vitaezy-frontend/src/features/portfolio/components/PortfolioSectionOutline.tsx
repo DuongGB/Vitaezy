@@ -380,7 +380,7 @@ export const PortfolioSectionOutline: React.FC<PortfolioSectionOutlineProps> = (
       {orderedSections.length === 0 ? (
         <div className="p-6 text-center border-2 border-dashed border-gray-200 rounded-2xl">
           <Layers size={24} className="text-gray-300 mx-auto mb-2" />
-          <p className="text-xs text-gray-500">Chưa có khối nội dung nào trong CV.</p>
+          <p className="text-xs text-gray-500">{t('portfolio.editor.noCvSections', 'Chưa có khối nội dung nào trong CV.')}</p>
         </div>
       ) : (
         <DndContext
@@ -423,7 +423,7 @@ export const PortfolioSectionOutline: React.FC<PortfolioSectionOutlineProps> = (
             {activeSection ? (
               <SectionDragOverlay
                 section={activeSection}
-                subtitle="Đang kéo thả trên bố cục Portfolio"
+                subtitle={t('portfolio.editor.draggingSubtitle', 'Đang kéo thả trên bố cục Portfolio')}
               />
             ) : null}
           </DragOverlay>

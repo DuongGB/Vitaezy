@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Section } from '@/types';
@@ -50,6 +51,7 @@ export const SectionBlock: React.FC<SectionBlockProps> = ({
   onDuplicate,
   onAiPolish
 }) => {
+  const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
@@ -66,19 +68,19 @@ export const SectionBlock: React.FC<SectionBlockProps> = ({
   } = useInlineEdit({
     initialValue: section.title || '',
     onSave: (newTitle) => onUpdate(section.id, { title: newTitle }),
-    validate: (val) => val.trim().length > 0 || 'Tiêu đề không được để trống',
+    validate: (val) => val.trim().length > 0 || t('sectionBlock.emptyTitleError', 'Tiêu đề không được để trống'),
   });
 
   const handleDelete = () => {
     notify.confirm({
-      title: 'Xóa khối nội dung này?',
-      description: `Bạn có chắc muốn xóa khối "${section.title}"? Dữ liệu bên trong khối này sẽ bị loại bỏ.`,
-      confirmText: 'Xóa khối',
-      cancelText: 'Hủy',
+      title: t('sectionBlock.deleteConfirmTitle', 'Xóa khối nội dung này?'),
+      description: t('sectionBlock.deleteConfirmDesc', { title: section.title, defaultValue: `Bạn có chắc muốn xóa khối "${section.title}"? Dữ liệu bên trong khối này sẽ bị loại bỏ.` }),
+      confirmText: t('sectionBlock.deleteBtn', 'Xóa khối'),
+      cancelText: t('common.cancel', 'Hủy'),
       isDestructive: true,
       onConfirm: () => {
         onDelete(section.id);
-        notify.success(`Đã xóa khối "${section.title}"!`);
+        notify.success(t('sectionBlock.deleteSuccess', { title: section.title, defaultValue: `Đã xóa khối "${section.title}"!` }));
       },
     });
   };
@@ -105,8 +107,8 @@ export const SectionBlock: React.FC<SectionBlockProps> = ({
   const items = Array.isArray(section.content?.items) ? (section.content.items as unknown[]) : [];
   const itemCount = items.length;
   const summaryText = itemCount > 0 
-    ? `${itemCount} mục nội dung` 
-    : 'Chưa có mục nào (Nhấp mở rộng để thêm)';
+    ? t('sectionBlock.itemCount', { count: itemCount, defaultValue: `${itemCount} mục nội dung` })
+    : t('sectionBlock.emptyItems', 'Chưa có mục nào (Nhấp mở rộng để thêm)');
 
   return (
     <div 
@@ -150,13 +152,13 @@ export const SectionBlock: React.FC<SectionBlockProps> = ({
                   onChange={(e) => setTempTitle(e.target.value)}
                   onKeyDown={handleTitleKeyDown}
                   className="text-sm font-bold text-gray-900 bg-white border border-blue-500 ring-2 ring-blue-500/20 rounded-lg px-2 py-0.5 outline-none w-full max-w-sm"
-                  placeholder="Tiêu đề khối..."
+                  placeholder={t('sectionBlock.titlePlaceholder', 'Tiêu đề khối...')}
                 />
                 <button
                   type="button"
                   onClick={saveEditingTitle}
                   className="p-1 rounded-md text-emerald-600 hover:bg-emerald-50"
-                  title="Lưu (Enter)"
+                  title={t('sectionBlock.saveTitleHint', 'Lưu (Enter)')}
                 >
                   <Check size={15} />
                 </button>
@@ -164,7 +166,7 @@ export const SectionBlock: React.FC<SectionBlockProps> = ({
                   type="button"
                   onClick={cancelEditingTitle}
                   className="p-1 rounded-md text-gray-400 hover:bg-gray-100"
-                  title="Hủy (Esc)"
+                  title={t('sectionBlock.cancelTitleHint', 'Hủy (Esc)')}
                 >
                   <X size={15} />
                 </button>
@@ -172,7 +174,7 @@ export const SectionBlock: React.FC<SectionBlockProps> = ({
             ) : (
               <div className="flex items-center gap-2 group/title min-w-0">
                 <span className="font-bold text-sm text-gray-900 truncate">
-                  {section.title || 'Chưa đặt tên khối'}
+                  {section.title || t('sectionBlock.untitledSection', 'Chưa đặt tên khối')}
                 </span>
                 <button
                   type="button"
@@ -181,7 +183,7 @@ export const SectionBlock: React.FC<SectionBlockProps> = ({
                     startEditingTitle();
                   }}
                   className="opacity-0 group-hover/title:opacity-100 text-gray-400 hover:text-blue-600 p-0.5 rounded transition-opacity"
-                  title="Nhấp để đổi tên khối"
+                  title={t('sectionBlock.renameTooltip', 'Nhấp để đổi tên khối')}
                 >
                   <Edit2 size={12} />
                 </button>

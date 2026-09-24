@@ -83,20 +83,20 @@ export const CvDetailModal: React.FC<CvDetailModalProps> = ({
 
   const renderSectionContent = (type: SectionType, content: Record<string, unknown>) => {
     if (!content || Object.keys(content).length === 0) {
-      return <p className="text-xs text-gray-400 italic">Chưa có dữ liệu nội dung</p>;
+      return <p className="text-xs text-gray-400 italic">{t('cvDetail.noContent', 'Chưa có dữ liệu nội dung')}</p>;
     }
 
     const items = (content.items as any[]) || [];
 
     switch (type) {
       case 'EXPERIENCE':
-        if (items.length === 0) return <p className="text-xs text-gray-400 italic">Chưa có mục kinh nghiệm</p>;
+        if (items.length === 0) return <p className="text-xs text-gray-400 italic">{t('cvDetail.noExperience', 'Chưa có mục kinh nghiệm')}</p>;
         return (
           <div className="space-y-3">
             {items.map((item: any, idx: number) => (
               <div key={item.id || idx} className="border-l-2 border-blue-200 pl-3 py-1">
                 <div className="flex justify-between items-baseline">
-                  <h5 className="text-sm font-semibold text-gray-900">{item.role || item.position || 'Chức vụ'}</h5>
+                  <h5 className="text-sm font-semibold text-gray-900">{item.role || item.position || t('forms.roleLabel', 'Chức danh')}</h5>
                   <span className="text-xs text-gray-500 font-mono">{item.duration || item.startDate}</span>
                 </div>
                 <p className="text-xs font-medium text-blue-700">{item.company}</p>
@@ -109,24 +109,24 @@ export const CvDetailModal: React.FC<CvDetailModalProps> = ({
         );
 
       case 'EDUCATION':
-        if (items.length === 0) return <p className="text-xs text-gray-400 italic">Chưa có mục học vấn</p>;
+        if (items.length === 0) return <p className="text-xs text-gray-400 italic">{t('cvDetail.noEducation', 'Chưa có mục học vấn')}</p>;
         return (
           <div className="space-y-3">
             {items.map((item: any, idx: number) => (
               <div key={item.id || idx} className="border-l-2 border-emerald-200 pl-3 py-1">
                 <div className="flex justify-between items-baseline">
-                  <h5 className="text-sm font-semibold text-gray-900">{item.institution || item.school || 'Trường học'}</h5>
+                  <h5 className="text-sm font-semibold text-gray-900">{item.institution || item.school || t('forms.schoolLabel', 'Trường học')}</h5>
                   <span className="text-xs text-gray-500 font-mono">{item.year || item.startDate}</span>
                 </div>
                 <p className="text-xs font-medium text-emerald-700">{item.degree || item.major}</p>
-                {item.score && <p className="text-xs text-gray-500 mt-0.5">GPA / Xếp loại: {item.score}</p>}
+                {item.score && <p className="text-xs text-gray-500 mt-0.5">{t('forms.gradeLabel', 'GPA / Xếp loại')}: {item.score}</p>}
               </div>
             ))}
           </div>
         );
 
       case 'SKILL':
-        if (items.length === 0) return <p className="text-xs text-gray-400 italic">Chưa có kỹ năng nào</p>;
+        if (items.length === 0) return <p className="text-xs text-gray-400 italic">{t('cvDetail.noSkills', 'Chưa có kỹ năng nào')}</p>;
         return (
           <div className="flex flex-wrap gap-2">
             {items.map((item: any, idx: number) => (
@@ -142,7 +142,7 @@ export const CvDetailModal: React.FC<CvDetailModalProps> = ({
         );
 
       case 'PROJECT':
-        if (items.length === 0) return <p className="text-xs text-gray-400 italic">Chưa có dự án nào</p>;
+        if (items.length === 0) return <p className="text-xs text-gray-400 italic">{t('cvDetail.noProjects', 'Chưa có dự án nào')}</p>;
         return (
           <div className="space-y-3">
             {items.map((item: any, idx: number) => (
@@ -171,7 +171,7 @@ export const CvDetailModal: React.FC<CvDetailModalProps> = ({
         );
 
       case 'CERTIFICATION':
-        if (items.length === 0) return <p className="text-xs text-gray-400 italic">Chưa có chứng chỉ</p>;
+        if (items.length === 0) return <p className="text-xs text-gray-400 italic">{t('cvDetail.noCertifications', 'Chưa có chứng chỉ')}</p>;
         return (
           <div className="space-y-2">
             {items.map((item: any, idx: number) => (
@@ -205,7 +205,7 @@ export const CvDetailModal: React.FC<CvDetailModalProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-lg font-bold text-gray-900 line-clamp-1">
-                    {isLoading ? 'Đang tải thông tin...' : cv?.title || t('cvList.modalTitle', 'Chi tiết Hồ sơ CV')}
+                    {isLoading ? t('common.loading', 'Đang tải thông tin...') : cv?.title || t('cvList.modalTitle', 'Chi tiết Hồ sơ CV')}
                   </h3>
                   {cv && getStatusBadge(cv.status)}
                 </div>
@@ -250,14 +250,14 @@ export const CvDetailModal: React.FC<CvDetailModalProps> = ({
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-20 space-y-3">
               <LoadingSpinner size="lg" className="text-blue-600" />
-              <p className="text-xs text-gray-500">Đang nạp chi tiết các phần của CV...</p>
+              <p className="text-xs text-gray-500">{t('cvDetail.loadingDetails', 'Đang nạp chi tiết các phần của CV...')}</p>
             </div>
           ) : isError || !cv ? (
             <div className="text-center py-16 bg-red-50/50 rounded-xl p-6 border border-red-100">
-              <p className="text-sm font-semibold text-red-700 mb-1">Không thể tải thông tin CV này</p>
-              <p className="text-xs text-red-500 mb-4">Vui lòng thử lại sau hoặc mở trực tiếp trình chỉnh sửa.</p>
+              <p className="text-sm font-semibold text-red-700 mb-1">{t('cvDetail.loadError', 'Không thể tải thông tin CV này')}</p>
+              <p className="text-xs text-red-500 mb-4">{t('cvDetail.loadErrorDesc', 'Vui lòng thử lại sau hoặc mở trực tiếp trình chỉnh sửa.')}</p>
               <Button size="sm" onClick={onClose} variant="outline">
-                Đóng
+                {t('common.close', 'Đóng')}
               </Button>
             </div>
           ) : cv.sections.length === 0 ? (
@@ -267,7 +267,7 @@ export const CvDetailModal: React.FC<CvDetailModalProps> = ({
                 {t('cvList.noSections', 'Chưa có mục nội dung nào trong CV này')}
               </h4>
               <p className="text-xs text-gray-500 mb-4 max-w-sm mx-auto">
-                Bản CV đã được tạo thành công nhưng chưa có các khối nội dung. Hãy mở trình chỉnh sửa để thêm kinh nghiệm, kỹ năng và học vấn.
+                {t('cvDetail.emptySectionsHint', 'Bản CV đã được tạo thành công nhưng chưa có các khối nội dung. Hãy mở trình chỉnh sửa để thêm kinh nghiệm, kỹ năng và học vấn.')}
               </p>
               <Button
                 onClick={() => {
@@ -312,11 +312,11 @@ export const CvDetailModal: React.FC<CvDetailModalProps> = ({
                         <div className="flex items-center gap-1.5 text-xs text-gray-400">
                           {section.visible ? (
                             <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600">
-                              <Eye size={13} /> Hiển thị
+                              <Eye size={13} /> {t('sectionBlock.show', 'Hiển thị')}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[11px] text-gray-400">
-                              <EyeOff size={13} /> Ẩn
+                              <EyeOff size={13} /> {t('sectionBlock.hide', 'Ẩn')}
                             </span>
                           )}
                         </div>
@@ -345,7 +345,7 @@ export const CvDetailModal: React.FC<CvDetailModalProps> = ({
                   onOpenPortfolio(cvId);
                 }}
                 className="text-xs text-blue-600 border-blue-200 hover:bg-blue-50 flex items-center gap-1.5"
-                title="Tạo trang Portfolio từ CV này"
+                title={t('editor.createPortfolioTooltip', 'Tạo trang Portfolio từ CV này')}
               >
                 <Globe size={14} />
                 <span>{t('cvList.btnCreatePortfolio', 'Tạo Portfolio')}</span>
@@ -360,7 +360,7 @@ export const CvDetailModal: React.FC<CvDetailModalProps> = ({
                   navigate(`/cvs/${cvId}/edit?view=preview`);
                 }}
                 className="text-xs text-slate-700 hover:text-slate-900 flex items-center gap-1.5"
-                title="Xem trước định dạng trang in A4 chuẩn Microsoft Word"
+                title={t('editor.exportPdfTooltip', 'Xem trước định dạng trang in A4 chuẩn Microsoft Word')}
               >
                 <FileText size={14} className="text-blue-600" />
                 <span>{t('cvList.btnPreviewA4', 'Xem trước A4')}</span>

@@ -123,7 +123,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
         onClose();
       }, 1200);
     } catch (err: any) {
-      const errText = err.response?.data?.detail || err.response?.data?.message || err.message || 'Lỗi khi trích xuất file CV';
+      const errText = err.response?.data?.detail || err.response?.data?.message || err.message || t('importModal.parseFileError', 'Lỗi khi trích xuất file CV');
       setErrorMsg(errText);
       notify.error(errText, { id: toastId });
     } finally {
@@ -142,11 +142,11 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
     setIsLoading(true);
     setErrorMsg(null);
     setSuccessMsg(null);
-    const toastId = notify.loading('Đang tải repositories và kỹ năng từ GitHub...');
+    const toastId = notify.loading(t('importModal.githubLoading', 'Đang tải repositories và kỹ năng từ GitHub...'));
 
     try {
       const userRes = await fetch(`https://api.github.com/users/${githubUsername.trim()}`);
-      if (!userRes.ok) throw new Error('Không tìm thấy tài khoản GitHub này');
+      if (!userRes.ok) throw new Error(t('importModal.githubUserNotFound', 'Không tìm thấy tài khoản GitHub này'));
       const userData = await userRes.json();
 
       updatePersonalInfo({
@@ -197,7 +197,7 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
         onClose();
       }, 1200);
     } catch (err: any) {
-      const errText = err.response?.data?.detail || err.response?.data?.message || err.message || 'Lỗi khi kết nối với GitHub';
+      const errText = err.response?.data?.detail || err.response?.data?.message || err.message || t('importModal.githubConnError', 'Lỗi khi kết nối với GitHub');
       setErrorMsg(errText);
       notify.error(errText, { id: toastId });
     } finally {
@@ -243,8 +243,8 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
         onClose();
       }, 1200);
     } catch {
-      setErrorMsg('Không thể xử lý văn bản dán');
-      notify.error('Không thể xử lý văn bản dán');
+      setErrorMsg(t('importModal.parseTextError', 'Không thể xử lý văn bản dán'));
+      notify.error(t('importModal.parseTextError', 'Không thể xử lý văn bản dán'));
     } finally {
       setIsLoading(false);
     }
@@ -373,7 +373,9 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
                   {selectedFile ? (
                     <div>
                       <p className="font-semibold text-[#111111] text-sm">{selectedFile.name}</p>
-                      <p className="text-[11px] text-[#787774] mt-1">{(selectedFile.size / 1024).toFixed(1)} KB • Bấm để chọn tệp khác</p>
+                      <p className="text-[11px] text-[#787774] mt-1">
+                        {(selectedFile.size / 1024).toFixed(1)} KB • {t('importModal.clickToChangeFile', 'Bấm để chọn tệp khác')}
+                      </p>
                     </div>
                   ) : (
                     <div>

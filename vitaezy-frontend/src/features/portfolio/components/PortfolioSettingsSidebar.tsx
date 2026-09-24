@@ -300,17 +300,17 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                         <span
                           className="w-5 h-5 rounded-full border border-black/10 shadow-2xs shrink-0"
                           style={{ backgroundColor: preset.background }}
-                          title="Màu nền"
+                          title={t('portfolio.editor.backgroundColor', 'Màu nền')}
                         />
                         <span
                           className="w-5 h-5 rounded-full border border-black/10 shadow-2xs shrink-0"
                           style={{ backgroundColor: preset.primary }}
-                          title="Chủ đạo"
+                          title={t('portfolio.editor.primaryColor', 'Chủ đạo')}
                         />
                         <span
                           className="w-5 h-5 rounded-full border border-black/10 shadow-2xs shrink-0"
                           style={{ backgroundColor: preset.secondary }}
-                          title="Phụ trợ"
+                          title={t('portfolio.editor.secondaryColor', 'Phụ trợ')}
                         />
                       </div>
                     </button>
@@ -484,7 +484,7 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                           : 'text-gray-500 hover:text-gray-900'
                       }`}
                     >
-                      {size === 'small' ? 'Nhỏ (14px)' : size === 'medium' ? 'Vừa (16px)' : 'Lớn (18px)'}
+                      {size === 'small' ? `${t('portfolio.editor.sizeSmall', 'Nhỏ')} (14px)` : size === 'medium' ? `${t('portfolio.editor.sizeMedium', 'Vừa')} (16px)` : `${t('portfolio.editor.sizeLarge', 'Lớn')} (18px)`}
                     </button>
                   ))}
                 </div>
@@ -501,7 +501,7 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                 {t('portfolio.editor.selectTemplate', 'Chọn Mẫu Portfolio')}
               </h4>
               <p className="text-xs text-gray-500">
-                Chuyển đổi giao diện tức thì, toàn bộ thông tin CV được giữ nguyên.
+                {t('portfolio.editor.selectTemplateDesc', 'Chuyển đổi giao diện tức thì, toàn bộ thông tin CV được giữ nguyên.')}
               </p>
             </div>
 
@@ -551,7 +551,7 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                           )}
                         </div>
                         <span className="text-[10px] uppercase font-mono text-gray-400 tracking-wider">
-                          {tpl.category} • {layoutType === 'two-column' ? '2 Cột' : layoutType === 'masonry' ? 'Bento Grid' : '1 Cột'}
+                          {tpl.category} • {layoutType === 'two-column' ? t('editor.layoutTwoColumn', '2 Cột') : layoutType === 'masonry' ? 'Bento Grid' : t('editor.layoutSingle', '1 Cột')}
                         </span>
                       </div>
 
@@ -593,7 +593,7 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
               </div>
 
               <p className="text-[11px] text-gray-500">
-                Đường dẫn trực tiếp: <strong className="text-gray-800 font-mono">vitaezy.com/p/{slug || '...'}</strong>
+                {t('portfolio.editor.directLinkPrefix', 'Đường dẫn trực tiếp:')} <strong className="text-gray-800 font-mono">vitaezy.com/p/{slug || '...'}</strong>
               </p>
             </div>
 
@@ -644,8 +644,8 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
 
               <div className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/60 space-y-2">
                 <div className="text-xs">
-                  <span className="text-gray-400 block text-[10px] uppercase font-mono">Tiêu đề CV:</span>
-                  <span className="font-bold text-gray-900 truncate block">{cvTitle || 'Bản CV liên kết'}</span>
+                  <span className="text-gray-400 block text-[10px] uppercase font-mono">{t('cvList.createModal.titleLabel', 'Tiêu đề CV')}:</span>
+                  <span className="font-bold text-gray-900 truncate block">{cvTitle || t('portfolio.editor.linkedCv', 'Bản CV liên kết')}</span>
                 </div>
 
                 <p className="text-[11px] text-gray-500 leading-relaxed">

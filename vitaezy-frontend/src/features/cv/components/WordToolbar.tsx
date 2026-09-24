@@ -139,8 +139,8 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
     setDocMarginTop(48);
     setDocMarginBottom(48);
     setSectionSpacing('compact');
-    notify.success('Đã tự động tối ưu lề & giãn cách để khít đẹp khổ giấy A4, loại bỏ khoảng thừa đáy!');
-  }, [setDocMargins, setDocMarginTop, setDocMarginBottom, setSectionSpacing]);
+    notify.success(t('editor.autoFitSuccess', 'Đã tự động tối ưu lề & giãn cách để khít đẹp khổ giấy A4, loại bỏ khoảng thừa đáy!'));
+  }, [setDocMargins, setDocMarginTop, setDocMarginBottom, setSectionSpacing, t]);
 
   const handleInsertComponent = useCallback((type: SectionType, title: string) => {
     let initialContent: Record<string, any> = { items: [] };
@@ -150,10 +150,10 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
         items: [
           {
             id: `exp-${Date.now()}`,
-            role: 'Chức danh mới',
-            company: 'Tên công ty / Doanh nghiệp',
-            duration: '2023 - Hiện tại',
-            description: '• Đảm nhận và hoàn thành xuất sắc các mục tiêu chiến lược được giao.\n• Áp dụng quy trình chuẩn giúp tối ưu hóa hiệu suất làm việc 25%.',
+            role: t('canvas.newRole', 'Chức danh mới'),
+            company: t('canvas.newCompany', 'Tên công ty / Doanh nghiệp'),
+            duration: '2023 - ' + t('common.present', 'Hiện tại'),
+            description: t('canvas.newExperienceDesc', '• Đảm nhận và hoàn thành xuất sắc các mục tiêu chiến lược được giao.\n• Áp dụng quy trình chuẩn giúp tối ưu hóa hiệu suất làm việc 25%.'),
           },
         ],
       };
@@ -162,10 +162,10 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
         items: [
           {
             id: `edu-${Date.now()}`,
-            degree: 'Tên bằng cấp / Chuyên ngành',
-            institution: 'Trường Đại học / Học viện',
+            degree: t('canvas.newDegree', 'Tên bằng cấp / Chuyên ngành'),
+            institution: t('canvas.newInstitution', 'Trường Đại học / Học viện'),
             year: '2019 - 2023',
-            score: 'Tốt nghiệp loại Giỏi',
+            score: t('canvas.newScore', 'Tốt nghiệp loại Giỏi'),
           },
         ],
       };
@@ -186,10 +186,10 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
         items: [
           {
             id: `proj-${Date.now()}`,
-            title: 'Tên dự án tiêu biểu',
-            role: 'Vai trò đảm nhận chính',
+            title: t('canvas.newProjectTitle', 'Tên dự án tiêu biểu'),
+            role: t('canvas.newProjectRole', 'Vai trò đảm nhận chính'),
             link: 'https://example.com',
-            description: 'Mô tả ngắn về bài toán, giải pháp và công nghệ được ứng dụng trong dự án.',
+            description: t('canvas.newProjectDesc', 'Mô tả ngắn về bài toán, giải pháp và công nghệ được ứng dụng trong dự án.'),
           },
         ],
       };
@@ -463,8 +463,8 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
                 ? 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100 font-medium'
                 : 'text-[#787774] hover:text-[#111111] hover:bg-[#F7F6F3] border-transparent'
             }`}
-            title={isRibbonCollapsed ? 'Mở rộng thanh định dạng Ribbon (Ctrl+F1)' : 'Thu gọn thanh định dạng Ribbon (Ctrl+F1)'}
-            aria-label={isRibbonCollapsed ? 'Mở rộng thanh Ribbon' : 'Thu gọn thanh Ribbon'}
+            title={isRibbonCollapsed ? t('editor.expandRibbon', 'Mở rộng thanh định dạng Ribbon (Ctrl+F1)') : t('editor.collapseRibbon', 'Thu gọn thanh định dạng Ribbon (Ctrl+F1)')}
+            aria-label={isRibbonCollapsed ? t('editor.expandRibbon', 'Mở rộng thanh Ribbon') : t('editor.collapseRibbon', 'Thu gọn thanh Ribbon')}
           >
             {isRibbonCollapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
           </button>
@@ -564,11 +564,11 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
             value={sectionSpacing}
             onChange={(e) => setSectionSpacing(e.target.value as WordSectionSpacing)}
             className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus:outline-none"
-            title="Khoảng cách giữa các khối (Section spacing)"
+            title={t('editor.sectionSpacingTitle', 'Khoảng cách giữa các khối (Section spacing)')}
           >
-            <option value="compact">Giãn khối: Gọn (10px)</option>
-            <option value="normal">Giãn khối: Chuẩn (16px)</option>
-            <option value="relaxed">Giãn khối: Rộng (24px)</option>
+            <option value="compact">{t('editor.spacingCompact', 'Giãn khối: Gọn (10px)')}</option>
+            <option value="normal">{t('editor.spacingNormal', 'Giãn khối: Chuẩn (16px)')}</option>
+            <option value="relaxed">{t('editor.spacingRelaxed', 'Giãn khối: Rộng (24px)')}</option>
           </select>
 
           {/* Custom Top/Bottom Margin Adjuster Button & Popover */}
@@ -576,10 +576,10 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
             <button
               onClick={() => setIsMarginPopoverOpen(!isMarginPopoverOpen)}
               className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white hover:bg-slate-50 text-[#111111] text-xs font-medium flex items-center gap-1.5 transition-colors shadow-2xs"
-              title="Tùy chỉnh khoảng cách lề trên và lề dưới (cm / px)"
+              title={t('editor.customMarginsTooltip', 'Tùy chỉnh khoảng cách lề trên và lề dưới (cm / px)')}
             >
               <ArrowUpDown className="w-3.5 h-3.5 text-blue-600" />
-              <span>Căn lề trên/dưới</span>
+              <span>{t('editor.customMargins', 'Căn lề trên/dưới')}</span>
               <span className="text-[10px] text-blue-700 font-mono bg-blue-50 px-1 py-0.5 rounded font-semibold border border-blue-200/60">
                 {(docMarginTop / 37.8).toFixed(1)}/{(docMarginBottom / 37.8).toFixed(1)} cm
               </span>
@@ -589,10 +589,10 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
             <button
               onClick={handleAutoFitPage}
               className="h-7 px-2 border border-blue-200 rounded-md bg-blue-50/80 hover:bg-blue-100 text-blue-700 text-xs font-medium flex items-center gap-1 transition-colors shadow-2xs"
-              title="Tự động căn chỉnh lề và khoảng cách khối để vừa vặn khổ A4, không thừa khoảng cách đáy"
+              title={t('editor.autoFitA4Tooltip', 'Tự động căn chỉnh lề và khoảng cách khối để vừa vặn khổ A4, không thừa khoảng cách đáy')}
             >
               <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-              <span>Tối ưu lề A4</span>
+              <span>{t('editor.autoFitA4', 'Tối ưu lề A4')}</span>
             </button>
 
             {isMarginPopoverOpen && (
@@ -600,7 +600,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
                 <div className="flex items-center justify-between border-b pb-2">
                   <div className="flex items-center gap-1.5 font-bold text-xs text-slate-900">
                     <Sliders className="w-4 h-4 text-blue-600" />
-                    <span>Căn khoảng cách lề Trên & Dưới (Word)</span>
+                    <span>{t('editor.marginModalTitle', 'Căn khoảng cách lề Trên & Dưới (Word)')}</span>
                   </div>
                   <button
                     onClick={() => setIsMarginPopoverOpen(false)}
@@ -613,7 +613,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
                 {/* 1. TOP MARGIN */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-700">Lề Trên (Top Margin):</span>
+                    <span className="font-semibold text-slate-700">{t('editor.topMarginLabel', 'Lề Trên (Top Margin):')}</span>
                     <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                       {(docMarginTop / 37.8).toFixed(1)} cm ({docMarginTop}px)
                     </span>
@@ -653,7 +653,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
                 {/* 2. BOTTOM MARGIN */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-700">Lề Dưới (Bottom Margin):</span>
+                    <span className="font-semibold text-slate-700">{t('editor.bottomMarginLabel', 'Lề Dưới (Bottom Margin):')}</span>
                     <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                       {(docMarginBottom / 37.8).toFixed(1)} cm ({docMarginBottom}px)
                     </span>
@@ -692,7 +692,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
 
                 {/* Quick 1-click Presets */}
                 <div className="pt-2 border-t space-y-1.5">
-                  <div className="text-[11px] font-semibold text-slate-700">Mẫu lề thông minh (1-Click):</div>
+                  <div className="text-[11px] font-semibold text-slate-700">{t('editor.smartPresetsLabel', 'Mẫu lề thông minh (1-Click):')}</div>
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
                       onClick={() => {
@@ -701,12 +701,12 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
                         setDocMarginBottom(48);
                         setSectionSpacing('compact');
                         setIsMarginPopoverOpen(false);
-                        notify.success('Đã áp dụng mẫu: Khít A4 (1.2 cm, Giãn khối gọn)');
+                        notify.success(t('editor.presetAppliedFit', 'Đã áp dụng mẫu: Khít A4 (1.2 cm, Giãn khối gọn)'));
                       }}
                       className="text-left p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-[11px] transition-colors"
                     >
-                      <div className="font-semibold text-slate-800">Khít A4 (1.2 cm)</div>
-                      <div className="text-[9px] text-slate-500">Giãn gọn 10px, tối ưu 1 trang</div>
+                      <div className="font-semibold text-slate-800">{t('editor.presetFitA4', 'Khít A4 (1.2 cm)')}</div>
+                      <div className="text-[9px] text-slate-500">{t('editor.presetFitA4Desc', 'Giãn gọn 10px, tối ưu 1 trang')}</div>
                     </button>
                     <button
                       onClick={() => {
@@ -715,12 +715,12 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
                         setDocMarginBottom(84);
                         setSectionSpacing('normal');
                         setIsMarginPopoverOpen(false);
-                        notify.success('Đã áp dụng mẫu: Chuẩn Word (2.2 cm, Giãn chuẩn 16px)');
+                        notify.success(t('editor.presetAppliedWord', 'Đã áp dụng mẫu: Chuẩn Word (2.2 cm, Giãn chuẩn 16px)'));
                       }}
                       className="text-left p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-[11px] transition-colors"
                     >
-                      <div className="font-semibold text-slate-800">Chuẩn Word (2.2 cm)</div>
-                      <div className="text-[9px] text-slate-500">Lề 2.2cm, giãn chuẩn 16px</div>
+                      <div className="font-semibold text-slate-800">{t('editor.presetWord', 'Chuẩn Word (2.2 cm)')}</div>
+                      <div className="text-[9px] text-slate-500">{t('editor.presetWordDesc', 'Lề 2.2cm, giãn chuẩn 16px')}</div>
                     </button>
                   </div>
                 </div>
@@ -733,7 +733,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
                     }}
                     className="text-blue-600 hover:text-blue-800 font-medium text-[11px]"
                   >
-                    Đồng bộ Lề dưới = Lề trên
+                    {t('editor.syncBottomWithTop', 'Đồng bộ Lề dưới = Lề trên')}
                   </button>
                   <button
                     onClick={() => {
@@ -742,7 +742,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
                     }}
                     className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-medium text-[11px]"
                   >
-                    Về chuẩn (2.2 cm)
+                    {t('editor.resetToStandard', 'Về chuẩn (2.2 cm)')}
                   </button>
                 </div>
               </div>

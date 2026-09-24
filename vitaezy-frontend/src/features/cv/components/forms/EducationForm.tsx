@@ -64,7 +64,7 @@ export const EducationForm: React.FC<EducationFormProps> = ({ section, onChange 
           <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
               <GraduationCap size={14} className="text-blue-600" />
-              <span>{item.degree || item.institution ? `${item.degree || 'Bằng cấp'} - ${item.institution || 'Trường'}` : `Học vấn #${idx + 1}`}</span>
+              <span>{item.degree || item.institution ? `${item.degree || t('forms.degreeLabel', 'Bằng cấp')} - ${item.institution || t('forms.institutionLabel', 'Trường')}` : `${t('forms.educationPrefix', 'Học vấn')} #${idx + 1}`}</span>
             </div>
             {items.length > 1 && (
               <button

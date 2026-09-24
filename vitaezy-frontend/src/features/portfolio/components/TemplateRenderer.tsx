@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Section, Template, ThemeConfig } from '@/types';
 import { SectionRenderer } from './SectionRenderer';
 import { GraduationCap, Terminal } from 'lucide-react';
@@ -27,6 +28,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
   targetPosition,
   deviceMode,
 }) => {
+  const { t } = useTranslation();
   const getOuterPadding = () => {
     if (deviceMode === 'mobile') return 'p-3 my-2';
     if (deviceMode === 'tablet') return 'p-4 my-3';
@@ -63,11 +65,11 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
   // 3. Effective Candidate Identity (priority to custom portfolio overrides)
   const candidateName = (themeConfig.customName && themeConfig.customName.trim() !== '')
     ? themeConfig.customName
-    : (userName && userName.trim() !== '' ? userName : 'Ứng viên Vitaezy');
+    : (userName && userName.trim() !== '' ? userName : t('portfolio.editor.defaultCandidateName', 'Ứng viên Vitaezy'));
 
   const candidatePosition = (themeConfig.customPosition && themeConfig.customPosition.trim() !== '')
     ? themeConfig.customPosition
-    : (targetPosition || cvTitle || 'Chuyên gia chuyên môn');
+    : (targetPosition || cvTitle || t('portfolio.editor.defaultCandidatePosition', 'Chuyên gia chuyên môn'));
 
   const candidateBio = themeConfig.customBio;
 

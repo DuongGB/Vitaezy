@@ -479,7 +479,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                       {getSectionIcon(section.type)}
                     </span>
                     <span className="font-bold text-gray-900 truncate">
-                      {section.title || `Khối ${secIdx + 1}`}
+                      {section.title || `${t('portfolio.editor.sectionFallback', 'Khối')} ${secIdx + 1}`}
                     </span>
                     <span className="text-[10px] font-mono text-gray-400 shrink-0">
                       ({items.length > 0 ? t('portfolio.editor.itemCount', { count: items.length, defaultValue: `${items.length} mục` }) : t('portfolio.editor.textOnly', 'Văn bản')})
@@ -564,7 +564,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                                   type="button"
                                   onClick={() => handleDeleteItem(section.id, itmIdx)}
                                   className="text-gray-400 hover:text-red-600 hover:bg-red-50 p-1 rounded transition-colors"
-                                  title="Xóa mục này"
+                                  title={t('portfolio.editor.deleteItem', 'Xóa mục này')}
                                 >
                                   <Trash2 size={12} />
                                 </button>
@@ -576,7 +576,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                                   type="text"
                                   value={itemTitle}
                                   onChange={(e) => handleItemFieldChange(section.id, itmIdx, 'title', e.target.value)}
-                                  placeholder="Tiêu đề (VD: Senior Engineer / Dự án E-commerce / Kỹ năng...)"
+                                  placeholder={t('portfolio.editor.itemTitlePlaceholder', 'Tiêu đề (VD: Senior Engineer / Dự án E-commerce / Kỹ năng...)')}
                                   className="w-full text-xs font-bold rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 focus:border-blue-500 outline-none"
                                 />
                               </div>
@@ -587,14 +587,14 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                                   type="text"
                                   value={itemSubtitle}
                                   onChange={(e) => handleItemFieldChange(section.id, itmIdx, 'subtitle', e.target.value)}
-                                  placeholder="Phụ đề / Công ty / Trường..."
+                                  placeholder={t('portfolio.editor.itemSubtitlePlaceholder', 'Phụ đề / Công ty / Trường...')}
                                   className="text-[11px] rounded-lg border border-gray-200 bg-white px-2 py-1 focus:border-blue-500 outline-none text-gray-700"
                                 />
                                 <input
                                   type="text"
                                   value={itemDate}
                                   onChange={(e) => handleItemFieldChange(section.id, itmIdx, 'date', e.target.value)}
-                                  placeholder="Thời gian (VD: 2022 - 2024)"
+                                  placeholder={t('portfolio.editor.itemDatePlaceholder', 'Thời gian (VD: 2022 - 2024)')}
                                   className="text-[11px] rounded-lg border border-gray-200 bg-white px-2 py-1 focus:border-blue-500 outline-none text-gray-700"
                                 />
                               </div>
@@ -604,7 +604,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                                 <textarea
                                   value={itemDescription}
                                   onChange={(e) => handleItemFieldChange(section.id, itmIdx, 'description', e.target.value)}
-                                  placeholder="Chi tiết mô tả, thành tích (hỗ trợ - gạch đầu dòng, **in đậm**, [link](url))..."
+                                  placeholder={t('portfolio.editor.itemDescPlaceholder', 'Chi tiết mô tả, thành tích (hỗ trợ - gạch đầu dòng, **in đậm**, [link](url))...')}
                                   rows={2}
                                   className="w-full text-[11px] rounded-lg border border-gray-200 bg-white p-2 focus:border-blue-500 outline-none resize-y"
                                 />
@@ -617,7 +617,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                                     type="text"
                                     value={itemTags}
                                     onChange={(e) => handleItemFieldChange(section.id, itmIdx, 'tags', e.target.value)}
-                                    placeholder="Tags / Kỹ năng (cách nhau bởi dấu phẩy, VD: React, Node.js, Docker)"
+                                    placeholder={t('portfolio.editor.itemTagsPlaceholder', 'Tags / Kỹ năng (cách nhau bởi dấu phẩy, VD: React, Node.js, Docker)')}
                                     className="w-full text-[10px] font-mono rounded-lg border border-gray-200 bg-white px-2 py-1 text-gray-600 focus:border-blue-500 outline-none"
                                   />
                                 </div>

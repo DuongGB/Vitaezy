@@ -113,7 +113,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
               type="button"
               onClick={() => handleZoom(-10)}
               className="p-1 hover:text-gray-900 hover:bg-white rounded transition-colors"
-              title="Thu nhỏ"
+              title={t('common.zoomOut', 'Thu nhỏ')}
             >
               <ZoomOut size={13} />
             </button>
@@ -121,7 +121,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
               type="button"
               onClick={resetZoom}
               className="text-[11px] font-mono font-medium px-1.5 hover:text-gray-900"
-              title="Đặt lại 100%"
+              title={t('portfolio.editor.resetZoom', 'Đặt lại 100%')}
             >
               {zoomLevel}%
             </button>
@@ -129,7 +129,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
               type="button"
               onClick={() => handleZoom(10)}
               className="p-1 hover:text-gray-900 hover:bg-white rounded transition-colors"
-              title="Phóng to"
+              title={t('common.zoomIn', 'Phóng to')}
             >
               <ZoomIn size={13} />
             </button>
@@ -138,7 +138,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
                 type="button"
                 onClick={resetZoom}
                 className="p-1 hover:text-gray-900 text-gray-400 hover:bg-white rounded transition-colors border-l border-gray-200"
-                title="Khôi phục zoom"
+                title={t('portfolio.editor.resetZoom', 'Khôi phục zoom')}
               >
                 <RotateCcw size={11} />
               </button>
@@ -150,10 +150,10 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
               type="button"
               onClick={onOpenLiveTab ? onOpenLiveTab : () => window.open(`/p/${slug}`, '_blank', 'noopener,noreferrer')}
               className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 shadow-2xs transition-colors cursor-pointer"
-              title="Xem trang thực tế trên tab mới"
+              title={t('portfolio.editor.openLiveTabTooltip', 'Xem trang thực tế trên tab mới')}
             >
               <ExternalLink size={12} />
-              <span className="hidden sm:inline">Mở tab</span>
+              <span className="hidden sm:inline">{t('portfolio.editor.openLiveTab', 'Mở tab')}</span>
             </button>
           )}
         </div>
