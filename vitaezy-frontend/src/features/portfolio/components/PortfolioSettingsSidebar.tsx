@@ -12,10 +12,12 @@ import {
   Sliders,
   Type,
   CheckCircle2,
-  Layers
+  Layers,
+  FileText
 } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { PortfolioSectionOutline } from './PortfolioSectionOutline';
+import { PortfolioContentEditor } from './PortfolioContentEditor';
 
 interface PortfolioSettingsSidebarProps {
   sections?: Section[];
@@ -30,6 +32,8 @@ interface PortfolioSettingsSidebarProps {
   onPublicToggle: (isPublic: boolean) => void;
   cvId: string;
   cvTitle?: string;
+  userName?: string;
+  targetPosition?: string;
   onSave: () => void;
   isSaving: boolean;
   isDirty?: boolean;
@@ -114,12 +118,14 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
   onPublicToggle,
   cvId,
   cvTitle,
+  userName,
+  targetPosition,
   onSave,
   isSaving,
   isDirty = false,
 }) => {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<'layout' | 'theme' | 'template' | 'settings'>('layout');
+  const [activeTab, setActiveTab] = useState<'content' | 'layout' | 'theme' | 'template' | 'settings'>('content');
   const [categoryFilter, setCategoryFilter] = useState<TemplateCategory | ''>('');
 
   const handleColorChange = (key: keyof ThemeConfig, val: string) => {
@@ -149,11 +155,25 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
     : templates;
 
   return (
-    <div className="w-[380px] flex flex-col h-full bg-white border-r border-gray-200 shadow-sm flex-shrink-0 z-10 select-none">
+    <div className="w-[390px] sm:w-[410px] flex flex-col h-full bg-white border-r border-gray-200 shadow-sm flex-shrink-0 z-10 select-none">
       
       {/* Studio Header Segmented Tabs */}
       <div className="p-3 border-b border-gray-100 bg-gray-50/70">
-        <div className="grid grid-cols-4 gap-1 bg-gray-200/70 p-1 rounded-xl">
+        <div className="grid grid-cols-5 gap-1 bg-gray-200/70 p-1 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setActiveTab('content')}
+            className={`py-2 px-1 text-xs font-semibold rounded-lg flex items-center justify-center gap-1 transition-all ${
+              activeTab === 'content'
+                ? 'bg-white text-gray-900 shadow-xs'
+                : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
+            }`}
+            title="Tùy chỉnh nội dung văn bản"
+          >
+            <FileText size={13} className={activeTab === 'content' ? 'text-blue-600' : ''} />
+            <span className="truncate">Nội dung</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setActiveTab('layout')}
@@ -179,7 +199,7 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
             title="Màu sắc & Phông chữ"
           >
             <Palette size={13} className={activeTab === 'theme' ? 'text-blue-600' : ''} />
-            <span className="truncate">Màu sắc</span>
+            <span className="truncate">Giao diện</span>
           </button>
 
           <button
@@ -215,7 +235,18 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
       {/* Inspector Scrollable Body */}
       <div className="flex-1 overflow-y-auto p-5 space-y-6">
         
-        {/* ================= TAB 0: LAYOUT & SECTIONS (DRAG AND DROP) ================= */}
+        {/* ================= TAB 0: CONTENT & TEXT CUSTOMIZATION ================= */}
+        {activeTab === 'content' && (
+          <PortfolioContentEditor
+            sections={sections}
+            themeConfig={themeConfig}
+            onThemeChange={onThemeChange}
+            defaultUserName={userName}
+            defaultTargetPosition={targetPosition}
+          />
+        )}
+
+        {/* ================= TAB 1: LAYOUT & SECTIONS (DRAG AND DROP) ================= */}
         {activeTab === 'layout' && (
           <PortfolioSectionOutline
             sections={sections}
@@ -224,11 +255,12 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
           />
         )}
 
-        {/* ================= TAB 1: THEME & DESIGN ================= */}
+        {/* ================= TAB 2: THEME & DESIGN ================= */}
         {activeTab === 'theme' && (
           <div className="space-y-6 animate-fade-in">
             {/* Curated Presets */}
             <div>
+
               <div className="flex items-center justify-between mb-3">
                 <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
                   <Sparkles size={13} className="text-amber-500" />

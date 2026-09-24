@@ -2,6 +2,7 @@ import React from 'react';
 import { Section, Template, ThemeConfig } from '@/types';
 import { SectionRenderer } from './SectionRenderer';
 import { Sparkles, Briefcase, GraduationCap, Terminal } from 'lucide-react';
+import { isColorDark } from '../utils/themeUtils';
 
 interface TemplateRendererProps {
   sections: Section[];
@@ -23,9 +24,6 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
   targetPosition,
 }) => {
   // 1. Strict Avatar Validation:
-  // ONLY show photo if BOTH conditions are met:
-  // a) Template configuration allows photos (showPhoto !== false)
-  // b) The CV actually contains a non-empty photo/avatar
   const templateAllowsPhoto = template.layoutConfig?.showPhoto !== false;
   const hasPhoto = Boolean(userAvatar && typeof userAvatar === 'string' && userAvatar.trim() !== '');
   const shouldShowPhoto = templateAllowsPhoto && hasPhoto;
@@ -47,13 +45,25 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
 
   const isTwoColumn = isExecutiveBrief || isCreativeCanvas || layoutType === 'two-column';
 
-  // Effective candidate display identity
-  const candidateName = userName && userName.trim() !== '' ? userName : 'Ứng viên Vitaezy';
-  const candidatePosition = targetPosition || cvTitle || 'Chuyên gia chuyên môn';
+  // 3. Effective Candidate Identity (priority to custom portfolio overrides)
+  const candidateName = (themeConfig.customName && themeConfig.customName.trim() !== '')
+    ? themeConfig.customName
+    : (userName && userName.trim() !== '' ? userName : 'Ứng viên Vitaezy');
 
-  // Section filtering & sorting with Portfolio themeConfig overrides
+  const candidatePosition = (themeConfig.customPosition && themeConfig.customPosition.trim() !== '')
+    ? themeConfig.customPosition
+    : (targetPosition || cvTitle || 'Chuyên gia chuyên môn');
+
+  const candidateBio = themeConfig.customBio;
+
+  // 4. Content Source: Use customSections if user edited content in Portfolio, else fallback to CV sections
+  const rawSections = (themeConfig.customSections && themeConfig.customSections.length > 0)
+    ? themeConfig.customSections
+    : sections;
+
+  // 5. Section filtering & sorting with Portfolio themeConfig overrides
   const sortedSections = React.useMemo(() => {
-    const visibleSections = sections.filter((s) => {
+    const visibleSections = rawSections.filter((s) => {
       if (themeConfig.sectionVisibility && themeConfig.sectionVisibility[s.id] !== undefined) {
         return themeConfig.sectionVisibility[s.id];
       }
@@ -73,52 +83,89 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
     }
 
     return [...visibleSections].sort((a, b) => a.orderIndex - b.orderIndex);
-  }, [sections, themeConfig.sectionOrder, themeConfig.sectionVisibility]);
+  }, [rawSections, themeConfig.sectionOrder, themeConfig.sectionVisibility]);
 
   const getVariant = (sectionId: string, defaultVariant: any) => {
     return themeConfig.sectionVariants?.[sectionId] || defaultVariant;
   };
 
-  // Font size mapping
-  const getFontSizeClass = (size: string) => {
-    switch (size) {
-      case 'small': return 'text-sm';
-      case 'large': return 'text-lg';
-      case 'medium':
-      default: return 'text-base';
-    }
-  };
+  // Color Resolution
+  const primaryColor = themeConfig.primaryColor || (isDeveloperDark ? '#38BDF8' : isCorporateClassic ? '#0f766e' : '#2563eb');
+  const secondaryColor = themeConfig.secondaryColor || (isDeveloperDark ? '#818CF8' : '#06b6d4');
+  const defaultBg = isDeveloperDark ? '#0B0F19' : isCorporateClassic ? '#F8F9FA' : isAcademic ? '#FCFBF7' : '#F8FAFC';
+  const effectiveBg = themeConfig.backgroundColor || defaultBg;
+  const isDarkTheme = isColorDark(effectiveBg);
+  const defaultText = isDarkTheme ? '#F1F5F9' : '#0F172A';
+  const effectiveText = themeConfig.textColor || defaultText;
+
+  // Typography Resolution
+  const defaultFontFamily = isDeveloperDark ? "'Fira Code', monospace" : isAcademic ? "'Merriweather', serif" : "'Inter', sans-serif";
+  const effectiveFontFamily = themeConfig.fontFamily || defaultFontFamily;
+  const effectiveHeadingFontFamily = themeConfig.headingFontFamily || themeConfig.fontFamily || (isAcademic ? "'Merriweather', serif" : "'Inter', sans-serif");
 
   const cssVariables = {
-    '--theme-primary': themeConfig.primaryColor || (isDeveloperDark ? '#38BDF8' : isCorporateClassic ? '#0f766e' : '#2563eb'),
-    '--theme-secondary': themeConfig.secondaryColor || (isDeveloperDark ? '#818CF8' : '#06b6d4'),
-    '--theme-bg': themeConfig.backgroundColor,
-    '--theme-text': themeConfig.textColor,
-    '--theme-font': isDeveloperDark ? "'Fira Code', monospace" : isAcademic ? "'Merriweather', serif" : themeConfig.fontFamily,
-    '--theme-font-heading': isAcademic ? "'Merriweather', serif" : themeConfig.headingFontFamily,
+    '--theme-primary': primaryColor,
+    '--theme-secondary': secondaryColor,
+    '--theme-bg': effectiveBg,
+    '--theme-text': effectiveText,
+    '--theme-font': effectiveFontFamily,
+    '--theme-font-heading': effectiveHeadingFontFamily,
   } as React.CSSProperties;
+
+  const fontSizeModifier = `font-size-${themeConfig.fontSize || 'medium'}`;
+  const cardSurfaceClass = isDarkTheme
+    ? 'bg-slate-900/90 text-slate-100 border-slate-800'
+    : 'bg-white/95 text-gray-900 border-gray-200/80';
+
 
   return (
     <div 
-      className={`min-h-screen transition-colors ${getFontSizeClass(themeConfig.fontSize)} ${
-        isDeveloperDark ? 'bg-[#0B0F19] text-slate-100' :
-        isCorporateClassic ? 'bg-[#F8F9FA] text-gray-900' :
-        isCreativeCanvas ? 'bg-gradient-to-br from-[#FFF5F7] via-[#FAF5FF] to-[#F0FDF4] text-gray-900' :
-        isAcademic ? 'bg-[#FCFBF7] text-gray-900 font-serif' :
-        'bg-[#F8FAFC] text-gray-900'
-      }`}
-      style={cssVariables}
+      className={`portfolio-root min-h-screen transition-colors ${fontSizeModifier}`}
+      style={{
+        ...cssVariables,
+        backgroundColor: effectiveBg,
+        color: effectiveText,
+        fontFamily: effectiveFontFamily,
+      }}
     >
       <style>{`
-        .theme-container {
-          --tw-text-opacity: 1;
+        .portfolio-root {
+          background-color: var(--theme-bg);
+          color: var(--theme-text);
+          font-family: var(--theme-font);
         }
-        .text-primary { color: var(--theme-primary); }
-        .bg-primary { background-color: var(--theme-primary); }
-        .border-primary { border-color: var(--theme-primary); }
-        .text-secondary { color: var(--theme-secondary); }
-        .bg-secondary { background-color: var(--theme-secondary); }
-        .font-heading { font-family: var(--theme-font-heading); }
+        .portfolio-root .font-heading {
+          font-family: var(--theme-font-heading);
+        }
+        .portfolio-root.font-size-small {
+          font-size: 0.875rem;
+          line-height: 1.45;
+        }
+        .portfolio-root.font-size-small h1 { font-size: 1.85rem; }
+        .portfolio-root.font-size-small h2 { font-size: 1.35rem; }
+        .portfolio-root.font-size-small h3 { font-size: 1.1rem; }
+        
+        .portfolio-root.font-size-medium {
+          font-size: 1rem;
+          line-height: 1.55;
+        }
+        .portfolio-root.font-size-medium h1 { font-size: 2.25rem; }
+        .portfolio-root.font-size-medium h2 { font-size: 1.5rem; }
+        .portfolio-root.font-size-medium h3 { font-size: 1.25rem; }
+        
+        .portfolio-root.font-size-large {
+          font-size: 1.125rem;
+          line-height: 1.65;
+        }
+        .portfolio-root.font-size-large h1 { font-size: 2.75rem; }
+        .portfolio-root.font-size-large h2 { font-size: 1.75rem; }
+        .portfolio-root.font-size-large h3 { font-size: 1.4rem; }
+
+        .text-primary { color: var(--theme-primary) !important; }
+        .bg-primary { background-color: var(--theme-primary) !important; }
+        .border-primary { border-color: var(--theme-primary) !important; }
+        .text-secondary { color: var(--theme-secondary) !important; }
+        .bg-secondary { background-color: var(--theme-secondary) !important; }
       `}</style>
 
       {/* ========================================================================= */}
@@ -126,7 +173,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
       {/* ========================================================================= */}
       {isDeveloperDark && (
         <div className="max-w-5xl mx-auto p-4 sm:p-8 my-4 sm:my-8">
-          <div className="bg-[#0F172A] rounded-2xl border border-slate-800 shadow-2xl overflow-hidden font-mono">
+          <div className="bg-[#0F172A] rounded-2xl border border-slate-800 shadow-2xl overflow-hidden font-mono text-slate-100">
             {/* MacOS Terminal Window Top Bar */}
             <div className="bg-[#1E293B] px-4 py-3 border-b border-slate-800 flex items-center justify-between select-none">
               <div className="flex items-center gap-2">
@@ -135,10 +182,17 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                 <span className="w-3 h-3 rounded-full bg-[#10B981] inline-block shadow-xs" />
               </div>
               <div className="flex items-center gap-2 text-xs text-slate-400">
-                <Terminal size={13} className="text-sky-400" />
+                <Terminal size={13} style={{ color: primaryColor }} />
                 <span>dev.vitaezy.io ~ {candidateName.toLowerCase().replace(/\s+/g, '-')} (bash)</span>
               </div>
-              <div className="text-[11px] text-cyan-400 font-bold px-2 py-0.5 rounded bg-sky-950/60 border border-sky-800/60 hidden sm:block">
+              <div 
+                className="text-[11px] font-bold px-2 py-0.5 rounded border hidden sm:block"
+                style={{
+                  color: primaryColor,
+                  borderColor: 'color-mix(in srgb, var(--theme-primary) 30%, transparent)',
+                  backgroundColor: 'color-mix(in srgb, var(--theme-primary) 10%, transparent)',
+                }}
+              >
                 [TECH / TERMINAL]
               </div>
             </div>
@@ -150,7 +204,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   <span className="text-emerald-400 font-bold">user@vitaezy:~$</span>
                   <span>whoami</span>
                 </div>
-                <h1 className="text-2xl sm:text-4xl font-extrabold text-sky-400 tracking-tight">
+                <h1 className="font-heading text-2xl sm:text-4xl font-extrabold tracking-tight" style={{ color: primaryColor }}>
                   {candidateName}
                 </h1>
 
@@ -158,9 +212,18 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   <span className="text-emerald-400 font-bold">user@vitaezy:~$</span>
                   <span>cat target_position.txt</span>
                 </div>
-                <h2 className="text-lg sm:text-xl font-semibold text-emerald-300">
+                <h2 className="text-lg sm:text-xl font-semibold" style={{ color: secondaryColor }}>
                   &gt; {candidatePosition}
                 </h2>
+
+                {candidateBio && (
+                  <div className="pt-2 text-xs sm:text-sm text-slate-300">
+                    <span className="text-emerald-400 font-bold block mb-1">user@vitaezy:~$ cat bio.md</span>
+                    <p className="whitespace-pre-line text-slate-300 bg-slate-950/60 p-3 rounded-lg border border-slate-800">
+                      {candidateBio}
+                    </p>
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center gap-2 pt-3 text-xs">
                   <span className="px-2.5 py-1 rounded bg-slate-800 text-sky-300 border border-slate-700">
@@ -181,6 +244,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   section={section} 
                   isDarkMode={true}
                   variant={getVariant(section.id, 'terminal')}
+                  themeConfig={themeConfig}
                 />
               ))}
             </main>
@@ -192,22 +256,34 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
       {/* 2. CORPORATE CLASSIC ARCHETYPE (ATS Business, Top Bar, Strict No Photo)   */}
       {/* ========================================================================= */}
       {isCorporateClassic && (
-        <div className="max-w-5xl mx-auto p-4 sm:p-8 my-4 sm:my-8 font-sans">
-          <div className="bg-white rounded-xl shadow-xl border border-gray-200/80 overflow-hidden">
-            {/* Top Teal Accent Bar */}
-            <div className="h-2 w-full bg-teal-700" />
+        <div className="max-w-5xl mx-auto p-4 sm:p-8 my-4 sm:my-8">
+          <div className={`${cardSurfaceClass} rounded-xl shadow-xl overflow-hidden border`}>
+            {/* Top Accent Bar */}
+            <div className="h-2 w-full" style={{ backgroundColor: primaryColor }} />
 
             {/* Traditional Executive Header */}
-            <header className="p-6 sm:p-10 border-b border-gray-200 text-center bg-gray-50/40">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-teal-50 text-teal-800 border border-teal-200 mb-3">
+            <header className="p-6 sm:p-10 border-b border-inherit text-center bg-black/5 dark:bg-white/5">
+              <div 
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider mb-3 border"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--theme-primary) 12%, transparent)',
+                  color: primaryColor,
+                  borderColor: 'color-mix(in srgb, var(--theme-primary) 30%, transparent)',
+                }}
+              >
                 <Briefcase size={12} /> Executive Profile (ATS Compliant)
               </div>
-              <h1 className="font-serif text-3xl sm:text-4xl font-extrabold text-gray-950 uppercase tracking-wider mb-2">
+              <h1 className="font-heading text-3xl sm:text-4xl font-extrabold uppercase tracking-wider mb-2">
                 {candidateName}
               </h1>
-              <h2 className="text-lg sm:text-xl font-semibold text-teal-800">
+              <h2 className="text-lg sm:text-xl font-semibold" style={{ color: primaryColor }}>
                 {candidatePosition}
               </h2>
+              {candidateBio && (
+                <p className="max-w-2xl mx-auto mt-3 text-sm opacity-80 leading-relaxed italic">
+                  "{candidateBio}"
+                </p>
+              )}
             </header>
 
             {/* Corporate Main Content */}
@@ -217,6 +293,8 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   key={section.id} 
                   section={section} 
                   variant={getVariant(section.id, 'corporate')}
+                  themeConfig={themeConfig}
+                  isDarkMode={isDarkTheme}
                 />
               ))}
             </main>
@@ -229,9 +307,15 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
       {/* ========================================================================= */}
       {isExecutiveBrief && (
         <div className="max-w-5xl mx-auto p-4 sm:p-8 my-4 sm:my-8">
-          <div className="bg-white rounded-2xl shadow-xl border border-gray-200/90 overflow-hidden flex flex-col md:flex-row">
+          <div className={`${cardSurfaceClass} rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row border`}>
             {/* Left Dedicated Sidebar */}
-            <aside className="md:w-1/3 bg-slate-900 text-slate-100 p-6 sm:p-8 flex flex-col justify-between">
+            <aside 
+              className="md:w-1/3 p-6 sm:p-8 flex flex-col justify-between"
+              style={{
+                backgroundColor: isDarkTheme ? '#020617' : '#0F172A',
+                color: '#F8FAFC',
+              }}
+            >
               <div>
                 {/* Photo ONLY if valid and allowed */}
                 {shouldShowPhoto ? (
@@ -248,9 +332,14 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   </div>
                 )}
 
-                <div className="text-center md:text-left mb-8">
-                  <h1 className="text-2xl font-bold text-white mb-1">{candidateName}</h1>
-                  <h2 className="text-sm font-semibold text-sky-400">{candidatePosition}</h2>
+                <div className="text-center md:text-left mb-6">
+                  <h1 className="font-heading text-2xl font-bold text-white mb-1">{candidateName}</h1>
+                  <h2 className="text-sm font-semibold" style={{ color: primaryColor }}>{candidatePosition}</h2>
+                  {candidateBio && (
+                    <p className="text-xs text-slate-300 mt-3 leading-relaxed border-l-2 pl-2" style={{ borderColor: primaryColor }}>
+                      {candidateBio}
+                    </p>
+                  )}
                 </div>
 
                 {/* Sidebar sections: Skills, Education, Certifications */}
@@ -263,18 +352,19 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                         section={section} 
                         isDarkMode={true}
                         variant={getVariant(section.id, 'terminal')}
+                        themeConfig={themeConfig}
                       />
                     ))}
                 </div>
               </div>
 
-              <div className="text-[11px] text-slate-500 pt-6 border-t border-slate-800 font-mono mt-8">
+              <div className="text-[11px] text-slate-400 pt-6 border-t border-slate-800 font-mono mt-8">
                 Executive Profile Portfolio
               </div>
             </aside>
 
             {/* Right Main Body: Experience & Projects */}
-            <main className="md:w-2/3 p-6 sm:p-8 space-y-8 bg-white">
+            <main className={`md:w-2/3 p-6 sm:p-8 space-y-8 ${isDarkTheme ? 'bg-slate-900/60' : 'bg-white'}`}>
               {sortedSections
                 .filter((s) => s.type !== 'SKILL' && s.type !== 'EDUCATION' && s.type !== 'CERTIFICATION')
                 .map((section) => (
@@ -282,11 +372,19 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                     key={section.id} 
                     section={section} 
                     variant={getVariant(section.id, 'corporate')}
+                    themeConfig={themeConfig}
+                    isDarkMode={isDarkTheme}
                   />
                 ))}
               {sortedSections.filter((s) => s.type !== 'SKILL' && s.type !== 'EDUCATION' && s.type !== 'CERTIFICATION').length === 0 && (
                 sortedSections.map((section) => (
-                  <SectionRenderer key={section.id} section={section} variant={getVariant(section.id, 'corporate')} />
+                  <SectionRenderer 
+                    key={section.id} 
+                    section={section} 
+                    variant={getVariant(section.id, 'corporate')} 
+                    themeConfig={themeConfig}
+                    isDarkMode={isDarkTheme}
+                  />
                 ))
               )}
             </main>
@@ -296,19 +394,30 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
 
       {/* ========================================================================= */}
       {/* 4. CREATIVE CANVAS & SHOWCASE ARCHETYPE (Bento / Pastel / Visual-First)   */}
+      {/* ========================================================================= */}
       {(isCreativeCanvas || isPortfolioShowcase) && (
         <div className="max-w-5xl mx-auto p-4 sm:p-8 my-4 sm:my-8">
-          <div className="bg-white/90 backdrop-blur-md rounded-3xl shadow-xl border border-pink-100 p-6 sm:p-10">
+          <div className={`${cardSurfaceClass} backdrop-blur-md rounded-3xl shadow-xl p-6 sm:p-10 border`}>
             {/* Creative Header */}
-            <header className="mb-10 text-center pb-8 border-b border-pink-100/60">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-pink-50 text-pink-700 border border-pink-200 mb-4 shadow-2xs">
-                <Sparkles size={13} className="text-pink-600" /> Creative Portfolio
+            <header className="mb-10 text-center pb-8 border-b border-inherit">
+              <div 
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider mb-4 shadow-2xs border"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--theme-primary) 12%, transparent)',
+                  color: primaryColor,
+                  borderColor: 'color-mix(in srgb, var(--theme-primary) 25%, transparent)',
+                }}
+              >
+                <Sparkles size={13} /> Creative Portfolio
               </div>
 
               {/* Show photo ONLY if CV actually has a photo */}
               {shouldShowPhoto && (
                 <div className="mb-4 inline-block relative group">
-                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl p-1 bg-gradient-to-tr from-pink-500 via-purple-500 to-indigo-500 shadow-md">
+                  <div 
+                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl p-1 shadow-md"
+                    style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}
+                  >
                     <img 
                       src={userAvatar!} 
                       alt={candidateName} 
@@ -318,12 +427,17 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                 </div>
               )}
 
-              <h1 className="font-heading text-3xl sm:text-5xl font-extrabold text-gray-950 mb-2 tracking-tight">
+              <h1 className="font-heading text-3xl sm:text-5xl font-extrabold mb-2 tracking-tight">
                 {candidateName}
               </h1>
-              <h2 className="text-lg sm:text-xl text-purple-700 font-semibold">
+              <h2 className="text-lg sm:text-xl font-semibold" style={{ color: secondaryColor }}>
                 {candidatePosition}
               </h2>
+              {candidateBio && (
+                <p className="max-w-xl mx-auto mt-3 text-sm opacity-80 leading-relaxed">
+                  {candidateBio}
+                </p>
+              )}
             </header>
 
             {/* Creative Two-Column or Bento Grid */}
@@ -333,21 +447,39 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   {sortedSections
                     .filter((s) => s.type === 'SKILL' || s.type === 'EDUCATION' || s.type === 'CERTIFICATION')
                     .map((section) => (
-                      <SectionRenderer key={section.id} section={section} variant={getVariant(section.id, 'creative')} />
+                      <SectionRenderer 
+                        key={section.id} 
+                        section={section} 
+                        variant={getVariant(section.id, 'creative')} 
+                        themeConfig={themeConfig}
+                        isDarkMode={isDarkTheme}
+                      />
                     ))}
                 </div>
                 <div className="md:w-2/3 space-y-6">
                   {sortedSections
                     .filter((s) => s.type !== 'SKILL' && s.type !== 'EDUCATION' && s.type !== 'CERTIFICATION')
                     .map((section) => (
-                      <SectionRenderer key={section.id} section={section} variant={getVariant(section.id, 'creative')} />
+                      <SectionRenderer 
+                        key={section.id} 
+                        section={section} 
+                        variant={getVariant(section.id, 'creative')} 
+                        themeConfig={themeConfig}
+                        isDarkMode={isDarkTheme}
+                      />
                     ))}
                 </div>
               </div>
             ) : (
               <div className="space-y-8">
                 {sortedSections.map((section) => (
-                  <SectionRenderer key={section.id} section={section} variant={getVariant(section.id, 'creative')} />
+                  <SectionRenderer 
+                    key={section.id} 
+                    section={section} 
+                    variant={getVariant(section.id, 'creative')} 
+                    themeConfig={themeConfig}
+                    isDarkMode={isDarkTheme}
+                  />
                 ))}
               </div>
             )}
@@ -360,22 +492,36 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
       {/* ========================================================================= */}
       {isAcademic && (
         <div className="max-w-4xl mx-auto p-4 sm:p-8 my-4 sm:my-8 font-serif">
-          <div className="bg-[#FCFBF7] rounded-xl shadow-lg border border-amber-950/15 p-6 sm:p-12">
-            <header className="text-center pb-8 border-b-2 border-indigo-950/20 mb-8">
-              <div className="w-12 h-12 rounded-full bg-indigo-950 text-amber-200 flex items-center justify-center mx-auto mb-3 shadow-xs">
+          <div className={`${cardSurfaceClass} rounded-xl shadow-lg p-6 sm:p-12 border-2`}>
+            <header className="text-center pb-8 border-b-2 border-inherit mb-8">
+              <div 
+                className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3 shadow-xs"
+                style={{ backgroundColor: primaryColor, color: '#ffffff' }}
+              >
                 <GraduationCap size={22} />
               </div>
-              <h1 className="text-3xl sm:text-4xl font-bold text-indigo-950 tracking-wide mb-1">
+              <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-wide mb-1">
                 {candidateName}
               </h1>
-              <h2 className="text-base sm:text-lg text-amber-900 font-medium italic">
+              <h2 className="text-base sm:text-lg font-medium italic" style={{ color: primaryColor }}>
                 {candidatePosition}
               </h2>
+              {candidateBio && (
+                <p className="max-w-2xl mx-auto mt-3 text-sm opacity-85 leading-relaxed font-serif">
+                  {candidateBio}
+                </p>
+              )}
             </header>
 
             <main className="space-y-8">
               {sortedSections.map((section) => (
-                <SectionRenderer key={section.id} section={section} variant={getVariant(section.id, 'academic')} />
+                <SectionRenderer 
+                  key={section.id} 
+                  section={section} 
+                  variant={getVariant(section.id, 'academic')} 
+                  themeConfig={themeConfig}
+                  isDarkMode={isDarkTheme}
+                />
               ))}
             </main>
           </div>
@@ -387,19 +533,24 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
       {/* ========================================================================= */}
       {isMinimalistPro && (
         <div className="max-w-5xl mx-auto p-4 sm:p-8 my-4 sm:my-8">
-          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 sm:p-10">
+          <div className={`${cardSurfaceClass} rounded-2xl shadow-xl p-6 sm:p-10 border`}>
             {/* Minimalist Studio Header */}
-            <header className="mb-10 pb-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-              <div className="border-l-4 border-primary pl-4 sm:pl-5 space-y-1">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-gray-400 block">
+            <header className="mb-10 pb-6 border-b border-inherit flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+              <div className="border-l-4 pl-4 sm:pl-5 space-y-1" style={{ borderColor: primaryColor }}>
+                <span className="text-[11px] font-mono uppercase tracking-wider opacity-60 block">
                   Curated Portfolio
                 </span>
-                <h1 className="font-heading text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
+                <h1 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight">
                   {candidateName}
                 </h1>
-                <h2 className="text-base sm:text-lg text-primary font-semibold">
+                <h2 className="text-base sm:text-lg font-semibold" style={{ color: primaryColor }}>
                   {candidatePosition}
                 </h2>
+                {candidateBio && (
+                  <p className="mt-2 text-sm opacity-80 leading-relaxed max-w-2xl">
+                    {candidateBio}
+                  </p>
+                )}
               </div>
 
               {/* Show photo ONLY if allowed and exists */}
@@ -417,7 +568,13 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
             {/* Minimalist Sections */}
             <main className="space-y-8">
               {sortedSections.map((section) => (
-                <SectionRenderer key={section.id} section={section} variant={getVariant(section.id, 'default')} />
+                <SectionRenderer 
+                  key={section.id} 
+                  section={section} 
+                  variant={getVariant(section.id, 'default')} 
+                  themeConfig={themeConfig}
+                  isDarkMode={isDarkTheme}
+                />
               ))}
             </main>
           </div>
@@ -426,3 +583,4 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
     </div>
   );
 };
+

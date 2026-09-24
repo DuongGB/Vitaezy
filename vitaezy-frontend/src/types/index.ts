@@ -124,6 +124,10 @@ export interface ThemeConfig {
   sectionVisibility?: Record<string, boolean>;
   sectionVariants?: Record<string, 'default' | 'timeline' | 'bento' | 'cards' | 'compact'>;
   customProperties?: Record<string, unknown>;
+  customSections?: Section[];
+  customName?: string;
+  customPosition?: string;
+  customBio?: string;
 }
 
 export interface PublicPortfolio {

@@ -345,6 +345,8 @@ export const PortfolioEditorPage: React.FC = () => {
           onPublicToggle={handlePublicToggle}
           cvId={portfolio.cvId}
           cvTitle={cvTitle}
+          userName={portfolio.userName || 'Tên ứng viên'}
+          targetPosition={portfolio.cv?.targetPosition || cvTitle}
           onSave={handleSave}
           isSaving={updatePortfolioMutation.isPending}
           isDirty={isDirty}
