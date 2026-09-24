@@ -202,12 +202,6 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
         .portfolio-root.portfolio-mobile-preview [class*="col-span-"] {
           grid-column: span 1 / span 1 !important;
         }
-        .portfolio-root.portfolio-mobile-preview nav.hidden {
-          display: none !important;
-        }
-        .portfolio-root.portfolio-mobile-preview .sm\\:hidden {
-          display: flex !important;
-        }
       `}</style>
 
       {/* 1. STICKY FROSTED WEB NAVBAR */}

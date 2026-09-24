@@ -211,8 +211,8 @@ export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
       {mobileMenuOpen && (
         <div
           data-testid="mobile-drawer"
-          className={`sm:hidden border-b px-4 pt-2 pb-4 space-y-1.5 animate-in slide-in-from-top-2 duration-200 ${
-            isDarkMode ? 'bg-[#080C14] border-slate-800' : 'bg-white border-slate-200 shadow-md'
+          className={`flex flex-col border-b px-4 pt-3 pb-5 space-y-2 animate-in slide-in-from-top-2 duration-200 ${
+            isDarkMode ? 'bg-[#080C14] border-slate-800' : 'bg-white border-slate-200 shadow-lg'
           }`}
         >
           {navLinks.map((link) => (
@@ -220,7 +220,7 @@ export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
               key={link.id}
               type="button"
               onClick={() => scrollToSection(link.id)}
-              className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors ${textColor} hover:bg-black/5 dark:hover:bg-white/5`}
+              className={`w-full block text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${textColor} hover:bg-black/5 dark:hover:bg-white/5 active:scale-[0.98] cursor-pointer`}
             >
               {link.label}
             </button>
@@ -231,8 +231,8 @@ export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
               href={cvDownloadUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border mt-2 ${
-                isDarkMode ? 'border-slate-700 text-slate-200' : 'border-slate-200 text-slate-700'
+              className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold border mt-2 transition-all ${
+                isDarkMode ? 'border-slate-700 text-slate-200 hover:bg-slate-800' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             >
               <Download size={14} />
