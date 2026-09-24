@@ -312,9 +312,6 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
 
             {/* Traditional Executive Header */}
             <header className={`${getInnerPadding()} border-b border-inherit text-center bg-black/5 dark:bg-white/5`}>
-              <div className="inline-block px-3 py-0.5 rounded-full text-[10px] font-mono tracking-widest uppercase text-primary bg-primary/10 border border-primary/20 mb-2.5">
-                EXECUTIVE RESUME &amp; PORTFOLIO
-              </div>
               <h1 className={`font-heading ${deviceMode === 'mobile' ? 'text-xl' : 'text-2xl sm:text-3xl lg:text-4xl'} font-extrabold uppercase ${deviceMode === 'mobile' ? 'tracking-wide' : 'tracking-wider'} mb-2 text-inherit`}>
                 {candidateName}
               </h1>
@@ -459,11 +456,6 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   </div>
                 </div>
               )}
-
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold tracking-wider uppercase bg-primary/10 text-primary border border-primary/20 mb-3 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                <span>Portfolio • {template.category || 'Professional'}</span>
-              </div>
 
               <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold mb-2.5 tracking-tight text-inherit">
                 {candidateName}
