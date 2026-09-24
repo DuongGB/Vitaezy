@@ -173,9 +173,9 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
         >
           {/* DESKTOP FRAME: Realistic macOS Browser Window */}
           {deviceMode === 'desktop' && (
-            <div className="w-full max-w-5xl bg-white rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.12)] border border-gray-300/80 overflow-hidden flex flex-col my-2 transition-all">
+            <div className="w-full max-w-6xl bg-white dark:bg-slate-900 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.12)] border border-gray-300/80 dark:border-slate-800 overflow-hidden flex flex-col my-2 transition-all">
               {/* Browser Window Chrome Topbar */}
-              <div className="h-10 bg-[#FAFAFA] border-b border-gray-200 px-4 flex items-center justify-between shrink-0 select-none">
+              <div className="h-10 bg-[#FAFAFA] dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-4 flex items-center justify-between shrink-0 select-none">
                 {/* Traffic light dots */}
                 <div className="flex items-center gap-2 w-20">
                   <span className="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E] inline-block shadow-2xs" />
@@ -185,10 +185,10 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
 
                 {/* Simulated URL pill */}
                 <div className="flex-1 max-w-md mx-auto">
-                  <div className="bg-white border border-gray-200/80 rounded-lg py-1 px-3 flex items-center justify-center gap-1.5 text-xs text-gray-500 font-mono shadow-2xs">
+                  <div className="bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-slate-700 rounded-lg py-1 px-3 flex items-center justify-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 font-mono shadow-2xs">
                     <Lock size={11} className="text-emerald-600" />
                     <span className="text-gray-400">https://</span>
-                    <span className="text-gray-800 font-medium truncate">{displayUrl}</span>
+                    <span className="text-gray-800 dark:text-gray-200 font-medium truncate">{displayUrl}</span>
                   </div>
                 </div>
 
@@ -199,7 +199,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
               </div>
 
               {/* Viewport Content */}
-              <div className="overflow-y-auto max-h-[calc(100vh-170px)] bg-white">
+              <div className="overflow-y-auto max-h-[calc(100vh-170px)]">
                 <TemplateRenderer
                   sections={sections}
                   template={template}
