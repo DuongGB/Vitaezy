@@ -1,11 +1,12 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { LoadingSpinner } from '../../../shared/ui/LoadingSpinner';
 
 export const ProtectedRoute = () => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isInitialized } = useAuth();
+  const location = useLocation();
 
-  if (isLoading) {
+  if (!isInitialized || isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-gray-50">
         <LoadingSpinner size="lg" className="text-primary-600" />
@@ -14,7 +15,7 @@ export const ProtectedRoute = () => {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   return <Outlet />;

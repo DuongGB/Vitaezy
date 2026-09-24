@@ -1,11 +1,37 @@
+import React, { Suspense, lazy } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { RootLayout } from '../shared/layouts/RootLayout';
 import { AuthLayout } from '../shared/layouts/AuthLayout';
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
-import { HomePage } from '../pages/HomePage';
-import { LoginPage } from '../pages/LoginPage';
-import { CallbackPage } from '../pages/CallbackPage';
-import { NotFoundPage } from '../pages/NotFoundPage';
+import { AdminRoute } from '../features/admin/components/AdminRoute';
+import { LoadingSpinner } from '../shared/ui/LoadingSpinner';
+
+const PageLoader: React.FC = () => (
+  <div className="h-full w-full min-h-[50vh] flex flex-col items-center justify-center py-16 gap-3">
+    <LoadingSpinner size="lg" className="text-gray-900" />
+  </div>
+);
+
+// Route-based Code Splitting with React.lazy
+const HomePage = lazy(() => import('../pages/HomePage').then(m => ({ default: m.HomePage })));
+const DashboardPage = lazy(() => import('../pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
+const LoginPage = lazy(() => import('../pages/LoginPage').then(m => ({ default: m.LoginPage })));
+const CallbackPage = lazy(() => import('../pages/CallbackPage').then(m => ({ default: m.CallbackPage })));
+const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
+const CvListPage = lazy(() => import('../pages/CvListPage').then(m => ({ default: m.CvListPage })));
+const CvEditorPage = lazy(() => import('../pages/CvEditorPage').then(m => ({ default: m.CvEditorPage })));
+const TemplateGalleryPage = lazy(() => import('../pages/TemplateGalleryPage').then(m => ({ default: m.TemplateGalleryPage })));
+const PortfolioManagerPage = lazy(() => import('../pages/PortfolioManagerPage').then(m => ({ default: m.PortfolioManagerPage })));
+const PortfolioEditorPage = lazy(() => import('../pages/PortfolioEditorPage').then(m => ({ default: m.PortfolioEditorPage })));
+const PublicPortfolioPage = lazy(() => import('../pages/PublicPortfolioPage').then(m => ({ default: m.PublicPortfolioPage })));
+const ExportHistoryPage = lazy(() => import('../pages/ExportHistoryPage').then(m => ({ default: m.ExportHistoryPage })));
+const AdminUsersPage = lazy(() => import('../pages/AdminUsersPage').then(m => ({ default: m.AdminUsersPage })));
+
+const withSuspense = (Component: React.ComponentType) => (
+  <Suspense fallback={<PageLoader />}>
+    <Component />
+  </Suspense>
+);
 
 const router = createBrowserRouter([
   {
@@ -13,11 +39,60 @@ const router = createBrowserRouter([
     element: <RootLayout />,
     children: [
       {
+        index: true,
+        element: withSuspense(HomePage),
+      },
+      {
+        path: 'editor',
+        element: withSuspense(HomePage),
+      },
+      {
+        path: 'templates',
+        element: withSuspense(TemplateGalleryPage),
+      },
+      {
         element: <ProtectedRoute />,
         children: [
           {
-            index: true,
-            element: <HomePage />,
+            path: 'dashboard',
+            element: withSuspense(DashboardPage),
+          },
+          {
+            path: 'cvs',
+            element: withSuspense(CvListPage),
+          },
+          {
+            path: 'cvs/:cvId',
+            element: withSuspense(CvEditorPage),
+          },
+          {
+            path: 'cvs/:cvId/edit',
+            element: withSuspense(CvEditorPage),
+          },
+          {
+            path: 'portfolios',
+            element: withSuspense(PortfolioManagerPage),
+          },
+          {
+            path: 'portfolios/:portfolioId/edit',
+            element: withSuspense(PortfolioEditorPage),
+          },
+          {
+            path: 'exports',
+            element: withSuspense(ExportHistoryPage),
+          },
+        ],
+      },
+      {
+        element: <AdminRoute />,
+        children: [
+          {
+            path: 'admin',
+            element: withSuspense(AdminUsersPage),
+          },
+          {
+            path: 'admin/users',
+            element: withSuspense(AdminUsersPage),
           },
         ],
       },
@@ -28,17 +103,21 @@ const router = createBrowserRouter([
     children: [
       {
         path: '/login',
-        element: <LoginPage />,
+        element: withSuspense(LoginPage),
       },
     ],
   },
   {
     path: '/auth/callback',
-    element: <CallbackPage />,
+    element: withSuspense(CallbackPage),
+  },
+  {
+    path: '/p/:slug',
+    element: withSuspense(PublicPortfolioPage),
   },
   {
     path: '*',
-    element: <NotFoundPage />,
+    element: withSuspense(NotFoundPage),
   },
 ]);
 

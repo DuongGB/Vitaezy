@@ -21,6 +21,14 @@ configurations {
 
 repositories {
     mavenCentral()
+    maven { url = uri("https://repo.spring.io/milestone") }
+}
+
+dependencyManagement {
+    imports {
+        mavenBom("org.springframework.ai:spring-ai-bom:1.0.0-M2")
+        mavenBom("software.amazon.awssdk:bom:2.25.16")
+    }
 }
 
 dependencies {
@@ -44,7 +52,20 @@ dependencies {
     implementation("io.jsonwebtoken:jjwt-api:0.12.6")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.6")
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.6")
-    
+
+    // File parsing for Import Providers
+    implementation("org.apache.pdfbox:pdfbox:3.0.3")
+    implementation("org.apache.poi:poi-ooxml:5.3.0")
+
+    // WebClient for GitHub API
+    implementation("org.springframework.boot:spring-boot-starter-webflux")
+
+    // Spring AI for CV Parser and AI Assistant
+    implementation("org.springframework.ai:spring-ai-openai-spring-boot-starter")
+
+    // Cloudflare R2 / AWS S3 Object Storage SDK
+    implementation("software.amazon.awssdk:s3")
+
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("com.h2database:h2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

@@ -1,40 +1,53 @@
 import { create } from 'zustand';
-
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  avatarUrl?: string;
-}
+import { User } from '../../../types';
 
 interface AuthState {
   user: User | null;
-  token: string | null;
+  accessToken: string | null;
   isAuthenticated: boolean;
-  setAuth: (user: User, token: string) => void;
+  isInitialized: boolean;
+  isInitializing: boolean;
+  setAuth: (user: User, accessToken: string) => void;
+  setAccessToken: (token: string) => void;
+  setUser: (user: User) => void;
+  setInitialized: (initialized: boolean) => void;
+  setInitializing: (initializing: boolean) => void;
   logout: () => void;
-  loadFromStorage: () => void;
 }
 
+/**
+ * Auth store using Zustand.
+ * Access token is stored in memory ONLY (not localStorage) to prevent XSS theft.
+ * Refresh token is managed as an HttpOnly cookie by the backend.
+ */
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
-  token: null,
+  accessToken: null,
   isAuthenticated: false,
+  isInitialized: false,
+  isInitializing: false,
   
-  setAuth: (user, token) => {
-    localStorage.setItem('vitaezy_token', token);
-    set({ user, token, isAuthenticated: true });
+  setAuth: (user, accessToken) => {
+    set({ user, accessToken, isAuthenticated: true, isInitialized: true, isInitializing: false });
+  },
+
+  setAccessToken: (accessToken) => {
+    set({ accessToken, isAuthenticated: true, isInitialized: true, isInitializing: false });
+  },
+
+  setUser: (user) => {
+    set({ user });
+  },
+
+  setInitialized: (isInitialized) => {
+    set({ isInitialized });
+  },
+
+  setInitializing: (isInitializing) => {
+    set({ isInitializing });
   },
   
   logout: () => {
-    localStorage.removeItem('vitaezy_token');
-    set({ user: null, token: null, isAuthenticated: false });
-  },
-  
-  loadFromStorage: () => {
-    const token = localStorage.getItem('vitaezy_token');
-    if (token) {
-      set({ token, isAuthenticated: true });
-    }
+    set({ user: null, accessToken: null, isAuthenticated: false, isInitialized: true, isInitializing: false });
   },
 }));

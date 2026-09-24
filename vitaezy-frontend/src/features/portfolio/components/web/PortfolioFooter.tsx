@@ -1,0 +1,208 @@
+import React, { useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { 
+  Mail, 
+  Copy, 
+  Check, 
+  Globe, 
+  ArrowUp, 
+  Sparkles,
+  Heart
+} from 'lucide-react';
+import { GithubIcon, LinkedinIcon } from './SocialIcons';
+
+export interface PortfolioFooterProps {
+  candidateName: string;
+  candidateEmail?: string;
+  candidatePhone?: string;
+  socialLinks?: {
+    github?: string;
+    linkedin?: string;
+    website?: string;
+    twitter?: string;
+  };
+  primaryColor?: string;
+  isDarkMode?: boolean;
+}
+
+export const PortfolioFooter: React.FC<PortfolioFooterProps> = ({
+  candidateName,
+  candidateEmail = 'contact@vitaezy.io',
+  socialLinks,
+  primaryColor = '#2563eb',
+  isDarkMode = false,
+}) => {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyEmail = () => {
+    if (!candidateEmail) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(candidateEmail).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2500);
+        }).catch(() => {
+          fallbackCopy();
+        });
+      } else {
+        fallbackCopy();
+      }
+    } catch {
+      fallbackCopy();
+    }
+  };
+
+  const fallbackCopy = () => {
+    const textArea = document.createElement('textarea');
+    textArea.value = candidateEmail;
+    textArea.style.position = 'fixed';
+    textArea.style.opacity = '0';
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch (err) {
+      console.error('Failed to copy', err);
+    }
+    document.body.removeChild(textArea);
+  };
+
+  const footerRef = useRef<HTMLElement>(null);
+
+  const scrollToTop = () => {
+    const win = footerRef.current?.ownerDocument?.defaultView || window;
+    win.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <footer ref={footerRef} id="contact" role="contentinfo" className="py-20 sm:py-28 relative overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* Main Contact CTA Card */}
+        <div className={`rounded-3xl border p-8 sm:p-14 text-center max-w-4xl mx-auto relative overflow-hidden transition-all ${
+          isDarkMode
+            ? 'bg-gradient-to-b from-slate-900 to-[#080C14] border-slate-800 shadow-2xl'
+            : 'bg-gradient-to-b from-white to-slate-50 border-slate-200 shadow-xl'
+        }`}>
+          {/* Subtle glow circle */}
+          <div 
+            className="absolute -top-24 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full blur-3xl opacity-20 pointer-events-none"
+            style={{ backgroundColor: primaryColor }}
+          />
+
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider text-primary bg-primary/10 mb-6 font-mono">
+            <Sparkles size={12} />
+            <span>{t('portfolio.web.footerBadge', 'Cơ hội Hợp tác & Kết nối')}</span>
+          </div>
+
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4 font-heading">
+            {t('portfolio.web.footerHeading', 'Hãy cùng nhau kiến tạo những sản phẩm tuyệt vời')}
+          </h2>
+
+          <p className="text-base sm:text-lg opacity-80 max-w-xl mx-auto mb-8 font-sans">
+            {t('portfolio.web.footerDesc', 'Tôi luôn sẵn sàng thảo luận về các kiến trúc hệ thống mới, cơ hội cố vấn kỹ thuật hoặc gia nhập đội ngũ dẫn dắt.')}
+          </p>
+
+          {/* Action Row: Email copy & Send */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
+            <div className={`w-full sm:w-auto flex-1 flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-sm font-mono ${
+              isDarkMode ? 'bg-slate-950 border-slate-800 text-slate-200' : 'bg-white border-slate-200 text-slate-800'
+            }`}>
+              <div className="flex items-center gap-2 truncate">
+                <Mail size={15} className="text-primary shrink-0" style={{ color: primaryColor }} />
+                <span className="truncate">{candidateEmail}</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-slate-400 hover:text-primary cursor-pointer shrink-0"
+                title={copied ? t('common.copied', 'Đã sao chép') : t('common.copy', 'Sao chép email')}
+                aria-label="Copy email"
+              >
+                {copied ? <Check size={15} className="text-emerald-500" /> : <Copy size={15} />}
+              </button>
+            </div>
+
+            <a
+              href={`mailto:${candidateEmail}`}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm text-white shadow-md transition-all hover:scale-105 active:scale-95 cursor-pointer"
+              style={{ backgroundColor: primaryColor }}
+            >
+              <span>{t('portfolio.web.sendEmail', 'Gửi Email')}</span>
+            </a>
+          </div>
+
+          {copied && (
+            <p className="text-xs text-emerald-500 mt-2 font-medium animate-in fade-in">
+              ✓ {t('portfolio.web.copiedEmailSuccess', 'Đã sao chép địa chỉ email vào clipboard!')}
+            </p>
+          )}
+
+          {/* Social Profiles */}
+          <div className="flex items-center justify-center gap-4 mt-8 pt-8 border-t border-inherit/40">
+            {socialLinks?.github && (
+              <a
+                href={socialLinks.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2.5 rounded-xl border border-inherit/60 hover:text-primary hover:scale-110 transition-all text-slate-400"
+                aria-label="GitHub"
+              >
+                <GithubIcon size={18} />
+              </a>
+            )}
+            {socialLinks?.linkedin && (
+              <a
+                href={socialLinks.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2.5 rounded-xl border border-inherit/60 hover:text-primary hover:scale-110 transition-all text-slate-400"
+                aria-label="LinkedIn"
+              >
+                <LinkedinIcon size={18} />
+              </a>
+            )}
+            {socialLinks?.website && (
+              <a
+                href={socialLinks.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2.5 rounded-xl border border-inherit/60 hover:text-primary hover:scale-110 transition-all text-slate-400"
+                aria-label="Website"
+              >
+                <Globe size={18} />
+              </a>
+            )}
+          </div>
+        </div>
+
+        {/* Bottom Bar: Copyright & Back to top */}
+        <div className="mt-16 pt-8 border-t border-inherit/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs opacity-70">
+          <div>
+            © {new Date().getFullYear()} {candidateName}. All rights reserved.
+          </div>
+
+          <div className="flex items-center gap-1">
+            <span>Powered by</span>
+            <span className="font-bold text-primary" style={{ color: primaryColor }}>Vitaezy Platform</span>
+            <Heart size={11} className="text-rose-500 fill-rose-500 ml-0.5" />
+          </div>
+
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="flex items-center gap-1.5 hover:opacity-100 hover:text-primary transition-colors cursor-pointer"
+          >
+            <span>{t('portfolio.web.backToTop', 'Về đầu trang')}</span>
+            <ArrowUp size={13} />
+          </button>
+        </div>
+
+      </div>
+    </footer>
+  );
+};

@@ -4,11 +4,289 @@
 
 @layer base {
   body {
-    @apply antialiased text-gray-900 bg-gray-50;
-    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    @apply antialiased text-[#111111] bg-[#FBFBFA];
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   
   html {
     scroll-behavior: smooth;
   }
 }
+
+/* Word Document Canvas Styles */
+.word-ruler-tick {
+  background-image: repeating-linear-gradient(
+    to right,
+    #CBD5E1 0px,
+    #CBD5E1 1px,
+    transparent 1px,
+    transparent 10px
+  );
+}
+
+.word-ruler-major {
+  background-image: repeating-linear-gradient(
+    to right,
+    #94A3B8 0px,
+    #94A3B8 1.5px,
+    transparent 1.5px,
+    transparent 50px
+  );
+}
+
+/* ==========================================================================
+   Word Document Scalable Font Sizes (10pt, 11pt, 12pt)
+   Overrides Tailwind child font-size utilities so toolbar font-size actually works
+   ========================================================================== */
+.word-page-sheet.doc-size-10pt {
+  font-size: 13px !important;
+}
+.word-page-sheet.doc-size-10pt .text-xs,
+.word-page-sheet.doc-size-10pt input.text-xs,
+.word-page-sheet.doc-size-10pt .word-rich-editable.text-xs,
+.word-page-sheet.doc-size-10pt [data-placeholder].text-xs {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+}
+.word-page-sheet.doc-size-10pt .text-sm,
+.word-page-sheet.doc-size-10pt input.text-sm,
+.word-page-sheet.doc-size-10pt .word-rich-editable.text-sm {
+  font-size: 12.5px !important;
+  line-height: 1.4 !important;
+}
+.word-page-sheet.doc-size-10pt .text-base,
+.word-page-sheet.doc-size-10pt input.text-base {
+  font-size: 14px !important;
+}
+.word-page-sheet.doc-size-10pt .text-\[13px\] {
+  font-size: 11.5px !important;
+}
+
+.word-page-sheet.doc-size-11pt {
+  font-size: 14.5px !important;
+}
+.word-page-sheet.doc-size-11pt .text-xs,
+.word-page-sheet.doc-size-11pt input.text-xs,
+.word-page-sheet.doc-size-11pt .word-rich-editable.text-xs,
+.word-page-sheet.doc-size-11pt [data-placeholder].text-xs {
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+.word-page-sheet.doc-size-11pt .text-sm,
+.word-page-sheet.doc-size-11pt input.text-sm,
+.word-page-sheet.doc-size-11pt .word-rich-editable.text-sm {
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+}
+.word-page-sheet.doc-size-11pt .text-base,
+.word-page-sheet.doc-size-11pt input.text-base {
+  font-size: 15.5px !important;
+}
+.word-page-sheet.doc-size-11pt .text-\[13px\] {
+  font-size: 13px !important;
+}
+
+.word-page-sheet.doc-size-12pt {
+  font-size: 16px !important;
+}
+.word-page-sheet.doc-size-12pt .text-xs,
+.word-page-sheet.doc-size-12pt input.text-xs,
+.word-page-sheet.doc-size-12pt .word-rich-editable.text-xs,
+.word-page-sheet.doc-size-12pt [data-placeholder].text-xs {
+  font-size: 13.5px !important;
+  line-height: 1.6 !important;
+}
+.word-page-sheet.doc-size-12pt .text-sm,
+.word-page-sheet.doc-size-12pt input.text-sm,
+.word-page-sheet.doc-size-12pt .word-rich-editable.text-sm {
+  font-size: 15.5px !important;
+  line-height: 1.6 !important;
+}
+.word-page-sheet.doc-size-12pt .text-base,
+.word-page-sheet.doc-size-12pt input.text-base {
+  font-size: 17.5px !important;
+}
+.word-page-sheet.doc-size-12pt .text-\[13px\] {
+  font-size: 14.5px !important;
+}
+
+/* A4 Print Layout rules */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 210mm !important;
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* 1. Hide ALL web chrome, navigation, headers, footers, toolbars and non-CV elements */
+  header,
+  nav,
+  aside,
+  footer,
+  .no-print,
+  .no-print *,
+  .word-toolbar,
+  .word-ruler,
+  .floating-island-header,
+  #sonner-toast-container,
+  [data-sonner-toaster],
+  [data-sonner-toast] {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* 2. Strip background, borders, paddings and margins from all wrapper containers */
+  #root,
+  #root > div,
+  main,
+  .min-h-screen,
+  .max-w-5xl,
+  .max-w-4xl,
+  .word-canvas-wrapper,
+  div:has(> #word-a4-sheet),
+  div:has(> #cv-printable-area) {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    display: block !important;
+    position: static !important;
+  }
+
+  /* 3. Pure A4 Sheet formatting */
+  #word-a4-container {
+    transform: none !important;
+    width: 210mm !important;
+    display: block !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+  }
+
+  #word-a4-sheet,
+  #cv-printable-area,
+  .word-page-sheet {
+    box-sizing: border-box !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    min-width: 210mm !important;
+    height: 296.8mm !important; /* Calibrated to prevent sub-pixel blank page insertion in Chromium */
+    min-height: 296.8mm !important;
+    max-height: 296.8mm !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin: 0 auto !important;
+    transform: none !important; /* Discard interactive zoom when printing */
+    transform-origin: top left !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-before: auto !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    position: relative !important;
+  }
+
+  .word-page-sheet:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  /* 4. Prevent awkward breaks in experiences, educations, or projects across pages.
+        NOTE: do NOT reset margin-top here — it destroys Tailwind space-y-* vertical
+        rhythm in print, which made the exported PDF's layout (and bottom margin)
+        differ from the on-screen A4 preview. Each sheet is exactly one A4 page, so
+        break-inside avoidance is handled by the fixed-height sheets themselves. */
+  .cv-personal-header,
+  .group\/section,
+  .group\/item,
+  .cv-auto-page-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* 5. Clean inputs & textareas inside CV for print */
+  .word-page-sheet input,
+  .word-page-sheet textarea,
+  .word-page-sheet [contenteditable],
+  #word-a4-sheet input,
+  #word-a4-sheet textarea,
+  #word-a4-sheet [contenteditable],
+  #cv-printable-area input,
+  #cv-printable-area textarea {
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    resize: none !important;
+    color: inherit !important;
+  }
+
+  /* Hide placeholder hints when printing empty fields */
+  .word-page-sheet input::placeholder,
+  .word-page-sheet textarea::placeholder,
+  .word-page-sheet [contenteditable]:empty::before,
+  #word-a4-sheet input::placeholder,
+  #word-a4-sheet textarea::placeholder,
+  #cv-printable-area input::placeholder,
+  #cv-printable-area textarea::placeholder,
+  #word-a4-sheet [contenteditable]:empty::before {
+    display: none !important;
+    color: transparent !important;
+  }
+}
+
+/* Fallback print styles when print mode is triggered via JS class */
+body.is-printing-cv header,
+body.is-printing-cv nav,
+body.is-printing-cv aside,
+body.is-printing-cv footer,
+body.is-printing-cv .no-print {
+  display: none !important;
+}
+
+body.is-printing-cv main {
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+}
+
+/* Hide scrollbar for clean horizontal ribbon bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
