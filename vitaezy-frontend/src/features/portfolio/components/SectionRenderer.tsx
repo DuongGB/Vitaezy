@@ -23,13 +23,15 @@ interface SectionRendererProps {
   isDarkMode?: boolean;
   variant?: SectionVariantType;
   themeConfig?: ThemeConfig;
+  deviceMode?: 'desktop' | 'tablet' | 'mobile';
 }
 
 export const SectionRenderer: React.FC<SectionRendererProps> = ({ 
   section, 
   isDarkMode = false,
   variant = 'default',
-  themeConfig
+  themeConfig,
+  deviceMode = 'desktop'
 }) => {
   const { t } = useTranslation();
   if (!section.visible) return null;
@@ -43,9 +45,16 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
   const isCards = variant === 'cards';
   const isCompact = variant === 'compact';
 
+  const getGridCols = (desktopCols: string, tabletCols?: string): string => {
+    if (deviceMode === 'mobile') return 'grid-cols-1';
+    if (deviceMode === 'tablet') return tabletCols || 'grid-cols-1 md:grid-cols-2';
+    return desktopCols;
+  };
+
+  const mobilePaddingOverride = deviceMode === 'mobile' ? ' !p-3' : '';
 
   // Base card styles adapting to dark/light theme dynamically
-  const cardBgClass = isTerminal
+  const cardBgClass = (isTerminal
     ? 'bg-slate-900/80 border border-slate-800 text-slate-100 shadow-sm rounded-xl p-4'
     : isCreative
     ? (isDarkBg ? 'bg-slate-900/90 rounded-2xl border border-white/10 shadow-xs p-5' : 'bg-white/95 rounded-2xl border border-gray-100 shadow-xs hover:shadow-md transition-all p-5')
@@ -55,7 +64,7 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
     ? (isDarkBg ? 'bg-slate-900/90 backdrop-blur-sm rounded-2xl border border-slate-800 shadow-xs p-5' : 'bg-white/90 backdrop-blur-sm rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md transition-all p-5')
     : isCards
     ? (isDarkBg ? 'bg-slate-900 rounded-2xl border border-slate-800 shadow-sm p-5' : 'bg-white rounded-2xl border border-gray-200/90 shadow-sm hover:shadow-md transition-all p-5')
-    : (isDarkBg ? 'bg-slate-900/60 rounded-xl shadow-xs border border-slate-800 p-4' : 'bg-white rounded-xl shadow-xs border border-gray-100 p-4');
+    : (isDarkBg ? 'bg-slate-900/60 rounded-xl shadow-xs border border-slate-800 p-4' : 'bg-white rounded-xl shadow-xs border border-gray-100 p-4')) + mobilePaddingOverride;
 
   const titleColorClass = isTerminal
     ? 'text-primary font-mono'
@@ -63,6 +72,9 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
 
   const subTextColorClass = isTerminal ? 'text-slate-400' : 'text-gray-500';
   const bodyTextColorClass = isTerminal ? 'text-slate-300' : (isDarkBg ? 'text-slate-200' : 'text-gray-700');
+
+  const tlPadding = deviceMode === 'mobile' ? 'pl-4' : 'pl-6';
+  const dotOffset = deviceMode === 'mobile' ? '-left-4' : '-left-6';
 
   const renderContent = () => {
     switch (section.type) {
@@ -72,7 +84,7 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
         // 1. Bento Grid Variant
         if (isBento) {
           return (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className={`grid ${getGridCols('grid-cols-1 md:grid-cols-2')} gap-4`}>
               {items.map((item, idx) => (
                 <div key={item.id || idx} className={cardBgClass}>
                   <div className="flex items-start justify-between gap-2 mb-2">
@@ -100,10 +112,10 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
         // 2. Timeline Variant
         if (isTimeline) {
           return (
-            <div className="relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-primary/25">
+            <div className={`relative ${tlPadding} space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-primary/25`}>
               {items.map((item, idx) => (
                 <div key={item.id || idx} className="relative group">
-                  <div className="absolute -left-6 top-1 w-4 h-4 rounded-full border-2 border-white bg-primary shadow-xs ring-4 ring-primary/20 group-hover:scale-110 transition-transform" />
+                  <div className={`absolute ${dotOffset} top-1 w-4 h-4 rounded-full border-2 border-white bg-primary shadow-xs ring-4 ring-primary/20 group-hover:scale-110 transition-transform`} />
                   <div className={cardBgClass}>
                     <div className="flex flex-wrap justify-between items-baseline gap-2 mb-1">
                       <h4 className="text-sm font-bold item-title">{item.position || item.role || item.title}</h4>
@@ -185,10 +197,10 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
 
         if (isTimeline) {
           return (
-            <div className="relative pl-6 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-primary/25">
+            <div className={`relative ${tlPadding} space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-primary/25`}>
               {items.map((item, idx) => (
                 <div key={item.id || idx} className="relative group">
-                  <div className="absolute -left-6 top-1.5 w-4 h-4 rounded-full border-2 border-white bg-primary shadow-xs ring-4 ring-primary/20" />
+                  <div className={`absolute ${dotOffset} top-1.5 w-4 h-4 rounded-full border-2 border-white bg-primary shadow-xs ring-4 ring-primary/20`} />
                   <div className={cardBgClass}>
                     <h4 className="font-bold text-sm item-title">{item.degree || item.major || item.title}</h4>
                     <div className="text-xs text-primary font-medium mt-0.5">{item.institution || item.school || item.university}</div>
@@ -201,7 +213,7 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
         }
 
         return (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className={`grid ${getGridCols('grid-cols-1 md:grid-cols-2')} gap-4`}>
             {items.map((item, idx) => (
               <div key={item.id || idx} className={cardBgClass}>
                 <h4 className={`font-semibold text-sm sm:text-base item-title ${titleColorClass}`}>
@@ -233,7 +245,7 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
 
         if (isBento || hasStructuredItems) {
           return (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className={`grid ${getGridCols('grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', 'grid-cols-1 sm:grid-cols-2')} gap-3`}>
               {items.map((item, idx) => (
                 <div key={item.id || idx} className={cardBgClass}>
                   <div className="flex items-center justify-between mb-1.5">
@@ -279,7 +291,7 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
         const items = (section.content.items as any[]) || [];
 
         return (
-          <div className={`grid gap-4 ${isBento ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1 md:grid-cols-2'}`}>
+          <div className={`grid gap-4 ${isBento ? getGridCols('grid-cols-1 md:grid-cols-2 lg:grid-cols-3') : getGridCols('grid-cols-1 md:grid-cols-2')}`}>
             {items.map((item, idx) => (
               <div 
                 key={item.id || idx} 
@@ -334,7 +346,7 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
       case 'CERTIFICATION': {
         const items = (section.content.items as any[]) || [];
         return (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className={`grid ${getGridCols('grid-cols-1 sm:grid-cols-2')} gap-3`}>
             {items.map((item, idx) => (
               <div 
                 key={item.id || idx} 
@@ -391,7 +403,7 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({
 
   return (
     <section className="mb-8">
-      <h3 className="font-heading text-xl sm:text-2xl font-bold mb-4 pb-2 uppercase tracking-wider flex items-center gap-2 text-primary border-b-2 border-primary/20 section-title">
+      <h3 className={`font-heading ${deviceMode === 'mobile' ? 'text-sm' : 'text-xl sm:text-2xl'} font-bold mb-4 pb-2 uppercase ${deviceMode === 'mobile' ? 'tracking-wide' : 'tracking-wider'} flex items-center gap-2 text-primary border-b-2 border-primary/20 section-title`}>
         {isTerminal && <span className="text-emerald-400 font-mono text-base font-normal">// </span>}
         <span>{section.title}</span>
       </h3>

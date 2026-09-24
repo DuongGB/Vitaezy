@@ -14,6 +14,7 @@ interface TemplateRendererProps {
   userAvatar?: string | null;
   cvTitle?: string;
   targetPosition?: string;
+  deviceMode?: 'desktop' | 'tablet' | 'mobile';
 }
 
 export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
@@ -24,7 +25,19 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
   userAvatar,
   cvTitle,
   targetPosition,
+  deviceMode,
 }) => {
+  const getOuterPadding = () => {
+    if (deviceMode === 'mobile') return 'p-3 my-2';
+    if (deviceMode === 'tablet') return 'p-4 my-3';
+    return 'p-4 sm:p-8 my-4 sm:my-8';
+  };
+
+  const getInnerPadding = () => {
+    if (deviceMode === 'mobile') return 'p-3';
+    if (deviceMode === 'tablet') return 'p-4 sm:p-6';
+    return 'p-6 sm:p-10';
+  };
   // 1. Strict Avatar Validation:
   const templateAllowsPhoto = template.layoutConfig?.showPhoto !== false;
   const hasPhoto = Boolean(userAvatar && typeof userAvatar === 'string' && userAvatar.trim() !== '');
@@ -120,9 +133,15 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
     : 'bg-white/95 text-gray-900 border-gray-200/80';
 
 
+  const responsivePreviewClass = deviceMode === 'mobile' 
+    ? 'portfolio-mobile-preview' 
+    : deviceMode === 'tablet' 
+    ? 'portfolio-tablet-preview' 
+    : '';
+
   return (
     <div 
-      className={`portfolio-root min-h-screen transition-colors ${fontSizeModifier}`}
+      className={`portfolio-root min-h-screen transition-colors ${fontSizeModifier} ${responsivePreviewClass}`}
       style={{
         ...cssVariables,
         backgroundColor: effectiveBg,
@@ -163,6 +182,35 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
         .portfolio-root.font-size-large h2 { font-size: 1.75rem; }
         .portfolio-root.font-size-large h3 { font-size: 1.4rem; }
 
+        /* Mobile preview responsive overrides */
+        .portfolio-root.portfolio-mobile-preview {
+          font-size: 0.875rem;
+        }
+        .portfolio-root.portfolio-mobile-preview h1 {
+          font-size: clamp(1.25rem, 5vw, 1.75rem) !important;
+          word-break: break-word;
+          letter-spacing: 0.02em;
+        }
+        .portfolio-root.portfolio-mobile-preview h2 {
+          font-size: clamp(0.875rem, 3.5vw, 1.125rem) !important;
+        }
+        .portfolio-root.portfolio-mobile-preview h3 {
+          font-size: clamp(0.8rem, 3vw, 1rem) !important;
+        }
+        .portfolio-root.portfolio-mobile-preview .section-title {
+          font-size: 0.875rem !important;
+          letter-spacing: 0.05em;
+        }
+
+        /* Tablet preview responsive overrides */
+        .portfolio-root.portfolio-tablet-preview h1 {
+          font-size: clamp(1.5rem, 4vw, 2rem) !important;
+          word-break: break-word;
+        }
+        .portfolio-root.portfolio-tablet-preview h2 {
+          font-size: clamp(1rem, 3vw, 1.35rem) !important;
+        }
+
         .text-primary { color: var(--theme-primary) !important; }
         .bg-primary { background-color: var(--theme-primary) !important; }
         .border-primary { border-color: var(--theme-primary) !important; }
@@ -174,7 +222,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
       {/* 1. DEVELOPER DARK ARCHETYPE (Terminal Window, Dark Mode, No Photo)        */}
       {/* ========================================================================= */}
       {isDeveloperDark && (
-        <div className="max-w-5xl mx-auto p-4 sm:p-8 my-4 sm:my-8">
+        <div className={`max-w-5xl mx-auto ${getOuterPadding()}`}>
           <div className="bg-[#0F172A] rounded-2xl border border-slate-800 shadow-2xl overflow-hidden font-mono text-slate-100">
             {/* MacOS Terminal Window Top Bar */}
             <div className="bg-[#1E293B] px-4 py-3 border-b border-slate-800 flex items-center justify-between select-none">
@@ -190,7 +238,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
             </div>
 
             {/* Terminal CLI Header Body */}
-            <header className="p-6 sm:p-8 border-b border-slate-800 bg-[#0B0F19]/60">
+            <header className={`${getInnerPadding()} border-b border-slate-800 bg-[#0B0F19]/60`}>
               <div className="space-y-3">
                 <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-400">
                   <span className="text-emerald-400 font-bold">user@vitaezy:~$</span>
@@ -230,7 +278,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
             </header>
 
             {/* Terminal Body Content */}
-            <main className="p-6 sm:p-8 space-y-8">
+            <main className={`${getInnerPadding()} space-y-8`}>
               {sortedSections.map((section) => (
                 <SectionRenderer 
                   key={section.id} 
@@ -238,6 +286,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   isDarkMode={true}
                   variant={getVariant(section.id, 'terminal')}
                   themeConfig={themeConfig}
+                  deviceMode={deviceMode}
                 />
               ))}
             </main>
@@ -249,14 +298,14 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
       {/* 2. CORPORATE CLASSIC ARCHETYPE (ATS Business, Top Bar, Strict No Photo)   */}
       {/* ========================================================================= */}
       {isCorporateClassic && (
-        <div className="max-w-5xl mx-auto p-4 sm:p-8 my-4 sm:my-8">
+        <div className={`max-w-5xl mx-auto ${getOuterPadding()}`}>
           <div className={`${cardSurfaceClass} rounded-xl shadow-xl overflow-hidden border`}>
             {/* Top Accent Bar */}
             <div className="h-2 w-full" style={{ backgroundColor: primaryColor }} />
 
             {/* Traditional Executive Header */}
-            <header className="p-6 sm:p-10 border-b border-inherit text-center bg-black/5 dark:bg-white/5">
-              <h1 className="font-heading text-3xl sm:text-4xl font-extrabold uppercase tracking-wider mb-2">
+            <header className={`${getInnerPadding()} border-b border-inherit text-center bg-black/5 dark:bg-white/5`}>
+              <h1 className={`font-heading ${deviceMode === 'mobile' ? 'text-xl' : 'text-3xl sm:text-4xl'} font-extrabold uppercase ${deviceMode === 'mobile' ? 'tracking-wide' : 'tracking-wider'} mb-2`}>
                 {candidateName}
               </h1>
               <h2 className="text-lg sm:text-xl font-semibold" style={{ color: primaryColor }}>
@@ -271,13 +320,14 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
             </header>
 
             {/* Corporate Main Content */}
-            <main className="p-6 sm:p-10 space-y-8">
+            <main className={`${getInnerPadding()} space-y-8`}>
               {sortedSections.map((section) => (
                 <SectionRenderer 
                   key={section.id} 
                   section={section} 
                   variant={getVariant(section.id, 'corporate')}
                   themeConfig={themeConfig}
+                  deviceMode={deviceMode}
                   isDarkMode={isDarkTheme}
                 />
               ))}
@@ -290,11 +340,11 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
       {/* 3. EXECUTIVE BRIEF ARCHETYPE (Dedicated Sidebar 2-Column Layout)          */}
       {/* ========================================================================= */}
       {isExecutiveBrief && (
-        <div className="max-w-5xl mx-auto p-4 sm:p-8 my-4 sm:my-8">
-          <div className={`${cardSurfaceClass} rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row border`}>
+        <div className={`max-w-5xl mx-auto ${getOuterPadding()}`}>
+          <div className={`${cardSurfaceClass} rounded-2xl shadow-xl overflow-hidden flex flex-col ${deviceMode !== 'mobile' ? 'md:flex-row' : ''} border`}>
             {/* Left Dedicated Sidebar */}
             <aside 
-              className="md:w-1/3 p-6 sm:p-8 flex flex-col justify-between"
+              className={`${deviceMode === 'mobile' ? 'w-full' : 'md:w-1/3'} ${getInnerPadding()} flex flex-col justify-between`}
               style={{
                 backgroundColor: isDarkTheme ? '#020617' : '#0F172A',
                 color: '#F8FAFC',
@@ -338,6 +388,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                         isDarkMode={true}
                         variant={getVariant(section.id, 'terminal')}
                         themeConfig={themeConfig}
+                  deviceMode={deviceMode}
                       />
                     ))}
                 </div>
@@ -345,7 +396,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
             </aside>
 
             {/* Right Main Body: Experience & Projects */}
-            <main className={`md:w-2/3 p-6 sm:p-8 space-y-8 ${isDarkTheme ? 'bg-slate-900/60' : 'bg-white'}`}>
+            <main className={`${deviceMode === 'mobile' ? 'w-full' : 'md:w-2/3'} ${getInnerPadding()} space-y-8 ${isDarkTheme ? 'bg-slate-900/60' : 'bg-white'}`}>
               {sortedSections
                 .filter((s) => s.type !== 'SKILL' && s.type !== 'EDUCATION' && s.type !== 'CERTIFICATION')
                 .map((section) => (
@@ -354,6 +405,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                     section={section} 
                     variant={getVariant(section.id, 'corporate')}
                     themeConfig={themeConfig}
+                  deviceMode={deviceMode}
                     isDarkMode={isDarkTheme}
                   />
                 ))}
@@ -364,6 +416,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                     section={section} 
                     variant={getVariant(section.id, 'corporate')} 
                     themeConfig={themeConfig}
+                  deviceMode={deviceMode}
                     isDarkMode={isDarkTheme}
                   />
                 ))
@@ -377,8 +430,8 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
       {/* 4. CREATIVE CANVAS & SHOWCASE ARCHETYPE (Bento / Pastel / Visual-First)   */}
       {/* ========================================================================= */}
       {(isCreativeCanvas || isPortfolioShowcase) && (
-        <div className="max-w-5xl mx-auto p-4 sm:p-8 my-4 sm:my-8">
-          <div className={`${cardSurfaceClass} backdrop-blur-md rounded-3xl shadow-xl p-6 sm:p-10 border`}>
+        <div className={`max-w-5xl mx-auto ${getOuterPadding()}`}>
+          <div className={`${cardSurfaceClass} backdrop-blur-md rounded-3xl shadow-xl ${getInnerPadding()} border`}>
             {/* Creative Header */}
             <header className="mb-10 text-center pb-8 border-b border-inherit">
               {/* Show photo ONLY if CV actually has a photo */}
@@ -413,8 +466,8 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
 
             {/* Creative Two-Column or Bento Grid */}
             {isTwoColumn ? (
-              <div className="flex flex-col md:flex-row gap-8">
-                <div className="md:w-1/3 space-y-6">
+              <div className={`flex flex-col ${deviceMode !== 'mobile' ? 'md:flex-row' : ''} ${deviceMode === 'mobile' ? 'gap-4' : 'gap-8'}`}>
+                <div className={`${deviceMode === 'mobile' ? 'w-full' : 'md:w-1/3'} space-y-6`}>
                   {sortedSections
                     .filter((s) => s.type === 'SKILL' || s.type === 'EDUCATION' || s.type === 'CERTIFICATION')
                     .map((section) => (
@@ -423,11 +476,12 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                         section={section} 
                         variant={getVariant(section.id, 'creative')} 
                         themeConfig={themeConfig}
+                  deviceMode={deviceMode}
                         isDarkMode={isDarkTheme}
                       />
                     ))}
                 </div>
-                <div className="md:w-2/3 space-y-6">
+                <div className={`${deviceMode === 'mobile' ? 'w-full' : 'md:w-2/3'} space-y-6`}>
                   {sortedSections
                     .filter((s) => s.type !== 'SKILL' && s.type !== 'EDUCATION' && s.type !== 'CERTIFICATION')
                     .map((section) => (
@@ -436,6 +490,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                         section={section} 
                         variant={getVariant(section.id, 'creative')} 
                         themeConfig={themeConfig}
+                  deviceMode={deviceMode}
                         isDarkMode={isDarkTheme}
                       />
                     ))}
@@ -449,6 +504,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                     section={section} 
                     variant={getVariant(section.id, 'creative')} 
                     themeConfig={themeConfig}
+                  deviceMode={deviceMode}
                     isDarkMode={isDarkTheme}
                   />
                 ))}
@@ -462,8 +518,8 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
       {/* 5. ACADEMIC & RESEARCH ARCHETYPE (Formal Citations, Serif, Double Border)  */}
       {/* ========================================================================= */}
       {isAcademic && (
-        <div className="max-w-4xl mx-auto p-4 sm:p-8 my-4 sm:my-8 font-serif">
-          <div className={`${cardSurfaceClass} rounded-xl shadow-lg p-6 sm:p-12 border-2`}>
+        <div className={`max-w-4xl mx-auto ${getOuterPadding()} font-serif`}>
+          <div className={`${cardSurfaceClass} rounded-xl shadow-lg ${getInnerPadding()} border-2`}>
             <header className="text-center pb-8 border-b-2 border-inherit mb-8">
               <div 
                 className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3 shadow-xs"
@@ -491,6 +547,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   section={section} 
                   variant={getVariant(section.id, 'academic')} 
                   themeConfig={themeConfig}
+                  deviceMode={deviceMode}
                   isDarkMode={isDarkTheme}
                 />
               ))}
@@ -503,8 +560,8 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
       {/* 6. MINIMALIST PRO ARCHETYPE (Default Modern Clean Studio with Left Border) */}
       {/* ========================================================================= */}
       {isMinimalistPro && (
-        <div className="max-w-5xl mx-auto p-4 sm:p-8 my-4 sm:my-8">
-          <div className={`${cardSurfaceClass} rounded-2xl shadow-xl p-6 sm:p-10 border`}>
+        <div className={`max-w-5xl mx-auto ${getOuterPadding()}`}>
+          <div className={`${cardSurfaceClass} rounded-2xl shadow-xl ${getInnerPadding()} border`}>
             {/* Minimalist Studio Header */}
             <header className="mb-10 pb-6 border-b border-inherit flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div className="border-l-4 pl-4 sm:pl-5 space-y-1" style={{ borderColor: primaryColor }}>
@@ -542,6 +599,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
                   section={section} 
                   variant={getVariant(section.id, 'default')} 
                   themeConfig={themeConfig}
+                  deviceMode={deviceMode}
                   isDarkMode={isDarkTheme}
                 />
               ))}

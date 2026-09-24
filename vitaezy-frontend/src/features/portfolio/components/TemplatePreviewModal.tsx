@@ -265,6 +265,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
                 userAvatar={renderUserAvatar}
                 cvTitle={renderCvTitle}
                 targetPosition={renderTargetPosition}
+                deviceMode={deviceMode}
               />
             </div>
           )}

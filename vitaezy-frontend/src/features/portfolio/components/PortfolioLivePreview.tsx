@@ -208,6 +208,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
                   userAvatar={userAvatar}
                   cvTitle={cvTitle}
                   targetPosition={targetPosition}
+                  deviceMode="desktop"
                 />
               </div>
             </div>
@@ -237,6 +238,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
                     userAvatar={userAvatar}
                     cvTitle={cvTitle}
                     targetPosition={targetPosition}
+                    deviceMode="tablet"
                   />
                 </div>
               </div>
@@ -265,6 +267,7 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
                     userAvatar={userAvatar}
                     cvTitle={cvTitle}
                     targetPosition={targetPosition}
+                    deviceMode="mobile"
                   />
                 </div>
 
