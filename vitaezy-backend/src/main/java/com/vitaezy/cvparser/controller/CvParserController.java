@@ -7,6 +7,7 @@ import com.vitaezy.cvparser.service.CvParserService;
 import com.vitaezy.importproviders.model.SectionDraft;
 import com.vitaezy.importproviders.service.TextExtractionService;
 import com.vitaezy.importproviders.service.TextExtractionService.ExtractedText;
+import com.vitaezy.common.ratelimit.RateLimit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
@@ -34,6 +35,7 @@ public class CvParserController {
      * @param file the CV file
      * @return the list of section drafts
      */
+    @RateLimit(key = "cv_parser_upload", guestLimit = 5, authLimit = 15, durationSeconds = 60)
     @PostMapping("/parse-file")
     public ResponseEntity<ApiResponse<List<SectionDraft>>> parseFile(@RequestParam("file") MultipartFile file) {
         if (file.isEmpty()) {

@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,4 +28,8 @@ public interface PortfolioRepository extends JpaRepository<Portfolio, UUID> {
     @Modifying
     @Query("UPDATE Portfolio p SET p.viewCount = p.viewCount + 1 WHERE p.id = :id")
     void incrementViewCount(@Param("id") UUID id);
+
+    @Modifying
+    @Query("DELETE FROM Portfolio p WHERE p.isPublic = false AND p.viewCount = 0 AND p.updatedAt < :thresholdDate")
+    int deleteAbandonedDrafts(@Param("thresholdDate") LocalDateTime thresholdDate);
 }

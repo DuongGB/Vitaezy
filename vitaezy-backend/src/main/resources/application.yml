@@ -91,6 +91,11 @@ app:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
   admin:
     emails: ${VITAEZY_ADMIN_EMAILS:}
+  portfolio:
+    cleanup:
+      enabled: ${PORTFOLIO_CLEANUP_ENABLED:true}
+      cron: ${PORTFOLIO_CLEANUP_CRON:0 0 3 * * ?}
+      retention-days: ${PORTFOLIO_CLEANUP_RETENTION_DAYS:90}
   storage:
     r2:
       account-id: ${R2_ACCOUNT_ID:}

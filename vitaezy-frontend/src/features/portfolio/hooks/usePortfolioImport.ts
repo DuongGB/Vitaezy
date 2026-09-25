@@ -58,6 +58,13 @@ export const usePortfolioImport = () => {
       notify.success('Bóc tách nội dung CV thành công bằng AI!', { id: toastId });
       return { sections, personalInfo };
     } catch (err: any) {
+      if (err?.response?.status === 429) {
+        const retryAfter = err?.response?.headers?.['retry-after'] || '60';
+        const rateLimitMsg = `Bạn đã gửi quá nhiều yêu cầu tải file. Vui lòng chờ khoảng ${retryAfter} giây trước khi thử lại!`;
+        setParseError(rateLimitMsg);
+        notify.error(rateLimitMsg, { id: toastId });
+        return null;
+      }
       const msg = err?.response?.data?.message || err?.response?.data?.detail || err?.message || 'Không thể đọc tệp CV. Vui lòng thử lại với file PDF hoặc Word DOCX.';
       setParseError(msg);
       notify.error(msg, { id: toastId });
