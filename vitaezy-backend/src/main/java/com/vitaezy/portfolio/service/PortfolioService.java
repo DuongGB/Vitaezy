@@ -56,11 +56,15 @@ public class PortfolioService {
     public PortfolioDto createPortfolio(UUID userId, CreatePortfolioRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
-        Cv cv = cvRepository.findById(request.cvId())
-                .orElseThrow(() -> new ResourceNotFoundException("Cv", "id", request.cvId()));
 
-        if (!cv.getUser().getId().equals(userId)) {
-            throw new org.springframework.security.access.AccessDeniedException("CV không thuộc quyền sở hữu của người dùng");
+        Cv cv = null;
+        if (request.cvId() != null) {
+            cv = cvRepository.findById(request.cvId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Cv", "id", request.cvId()));
+
+            if (!cv.getUser().getId().equals(userId)) {
+                throw new org.springframework.security.access.AccessDeniedException("CV không thuộc quyền sở hữu của người dùng");
+            }
         }
 
         // Determine template (fallback hierarchy: requested -> default active -> Minimalist Pro -> any active)
@@ -85,12 +89,16 @@ public class PortfolioService {
             }
         } else {
             String baseName = null;
-            if (cv.getPersonalInfo() != null && cv.getPersonalInfo().get("fullName") instanceof String name && !name.isBlank()) {
+            if (request.themeConfig() != null && request.themeConfig().get("customName") instanceof String cn && !cn.isBlank()) {
+                baseName = cn;
+            } else if (cv != null && cv.getPersonalInfo() != null && cv.getPersonalInfo().get("fullName") instanceof String name && !name.isBlank()) {
                 baseName = name;
             } else if (user.getName() != null && !user.getName().isBlank()) {
                 baseName = user.getName();
-            } else {
+            } else if (cv != null) {
                 baseName = cv.getTitle();
+            } else {
+                baseName = template != null ? template.getName() : "portfolio";
             }
             slug = generateSlug(baseName);
         }
@@ -215,16 +223,19 @@ public class PortfolioService {
                 portfolio.getSlug(),
                 candidateName,
                 candidateAvatar,
-                CvDto.from(portfolio.getCv()),
-                TemplateDto.from(portfolio.getTemplate()),
+                portfolio.getCv() != null ? CvDto.from(portfolio.getCv()) : null,
+                portfolio.getTemplate() != null ? TemplateDto.from(portfolio.getTemplate()) : null,
                 portfolio.getThemeConfig()
         );
     }
 
     /**
-     * Resolves the candidate display name from the CV personalInfo, falling back to User name or CV title.
+     * Resolves the candidate display name, prioritizing themeConfig customName, then CV personalInfo, user name or CV title.
      */
     private String resolveCandidateName(Portfolio portfolio) {
+        if (portfolio.getThemeConfig() != null && portfolio.getThemeConfig().get("customName") instanceof String cn && !cn.isBlank()) {
+            return cn;
+        }
         if (portfolio.getCv() != null && portfolio.getCv().getPersonalInfo() != null) {
             Object fn = portfolio.getCv().getPersonalInfo().get("fullName");
             if (fn instanceof String s && !s.isBlank()) {
@@ -241,8 +252,9 @@ public class PortfolioService {
     }
 
     /**
-     * Resolves the candidate avatar URL from the CV personalInfo.
-     * STRICT RULE: ONLY returns avatar if the CV actually contains an avatarUrl AND the template allows photos!
+     * Resolves the candidate avatar URL.
+     * STRICT RULE: ONLY returns avatar if the template allows photos!
+     * Prioritizes themeConfig customAvatarUrl, then CV personalInfo avatarUrl.
      * NEVER fall back to the account User avatar if the CV does not have a photo.
      */
     private String resolveCandidateAvatar(Portfolio portfolio) {
@@ -256,6 +268,10 @@ public class PortfolioService {
 
         if (!showPhoto) {
             return null;
+        }
+
+        if (portfolio.getThemeConfig() != null && portfolio.getThemeConfig().get("customAvatarUrl") instanceof String av && !av.isBlank()) {
+            return av;
         }
 
         if (portfolio.getCv() != null && portfolio.getCv().getPersonalInfo() != null) {

@@ -265,4 +265,57 @@ class PortfolioServiceTest {
         assertThat(result.userName()).isEqualTo("NGUYỄN VĂN TOÀN");
         assertThat(result.userAvatar()).isNull(); // Must be null, NOT account avatar!
     }
+
+    @Test
+    @DisplayName("createPortfolio - Cho phép tạo portfolio thành công khi cvId là null")
+    void createPortfolio_WithoutCv_Success() {
+        CreatePortfolioRequest request = new CreatePortfolioRequest(
+                null,
+                templateId,
+                "nguyen-van-a-portfolio",
+                Map.of("customName", "Nguyễn Văn A", "customPosition", "Software Engineer"),
+                true
+        );
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(testUser));
+        when(templateRepository.findById(templateId)).thenReturn(Optional.of(testTemplate));
+        when(portfolioRepository.findBySlug("nguyen-van-a-portfolio")).thenReturn(Optional.empty());
+        when(portfolioRepository.save(any(Portfolio.class))).thenAnswer(i -> {
+            Portfolio p = i.getArgument(0);
+            p.setId(UUID.randomUUID());
+            return p;
+        });
+
+        PortfolioDto result = portfolioService.createPortfolio(userId, request);
+
+        assertThat(result).isNotNull();
+        assertThat(result.cvId()).isNull();
+        assertThat(result.slug()).isEqualTo("nguyen-van-a-portfolio");
+        verify(cvRepository, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("getPublicPortfolio - Xử lý an toàn khi Portfolio độc lập không có CV liên kết")
+    void getPublicPortfolio_WithoutCv_Success() {
+        Portfolio portfolio = new Portfolio();
+        portfolio.setId(UUID.randomUUID());
+        portfolio.setUser(testUser);
+        portfolio.setCv(null); // No CV!
+        portfolio.setTemplate(testTemplate);
+        portfolio.setSlug("standalone-slug");
+        portfolio.setPublic(true);
+        portfolio.setThemeConfig(Map.of(
+                "customName", "Lê Văn Tự Do",
+                "customPosition", "Freelance Designer"
+        ));
+
+        when(portfolioRepository.findBySlug("standalone-slug")).thenReturn(Optional.of(portfolio));
+
+        PublicPortfolioDto result = portfolioService.getPublicPortfolio("standalone-slug");
+
+        assertThat(result).isNotNull();
+        assertThat(result.slug()).isEqualTo("standalone-slug");
+        assertThat(result.userName()).isEqualTo("Lê Văn Tự Do");
+        assertThat(result.cv()).isNull();
+    }
 }
