@@ -8,6 +8,7 @@ import { LoadingSpinner } from '@/shared/ui/LoadingSpinner';
 import { CreatePortfolioModal } from '../features/portfolio/components/CreatePortfolioModal';
 import { TemplatePreviewModal } from '../features/portfolio/components/TemplatePreviewModal';
 import { TemplateThumbnail } from '../features/portfolio/components/TemplateThumbnail';
+import { useGuestPortfolioStore } from '../features/portfolio/hooks/useGuestPortfolioStore';
 import { 
   Eye, 
   ArrowUpRight, 
@@ -185,7 +186,8 @@ export const TemplateGalleryPage: React.FC = () => {
                         type="button"
                         onClick={() => {
                           if (!isAuthenticated) {
-                            navigate('/login');
+                            useGuestPortfolioStore.getState().initFromTemplate(template);
+                            navigate('/portfolios/studio');
                             return;
                           }
                           setSelectedTemplateForCreate(template.id);
