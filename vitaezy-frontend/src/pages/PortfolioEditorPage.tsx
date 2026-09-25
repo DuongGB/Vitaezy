@@ -45,7 +45,7 @@ export const PortfolioEditorPage: React.FC = () => {
   const currentUser = useAuthStore((state) => state.user);
 
   const isGuestMode = !portfolioId || window.location.pathname.includes('/studio');
-  const guestStore = useGuestPortfolioStore();
+  const guestTemplate = useGuestPortfolioStore((state) => state.template);
 
   const { data: portfolio, isLoading, isError } = usePortfolioDetail(portfolioId || '');
   const { data: templates = [] } = useTemplates();
@@ -60,6 +60,9 @@ export const PortfolioEditorPage: React.FC = () => {
   const [isDirty, setIsDirty] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
 
+  // Guard against redundant re-syncing while user is actively editing
+  const isInitializedRef = useRef(false);
+
   // Undo / Redo History Stacks
   const [historyPast, setHistoryPast] = useState<ThemeConfig[]>([]);
   const [historyFuture, setHistoryFuture] = useState<ThemeConfig[]>([]);
@@ -72,18 +75,27 @@ export const PortfolioEditorPage: React.FC = () => {
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Synchronize state when portfolio or guest store changes
+  // Reset initialization flag when portfolioId changes
   useEffect(() => {
+    isInitializedRef.current = false;
+  }, [portfolioId]);
+
+  // Synchronize state once on mount or when data first resolves
+  useEffect(() => {
+    if (isInitializedRef.current) return;
+
     if (isGuestMode) {
-      if (guestStore.themeConfig && Object.keys(guestStore.themeConfig).length > 0) {
+      const state = useGuestPortfolioStore.getState();
+      if (state.themeConfig && Object.keys(state.themeConfig).length > 0) {
         setLocalTheme({
           ...defaultThemeConfig,
-          ...guestStore.themeConfig,
+          ...state.themeConfig,
         });
       }
-      setSelectedTemplateId(guestStore.templateId || (templates[0]?.id || ''));
-      setLocalSlug(guestStore.slug || '');
-      setIsPublic(guestStore.isPublic ?? true);
+      setSelectedTemplateId(state.templateId || (templates[0]?.id || ''));
+      setLocalSlug(state.slug || '');
+      setIsPublic(state.isPublic ?? true);
+      isInitializedRef.current = true;
       return;
     }
 
@@ -97,8 +109,9 @@ export const PortfolioEditorPage: React.FC = () => {
       setSelectedTemplateId(portfolio.templateId || (portfolio.template ? portfolio.template.id : ''));
       setLocalSlug(portfolio.slug || '');
       setIsPublic(portfolio.isPublic || false);
+      isInitializedRef.current = true;
     }
-  }, [portfolio, isGuestMode, templates, guestStore.templateId, guestStore.themeConfig, guestStore.slug, guestStore.isPublic]);
+  }, [portfolio, isGuestMode, templates]);
 
   const handleThemeChange = (newTheme: ThemeConfig) => {
     setHistoryPast((prev) => [...prev.slice(-24), localTheme]);
@@ -106,10 +119,6 @@ export const PortfolioEditorPage: React.FC = () => {
     setLocalTheme(newTheme);
     setIsDirty(true);
     setAutoSaveStatus('idle');
-
-    if (isGuestMode) {
-      guestStore.updateThemeConfig(newTheme);
-    }
   };
 
   const handleUndo = useCallback(() => {
@@ -121,10 +130,10 @@ export const PortfolioEditorPage: React.FC = () => {
     setLocalTheme(previous);
     setIsDirty(true);
     if (isGuestMode) {
-      guestStore.updateThemeConfig(previous);
+      useGuestPortfolioStore.getState().updateThemeConfig(previous);
     }
     notify.info(t('portfolio.editor.undoToast', 'Đã hoàn tác thao tác (Undo)'));
-  }, [historyPast, localTheme, isGuestMode, guestStore, t]);
+  }, [historyPast, localTheme, isGuestMode, t]);
 
   const handleRedo = useCallback(() => {
     if (historyFuture.length === 0) return;
@@ -135,10 +144,10 @@ export const PortfolioEditorPage: React.FC = () => {
     setLocalTheme(next);
     setIsDirty(true);
     if (isGuestMode) {
-      guestStore.updateThemeConfig(next);
+      useGuestPortfolioStore.getState().updateThemeConfig(next);
     }
     notify.info(t('portfolio.editor.redoToast', 'Đã làm lại thao tác (Redo)'));
-  }, [historyFuture, localTheme, isGuestMode, guestStore, t]);
+  }, [historyFuture, localTheme, isGuestMode, t]);
 
   const handleTemplateSelect = (templateId: string) => {
     setSelectedTemplateId(templateId);
@@ -147,7 +156,7 @@ export const PortfolioEditorPage: React.FC = () => {
 
     if (isGuestMode) {
       const tpl = templates.find((t) => t.id === templateId);
-      guestStore.setTemplateId(templateId, tpl);
+      useGuestPortfolioStore.getState().setTemplateId(templateId, tpl);
     }
   };
 
@@ -157,7 +166,7 @@ export const PortfolioEditorPage: React.FC = () => {
     setAutoSaveStatus('idle');
 
     if (isGuestMode) {
-      guestStore.setSlug(slug);
+      useGuestPortfolioStore.getState().setSlug(slug);
     }
   };
 
@@ -167,7 +176,7 @@ export const PortfolioEditorPage: React.FC = () => {
     setAutoSaveStatus('idle');
 
     if (isGuestMode) {
-      guestStore.setIsPublic(pub);
+      useGuestPortfolioStore.getState().setIsPublic(pub);
     }
   };
 
@@ -185,14 +194,15 @@ export const PortfolioEditorPage: React.FC = () => {
   // Manual explicit save action (Ctrl+S or Save Button)
   const handleSave = useCallback(async () => {
     if (isGuestMode) {
-      guestStore.updateThemeConfig(localTheme);
+      const storeState = useGuestPortfolioStore.getState();
+      storeState.updateThemeConfig(localTheme);
       if (selectedTemplateId) {
-        guestStore.setTemplateId(selectedTemplateId, templates.find((t) => t.id === selectedTemplateId));
+        storeState.setTemplateId(selectedTemplateId, templates.find((t) => t.id === selectedTemplateId));
       }
       if (localSlug) {
-        guestStore.setSlug(localSlug);
+        storeState.setSlug(localSlug);
       }
-      guestStore.setIsPublic(isPublic);
+      storeState.setIsPublic(isPublic);
       setIsDirty(false);
       setAutoSaveStatus('saved');
       setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
@@ -223,14 +233,14 @@ export const PortfolioEditorPage: React.FC = () => {
       const message = err?.response?.data?.detail || err?.response?.data?.message || err?.message || t('common.error', 'Có lỗi xảy ra khi lưu');
       notify.error(message, { id: toastId });
     }
-  }, [isGuestMode, guestStore, localTheme, selectedTemplateId, templates, localSlug, isPublic, portfolioId, updatePortfolioMutation, t]);
+  }, [isGuestMode, localTheme, selectedTemplateId, templates, localSlug, isPublic, portfolioId, updatePortfolioMutation, t]);
 
   // Production Debounced Auto-save
   useEffect(() => {
     if (!isDirty || !autoSaveEnabled) return;
 
     if (isGuestMode) {
-      guestStore.updateThemeConfig(localTheme);
+      useGuestPortfolioStore.getState().updateThemeConfig(localTheme);
       setIsDirty(false);
       setAutoSaveStatus('saved');
       setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
@@ -268,7 +278,7 @@ export const PortfolioEditorPage: React.FC = () => {
         clearTimeout(autoSaveTimerRef.current);
       }
     };
-  }, [localTheme, selectedTemplateId, localSlug, isPublic, isDirty, autoSaveEnabled, isGuestMode, guestStore, portfolioId, updatePortfolioMutation]);
+  }, [localTheme, selectedTemplateId, localSlug, isPublic, isDirty, autoSaveEnabled, isGuestMode, portfolioId, updatePortfolioMutation]);
 
   // Global hotkeys: Ctrl+S (Save), Ctrl+Z (Undo), Ctrl+Y / Ctrl+Shift+Z (Redo)
   useEffect(() => {
@@ -376,7 +386,7 @@ export const PortfolioEditorPage: React.FC = () => {
   // Build effective portfolio object
   const activeTemplate =
     templates.find((t) => t.id === selectedTemplateId) ||
-    (isGuestMode ? guestStore.template : portfolio?.template) ||
+    (isGuestMode ? guestTemplate : portfolio?.template) ||
     templates[0] || {
       id: 'default',
       name: 'Minimalist Pro',
@@ -393,7 +403,7 @@ export const PortfolioEditorPage: React.FC = () => {
     cvTitle: null,
     templateId: selectedTemplateId || activeTemplate.id,
     templateName: activeTemplate.name,
-    slug: localSlug || guestStore.slug || '',
+    slug: localSlug || '',
     themeConfig: localTheme,
     isPublic,
     viewCount: 0,
@@ -652,7 +662,7 @@ export const PortfolioEditorPage: React.FC = () => {
             <ImportCvDropzone
               onParsed={(result) => {
                 if (isGuestMode) {
-                  guestStore.initFromParsedCv(result.sections, result.personalInfo, activeTemplate);
+                  useGuestPortfolioStore.getState().initFromParsedCv(result.sections, result.personalInfo, activeTemplate);
                 }
                 setLocalTheme((prev) => ({
                   ...prev,

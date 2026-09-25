@@ -31,6 +31,8 @@ public class RateLimiterService {
         }
     }
 
+    private static final int MAX_IN_MEMORY_ENTRIES = 5000;
+
     /**
      * Checks if a request is allowed under the rate limit.
      *
@@ -46,6 +48,12 @@ public class RateLimiterService {
                 Long count = stringRedisTemplate.opsForValue().increment(redisKey);
                 if (count != null && count == 1) {
                     stringRedisTemplate.expire(redisKey, Duration.ofSeconds(durationSeconds));
+                } else if (count != null && count > 1) {
+                    // Self-healing: if server crashed between increment & expire on 1st call, ensure TTL is set
+                    Long ttl = stringRedisTemplate.getExpire(redisKey);
+                    if (ttl != null && ttl < 0) {
+                        stringRedisTemplate.expire(redisKey, Duration.ofSeconds(durationSeconds));
+                    }
                 }
                 return count != null && count <= limit;
             } catch (Exception ex) {
@@ -57,16 +65,28 @@ public class RateLimiterService {
         return tryAcquireInMemory(key, limit, durationSeconds);
     }
 
-    private synchronized boolean tryAcquireInMemory(String key, int limit, int durationSeconds) {
+    private boolean tryAcquireInMemory(String key, int limit, int durationSeconds) {
         Instant now = Instant.now();
-        InMemoryBucket bucket = inMemoryBuckets.get(key);
 
-        if (bucket == null || now.isAfter(bucket.windowStart().plusSeconds(durationSeconds))) {
-            inMemoryBuckets.put(key, new InMemoryBucket(new AtomicInteger(1), now));
-            return true;
+        // Evict expired entries if memory map grows large to prevent memory leaks
+        if (inMemoryBuckets.size() > MAX_IN_MEMORY_ENTRIES) {
+            evictExpiredInMemoryBuckets(now, durationSeconds);
         }
 
-        return bucket.counter().incrementAndGet() <= limit;
+        InMemoryBucket bucket = inMemoryBuckets.compute(key, (k, existing) -> {
+            if (existing == null || now.isAfter(existing.windowStart().plusSeconds(durationSeconds))) {
+                return new InMemoryBucket(new AtomicInteger(1), now);
+            }
+            existing.counter().incrementAndGet();
+            return existing;
+        });
+
+        return bucket != null && bucket.counter().get() <= limit;
+    }
+
+    private void evictExpiredInMemoryBuckets(Instant now, int durationSeconds) {
+        inMemoryBuckets.entrySet().removeIf(entry ->
+                now.isAfter(entry.getValue().windowStart().plusSeconds(durationSeconds)));
     }
 
     private record InMemoryBucket(AtomicInteger counter, Instant windowStart) {}

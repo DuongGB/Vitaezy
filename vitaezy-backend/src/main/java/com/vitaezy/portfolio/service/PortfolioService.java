@@ -205,6 +205,7 @@ public class PortfolioService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
     public PublicPortfolioDto getPublicPortfolio(String slug) {
         Portfolio portfolio = portfolioRepository.findBySlug(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("Portfolio", "slug", slug));
