@@ -15,7 +15,7 @@ export const PublicPortfolioPage: React.FC = () => {
     if (!data) return;
 
     const candidateName = data.themeConfig?.customName || data.userName || 'Ứng viên Vitaezy';
-    const candidatePosition = data.themeConfig?.customPosition || data.cv.targetPosition || data.cv.title || 'Hồ sơ năng lực';
+    const candidatePosition = data.themeConfig?.customPosition || data.cv?.targetPosition || data.cv?.title || 'Hồ sơ năng lực';
     const candidateBio = data.themeConfig?.customBio || `${candidateName} - ${candidatePosition}. Khám phá kinh nghiệm, kỹ năng và các dự án tiêu biểu tại Vitaezy Portfolio.`;
     const pageTitle = `${candidateName} | ${candidatePosition} - Vitaezy Portfolio`;
 
@@ -76,13 +76,13 @@ export const PublicPortfolioPage: React.FC = () => {
 
   return (
     <TemplateRenderer
-      sections={data.cv.sections}
+      sections={data.cv?.sections || []}
       template={data.template}
       themeConfig={data.themeConfig}
       userName={data.userName}
       userAvatar={data.userAvatar}
-      cvTitle={data.cv.title}
-      targetPosition={data.cv.targetPosition || data.cv.title}
+      cvTitle={data.cv?.title || data.themeConfig?.customName || 'Portfolio'}
+      targetPosition={data.themeConfig?.customPosition || data.cv?.targetPosition || data.cv?.title || ''}
     />
   );
 };

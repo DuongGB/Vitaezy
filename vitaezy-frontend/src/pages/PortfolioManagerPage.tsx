@@ -257,7 +257,7 @@ export const PortfolioManagerPage: React.FC = () => {
 
                           <button 
                             type="button"
-                            onClick={() => handleDelete(portfolio.id, portfolio.cvTitle)}
+                            onClick={() => handleDelete(portfolio.id, portfolio.cvTitle || portfolio.slug || 'Portfolio')}
                             className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
                             title="Xóa portfolio"
                           >

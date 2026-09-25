@@ -30,8 +30,8 @@ interface PortfolioSettingsSidebarProps {
   onSlugChange: (slug: string) => void;
   isPublic: boolean;
   onPublicToggle: (isPublic: boolean) => void;
-  cvId: string;
-  cvTitle?: string;
+  cvId?: string | null;
+  cvTitle?: string | null;
   userName?: string;
   targetPosition?: string;
   onSave: () => void;
