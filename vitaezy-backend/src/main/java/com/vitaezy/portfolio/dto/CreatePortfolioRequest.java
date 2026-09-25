@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public record CreatePortfolioRequest(
-        @NotNull(message = "cvId is required") UUID cvId,
+        UUID cvId,
         UUID templateId,
         @Size(max = 100, message = "Slug tối đa 100 ký tự")
         String slug,
