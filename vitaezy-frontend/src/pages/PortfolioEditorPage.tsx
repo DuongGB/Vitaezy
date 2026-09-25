@@ -5,21 +5,25 @@ import { usePortfolioDetail, useUpdatePortfolio } from '../features/portfolio/ho
 import { useTemplates } from '../features/portfolio/hooks/useTemplates';
 import { PortfolioSettingsSidebar } from '../features/portfolio/components/PortfolioSettingsSidebar';
 import { PortfolioLivePreview } from '../features/portfolio/components/PortfolioLivePreview';
+import { useGuestPortfolioStore } from '../features/portfolio/hooks/useGuestPortfolioStore';
+import { GuestStudioBanner } from '../features/portfolio/components/GuestStudioBanner';
+import { ImportCvDropzone } from '../features/portfolio/components/ImportCvDropzone';
 import { LoadingSpinner } from '@/shared/ui/LoadingSpinner';
 import { Button } from '@/shared/ui/Button';
 import { 
   ArrowLeft, 
   ExternalLink, 
   Globe, 
-  Lock, 
   Copy, 
   Check, 
   Save,
   Undo2,
   Redo2,
-  RefreshCw
+  RefreshCw,
+  UploadCloud,
+  X
 } from 'lucide-react';
-import { ThemeConfig } from '@/types';
+import { ThemeConfig, PortfolioDetail } from '@/types';
 import { useAuthStore } from '../features/auth/stores/authStore';
 import { notify } from '@/shared/lib/notify';
 import { LanguageSwitcher } from '@/shared/components/LanguageSwitcher';
@@ -40,6 +44,9 @@ export const PortfolioEditorPage: React.FC = () => {
   const navigate = useNavigate();
   const currentUser = useAuthStore((state) => state.user);
 
+  const isGuestMode = !portfolioId || window.location.pathname.includes('/studio');
+  const guestStore = useGuestPortfolioStore();
+
   const { data: portfolio, isLoading, isError } = usePortfolioDetail(portfolioId || '');
   const { data: templates = [] } = useTemplates();
   const updatePortfolioMutation = useUpdatePortfolio();
@@ -51,6 +58,7 @@ export const PortfolioEditorPage: React.FC = () => {
   const [isPublic, setIsPublic] = useState<boolean>(false);
   const [copied, setCopied] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
 
   // Undo / Redo History Stacks
   const [historyPast, setHistoryPast] = useState<ThemeConfig[]>([]);
@@ -64,7 +72,21 @@ export const PortfolioEditorPage: React.FC = () => {
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Synchronize state when portfolio or guest store changes
   useEffect(() => {
+    if (isGuestMode) {
+      if (guestStore.themeConfig && Object.keys(guestStore.themeConfig).length > 0) {
+        setLocalTheme({
+          ...defaultThemeConfig,
+          ...guestStore.themeConfig,
+        });
+      }
+      setSelectedTemplateId(guestStore.templateId || (templates[0]?.id || ''));
+      setLocalSlug(guestStore.slug || '');
+      setIsPublic(guestStore.isPublic ?? true);
+      return;
+    }
+
     if (portfolio) {
       if (portfolio.themeConfig && Object.keys(portfolio.themeConfig).length > 0) {
         setLocalTheme({
@@ -76,15 +98,18 @@ export const PortfolioEditorPage: React.FC = () => {
       setLocalSlug(portfolio.slug || '');
       setIsPublic(portfolio.isPublic || false);
     }
-  }, [portfolio]);
+  }, [portfolio, isGuestMode, templates, guestStore.templateId, guestStore.themeConfig, guestStore.slug, guestStore.isPublic]);
 
   const handleThemeChange = (newTheme: ThemeConfig) => {
-    // Push current theme to history past stack (limit 25 steps)
     setHistoryPast((prev) => [...prev.slice(-24), localTheme]);
-    setHistoryFuture([]); // clear redo stack on new action
+    setHistoryFuture([]);
     setLocalTheme(newTheme);
     setIsDirty(true);
     setAutoSaveStatus('idle');
+
+    if (isGuestMode) {
+      guestStore.updateThemeConfig(newTheme);
+    }
   };
 
   const handleUndo = useCallback(() => {
@@ -95,8 +120,11 @@ export const PortfolioEditorPage: React.FC = () => {
     setHistoryFuture((prev) => [localTheme, ...prev]);
     setLocalTheme(previous);
     setIsDirty(true);
+    if (isGuestMode) {
+      guestStore.updateThemeConfig(previous);
+    }
     notify.info(t('portfolio.editor.undoToast', 'Đã hoàn tác thao tác (Undo)'));
-  }, [historyPast, localTheme, t]);
+  }, [historyPast, localTheme, isGuestMode, guestStore, t]);
 
   const handleRedo = useCallback(() => {
     if (historyFuture.length === 0) return;
@@ -106,25 +134,41 @@ export const PortfolioEditorPage: React.FC = () => {
     setHistoryPast((prev) => [...prev, localTheme]);
     setLocalTheme(next);
     setIsDirty(true);
+    if (isGuestMode) {
+      guestStore.updateThemeConfig(next);
+    }
     notify.info(t('portfolio.editor.redoToast', 'Đã làm lại thao tác (Redo)'));
-  }, [historyFuture, localTheme, t]);
+  }, [historyFuture, localTheme, isGuestMode, guestStore, t]);
 
   const handleTemplateSelect = (templateId: string) => {
     setSelectedTemplateId(templateId);
     setIsDirty(true);
     setAutoSaveStatus('idle');
+
+    if (isGuestMode) {
+      const tpl = templates.find((t) => t.id === templateId);
+      guestStore.setTemplateId(templateId, tpl);
+    }
   };
 
   const handleSlugChange = (slug: string) => {
     setLocalSlug(slug);
     setIsDirty(true);
     setAutoSaveStatus('idle');
+
+    if (isGuestMode) {
+      guestStore.setSlug(slug);
+    }
   };
 
   const handlePublicToggle = (pub: boolean) => {
     setIsPublic(pub);
     setIsDirty(true);
     setAutoSaveStatus('idle');
+
+    if (isGuestMode) {
+      guestStore.setIsPublic(pub);
+    }
   };
 
   const handleToggleAutoSave = () => {
@@ -140,6 +184,22 @@ export const PortfolioEditorPage: React.FC = () => {
 
   // Manual explicit save action (Ctrl+S or Save Button)
   const handleSave = useCallback(async () => {
+    if (isGuestMode) {
+      guestStore.updateThemeConfig(localTheme);
+      if (selectedTemplateId) {
+        guestStore.setTemplateId(selectedTemplateId, templates.find((t) => t.id === selectedTemplateId));
+      }
+      if (localSlug) {
+        guestStore.setSlug(localSlug);
+      }
+      guestStore.setIsPublic(isPublic);
+      setIsDirty(false);
+      setAutoSaveStatus('saved');
+      setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      notify.success('Đã lưu bản nháp Portfolio trên trình duyệt của bạn!');
+      return;
+    }
+
     if (!portfolioId || updatePortfolioMutation.isPending) return;
     if (autoSaveTimerRef.current) {
       clearTimeout(autoSaveTimerRef.current);
@@ -163,12 +223,21 @@ export const PortfolioEditorPage: React.FC = () => {
       const message = err?.response?.data?.detail || err?.response?.data?.message || err?.message || t('common.error', 'Có lỗi xảy ra khi lưu');
       notify.error(message, { id: toastId });
     }
-  }, [portfolioId, updatePortfolioMutation, localTheme, selectedTemplateId, localSlug, isPublic, t]);
+  }, [isGuestMode, guestStore, localTheme, selectedTemplateId, templates, localSlug, isPublic, portfolioId, updatePortfolioMutation, t]);
 
-
-  // Production Debounced Auto-save (fires 2000ms after user stops making edits)
+  // Production Debounced Auto-save
   useEffect(() => {
-    if (!isDirty || !autoSaveEnabled || !portfolioId) return;
+    if (!isDirty || !autoSaveEnabled) return;
+
+    if (isGuestMode) {
+      guestStore.updateThemeConfig(localTheme);
+      setIsDirty(false);
+      setAutoSaveStatus('saved');
+      setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      return;
+    }
+
+    if (!portfolioId) return;
 
     if (autoSaveTimerRef.current) {
       clearTimeout(autoSaveTimerRef.current);
@@ -199,7 +268,7 @@ export const PortfolioEditorPage: React.FC = () => {
         clearTimeout(autoSaveTimerRef.current);
       }
     };
-  }, [localTheme, selectedTemplateId, localSlug, isPublic, isDirty, autoSaveEnabled, portfolioId, updatePortfolioMutation]);
+  }, [localTheme, selectedTemplateId, localSlug, isPublic, isDirty, autoSaveEnabled, isGuestMode, guestStore, portfolioId, updatePortfolioMutation]);
 
   // Global hotkeys: Ctrl+S (Save), Ctrl+Z (Undo), Ctrl+Y / Ctrl+Shift+Z (Redo)
   useEffect(() => {
@@ -222,7 +291,6 @@ export const PortfolioEditorPage: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleSave, handleUndo, handleRedo]);
 
-
   const handleCopyLink = () => {
     const activeSlug = localSlug || portfolio?.slug;
     if (!activeSlug) return;
@@ -234,6 +302,11 @@ export const PortfolioEditorPage: React.FC = () => {
   };
 
   const handleOpenLiveTab = useCallback(async () => {
+    if (isGuestMode) {
+      notify.info('Bạn đang ở chế độ Khách vãng lai. Hãy bấm "Lưu vào tài khoản" để nhận đường link công khai trực tiếp!');
+      return;
+    }
+
     const targetSlug = localSlug || portfolio?.slug;
     if (!targetSlug) return;
     if (autoSaveTimerRef.current) {
@@ -241,7 +314,6 @@ export const PortfolioEditorPage: React.FC = () => {
     }
 
     if (isDirty && portfolioId) {
-
       const toastId = notify.loading(t('portfolio.editor.savingBeforeLive', 'Đang lưu thay đổi trước khi mở trang thực tế...'));
       try {
         await updatePortfolioMutation.mutateAsync({
@@ -261,38 +333,50 @@ export const PortfolioEditorPage: React.FC = () => {
       }
     }
     window.open(`/p/${targetSlug}`, '_blank', 'noopener,noreferrer');
-  }, [localSlug, portfolio?.slug, isDirty, portfolioId, updatePortfolioMutation, localTheme, selectedTemplateId, isPublic, t]);
+  }, [isGuestMode, localSlug, portfolio?.slug, isDirty, portfolioId, updatePortfolioMutation, localTheme, selectedTemplateId, isPublic, t]);
 
-  if (isLoading) {
-    return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#FBFBFA] gap-3">
-        <LoadingSpinner size="lg" className="text-blue-600" />
-        <p className="text-xs font-mono text-gray-500">{t('portfolio.editor.loadingStudio', 'Đang khởi tạo Portfolio Studio...')}</p>
-      </div>
-    );
-  }
-
-  if (isError || !portfolio) {
-    return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#FBFBFA] p-6 text-center space-y-4">
-        <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
-          <Globe size={24} />
+  // Loading and Error Guards
+  if (isGuestMode) {
+    if (templates.length === 0) {
+      return (
+        <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#FBFBFA] gap-3">
+          <LoadingSpinner size="lg" className="text-blue-600" />
+          <p className="text-xs font-mono text-gray-500">{t('portfolio.editor.loadingStudio', 'Đang khởi tạo Portfolio Studio...')}</p>
         </div>
-        <h2 className="text-2xl font-bold text-gray-900">{t('portfolio.editor.notFound', 'Không tìm thấy Portfolio')}</h2>
-        <p className="text-sm text-gray-500 max-w-md">
-          {t('portfolio.editor.notFoundDesc', 'Portfolio này không tồn tại hoặc bạn không có quyền truy cập.')}
-        </p>
-        <Button onClick={() => navigate('/portfolios')} className="bg-blue-600 text-white text-xs px-5 py-2">
-          {t('portfolio.editor.backToList', 'Quay lại danh sách Portfolio')}
-        </Button>
-      </div>
-    );
+      );
+    }
+  } else {
+    if (isLoading) {
+      return (
+        <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#FBFBFA] gap-3">
+          <LoadingSpinner size="lg" className="text-blue-600" />
+          <p className="text-xs font-mono text-gray-500">{t('portfolio.editor.loadingStudio', 'Đang khởi tạo Portfolio Studio...')}</p>
+        </div>
+      );
+    }
+
+    if (isError || !portfolio) {
+      return (
+        <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#FBFBFA] p-6 text-center space-y-4">
+          <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+            <Globe size={24} />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900">{t('portfolio.editor.notFound', 'Không tìm thấy Portfolio')}</h2>
+          <p className="text-sm text-gray-500 max-w-md">
+            {t('portfolio.editor.notFoundDesc', 'Portfolio này không tồn tại hoặc bạn không có quyền truy cập.')}
+          </p>
+          <Button onClick={() => navigate('/portfolios')} className="bg-blue-600 text-white text-xs px-5 py-2">
+            {t('portfolio.editor.backToList', 'Quay lại danh sách Portfolio')}
+          </Button>
+        </div>
+      );
+    }
   }
 
-  // Active template lookup
-  const currentTemplate =
+  // Build effective portfolio object
+  const activeTemplate =
     templates.find((t) => t.id === selectedTemplateId) ||
-    portfolio.template ||
+    (isGuestMode ? guestStore.template : portfolio?.template) ||
     templates[0] || {
       id: 'default',
       name: 'Minimalist Pro',
@@ -303,12 +387,34 @@ export const PortfolioEditorPage: React.FC = () => {
       isDefault: true,
     };
 
-  const activeSlug = localSlug || portfolio.slug;
-  const cvTitle = portfolio.cv?.title || portfolio.cvTitle || t('portfolio.editor.linkedCv', 'Bản CV liên kết');
+  const effectivePortfolio: PortfolioDetail = isGuestMode ? {
+    id: 'guest-draft',
+    cvId: null,
+    cvTitle: null,
+    templateId: selectedTemplateId || activeTemplate.id,
+    templateName: activeTemplate.name,
+    slug: localSlug || guestStore.slug || '',
+    themeConfig: localTheme,
+    isPublic,
+    viewCount: 0,
+    createdAt: new Date().toISOString(),
+    userName: localTheme.customName || 'Ứng viên Vitaezy',
+    userAvatar: localTheme.customAvatarUrl || null,
+    cv: null,
+    template: activeTemplate,
+  } : portfolio!;
+
+  const activeSlug = localSlug || effectivePortfolio.slug;
+  const cvTitle = effectivePortfolio.cv?.title || effectivePortfolio.cvTitle || t('portfolio.editor.linkedCv', 'Bản CV liên kết');
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[#F4F4F6] overflow-hidden select-none">
       
+      {/* Guest Mode Top Announcement Banner */}
+      {isGuestMode && (
+        <GuestStudioBanner onImportClick={() => setShowImportModal(true)} />
+      )}
+
       {/* Studio Unified Header */}
       <header className="h-14 bg-white border-b border-gray-200/90 px-4 sm:px-6 flex items-center justify-between z-30 shadow-2xs shrink-0">
         
@@ -316,9 +422,9 @@ export const PortfolioEditorPage: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            onClick={() => navigate('/portfolios')}
+            onClick={() => navigate(isGuestMode ? '/templates' : '/portfolios')}
             className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-colors shrink-0"
-            title={t('portfolio.editor.backToList', 'Về danh sách Portfolio')}
+            title={isGuestMode ? 'Về thư viện mẫu' : t('portfolio.editor.backToList', 'Về danh sách Portfolio')}
           >
             <ArrowLeft size={18} />
           </button>
@@ -327,124 +433,110 @@ export const PortfolioEditorPage: React.FC = () => {
           <div className="hidden sm:flex items-center gap-1.5 pr-2 border-r border-gray-200 shrink-0">
             <span className="font-serif italic font-bold text-base text-gray-900">Vitaezy</span>
             <span className="px-1.5 py-0.2 rounded text-[9px] font-mono uppercase bg-blue-50 text-blue-700 font-semibold border border-blue-100">
-              Studio
+              {isGuestMode ? 'Guest Studio' : 'Studio'}
             </span>
           </div>
 
-          {/* Title & Status Pills */}
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="font-bold text-xs sm:text-sm text-gray-900 truncate max-w-[160px] sm:max-w-xs">
-              {cvTitle}
-            </span>
-
-            {/* Public/Private Pill */}
-            <span
-              className={`hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors ${
-                isPublic
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-gray-100 text-gray-600 border border-gray-200'
-              }`}
-            >
-              {isPublic ? <Globe size={10} className="text-emerald-600" /> : <Lock size={10} />}
-              <span>{isPublic ? t('portfolio.statusPublic', 'Công khai') : t('portfolio.statusPrivate', 'Riêng tư')}</span>
-            </span>
-
-            {/* Undo / Redo Actions */}
-            <div className="flex items-center border-l border-gray-200 pl-1.5 gap-0.5">
-              <button
-                type="button"
-                onClick={handleUndo}
-                disabled={historyPast.length === 0}
-                className={`p-1 rounded-lg transition-colors ${
-                  historyPast.length > 0 
-                    ? 'text-gray-700 hover:bg-gray-100 cursor-pointer' 
-                    : 'text-gray-300 cursor-not-allowed'
-                }`}
-                title="Undo (Ctrl+Z)"
-              >
-                <Undo2 size={15} />
-              </button>
-              <button
-                type="button"
-                onClick={handleRedo}
-                disabled={historyFuture.length === 0}
-                className={`p-1 rounded-lg transition-colors ${
-                  historyFuture.length > 0 
-                    ? 'text-gray-700 hover:bg-gray-100 cursor-pointer' 
-                    : 'text-gray-300 cursor-not-allowed'
-                }`}
-                title="Redo (Ctrl+Y)"
-              >
-                <Redo2 size={15} />
-              </button>
+          {/* Active Template & CV Name */}
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs text-gray-700 font-medium">
+              <span className="font-bold truncate text-gray-900">{activeTemplate.name}</span>
+              <span className="text-gray-300">•</span>
+              <span className="truncate text-gray-500 text-[11px]">
+                {effectivePortfolio.cv ? cvTitle : (localTheme.customName || 'Portfolio độc lập')}
+              </span>
+            </div>
+            
+            {/* Auto-save & Status indicator */}
+            <div className="flex items-center gap-2 text-[10px]">
+              {autoSaveStatus === 'saving' && (
+                <span className="text-blue-600 flex items-center gap-1 font-mono">
+                  <RefreshCw size={10} className="animate-spin" /> {t('portfolio.editor.autoSaving', 'Đang lưu tự động...')}
+                </span>
+              )}
+              {autoSaveStatus === 'saved' && (
+                <span className="text-emerald-600 flex items-center gap-1 font-mono">
+                  <Check size={10} /> {lastSavedAt ? `${t('portfolio.editor.savedAt', 'Đã lưu lúc')} ${lastSavedAt}` : t('portfolio.editor.allSaved', 'Đã lưu')}
+                </span>
+              )}
+              {isDirty && autoSaveStatus === 'idle' && (
+                <span className="text-amber-500 flex items-center gap-1 font-mono">
+                  ● {t('portfolio.editor.unsavedChanges', 'Có thay đổi chưa lưu')}
+                </span>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Center: Live URL Pill (Click to copy) */}
-        {activeSlug && (
-          <div className="hidden lg:flex items-center">
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              className="group flex items-center gap-1.5 px-3 py-1 bg-gray-50 hover:bg-gray-100 border border-gray-200/80 rounded-full text-xs font-mono text-gray-600 hover:text-gray-900 transition-all shadow-2xs"
-              title={t('portfolio.copyLink', 'Nhấp để sao chép liên kết')}
-            >
-              <Globe size={12} className="text-blue-600" />
-              <span>vitaezy.com/p/{activeSlug}</span>
-              {copied ? (
-                <Check size={12} className="text-emerald-600 shrink-0 ml-1" />
-              ) : (
-                <Copy size={12} className="text-gray-400 group-hover:text-gray-700 shrink-0 ml-1" />
-              )}
-            </button>
-          </div>
-        )}
-
-        {/* Right: Actions (Auto-save Status + Toggle + Open Live + Save Button + Lang/User) */}
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          
-          {/* Auto-save Status Indicator */}
-          {autoSaveStatus === 'saving' ? (
-            <span className="hidden xl:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
-              <RefreshCw size={11} className="animate-spin text-blue-600" />
-              <span>{t('portfolio.editor.autoSaving', 'Tự động lưu...')}</span>
-            </span>
-          ) : isDirty ? (
-            <span className="hidden xl:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-              <span>{t('portfolio.editor.unsavedChanges', 'Chưa lưu')} (Ctrl+S)</span>
-            </span>
-          ) : lastSavedAt ? (
-            <span className="hidden xl:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-              <Check size={11} className="text-emerald-600" />
-              <span>{t('portfolio.editor.savedAt', 'Lưu lúc')} {lastSavedAt}</span>
-            </span>
-          ) : null}
-
-          {/* Auto-save Toggle */}
+        {/* Center: Undo / Redo & Auto-save Controls */}
+        <div className="hidden lg:flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl border border-gray-200/60 shadow-2xs">
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={historyPast.length === 0}
+            className="p-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent transition-all"
+            title={`${t('portfolio.editor.undo', 'Hoàn tác')} (Ctrl+Z)`}
+          >
+            <Undo2 size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={handleRedo}
+            disabled={historyFuture.length === 0}
+            className="p-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent transition-all"
+            title={`${t('portfolio.editor.redo', 'Làm lại')} (Ctrl+Y)`}
+          >
+            <Redo2 size={14} />
+          </button>
+          <div className="w-[1px] h-3.5 bg-gray-300 mx-1" />
           <button
             type="button"
             onClick={handleToggleAutoSave}
-            className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-medium border transition-all ${
-              autoSaveEnabled 
-                ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800' 
-                : 'bg-gray-100 border-gray-200 text-gray-500'
+            className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-medium transition-all ${
+              autoSaveEnabled
+                ? 'bg-blue-50 text-blue-700 font-semibold'
+                : 'text-gray-500 hover:text-gray-700'
             }`}
-            title={t('portfolio.editor.toggleAutoSave', 'Bật/Tắt chế độ tự động lưu thay đổi')}
+            title="Bật/Tắt chế độ tự động lưu thay đổi vào cơ sở dữ liệu"
           >
-            <span className={`w-2 h-2 rounded-full ${autoSaveEnabled ? 'bg-emerald-500' : 'bg-gray-400'}`} />
-            <span>Auto-save {autoSaveEnabled ? 'ON' : 'OFF'}</span>
+            {autoSaveEnabled ? 'Auto-save: BẬT' : 'Auto-save: TẮT'}
+          </button>
+        </div>
+
+        {/* Right: Actions */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Public Link Pill */}
+          {!isGuestMode && activeSlug && (
+            <div className="hidden md:flex items-center gap-1.5 bg-gray-50 border border-gray-200/80 rounded-xl px-2.5 py-1 text-xs text-gray-600 shadow-2xs">
+              <span className="text-gray-400 font-mono text-[11px]">/p/{activeSlug}</span>
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                className="text-gray-500 hover:text-blue-600 p-0.5 rounded transition-colors"
+                title={t('portfolio.editor.copySlug', 'Sao chép đường dẫn')}
+              >
+                {copied ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+              </button>
+            </div>
+          )}
+
+          {/* Quick Import CV Button for Studio */}
+          <button
+            type="button"
+            onClick={() => setShowImportModal(true)}
+            className="hidden sm:flex items-center gap-1.5 text-xs text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-xl font-medium transition-colors"
+            title="Bóc tách nội dung từ tệp CV mới"
+          >
+            <UploadCloud size={13} className="text-blue-600" />
+            <span>Import CV</span>
           </button>
 
-          
-          {/* Open Live Tab Button */}
-          {activeSlug && (
+          {/* View Live Tab Button */}
+          {!isGuestMode && (
             <button
               type="button"
               onClick={handleOpenLiveTab}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 hover:border-gray-400 shadow-2xs transition-all cursor-pointer"
-              title={isDirty ? t('portfolio.editor.savingBeforeLive', 'Lưu thay đổi và mở trang xem thực tế trên tab mới') : t('portfolio.editor.openLive', 'Mở trang xem thực tế')}
+              className="hidden sm:flex items-center gap-1.5 text-xs text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 px-3 py-1.5 rounded-xl font-medium transition-colors shadow-2xs"
             >
               <ExternalLink size={13} className="text-gray-500" />
               <span className="hidden sm:inline">{t('portfolio.editor.openLive', 'Mở trang xem thực tế')}</span>
@@ -463,7 +555,7 @@ export const PortfolioEditorPage: React.FC = () => {
             }`}
           >
             <Save size={13} />
-            <span>{t('portfolio.editor.btnSave', 'Lưu thay đổi')}</span>
+            <span>{isGuestMode ? 'Lưu bản nháp' : t('portfolio.editor.btnSave', 'Lưu thay đổi')}</span>
             <span className="hidden xl:inline text-[10px] opacity-60 font-mono pl-1">Ctrl+S</span>
           </Button>
 
@@ -495,7 +587,7 @@ export const PortfolioEditorPage: React.FC = () => {
       <div className="flex-1 flex overflow-hidden">
         {/* Left Inspector Sidebar Controls */}
         <PortfolioSettingsSidebar
-          sections={portfolio.cv?.sections || []}
+          sections={effectivePortfolio.cv?.sections || []}
           themeConfig={localTheme}
           onThemeChange={handleThemeChange}
           selectedTemplateId={selectedTemplateId}
@@ -505,10 +597,10 @@ export const PortfolioEditorPage: React.FC = () => {
           onSlugChange={handleSlugChange}
           isPublic={isPublic}
           onPublicToggle={handlePublicToggle}
-          cvId={portfolio.cvId}
+          cvId={effectivePortfolio.cvId}
           cvTitle={cvTitle}
-          userName={portfolio.userName || t('portfolio.editor.defaultCandidateName', 'Tên ứng viên')}
-          targetPosition={portfolio.cv?.targetPosition || cvTitle}
+          userName={effectivePortfolio.userName || t('portfolio.editor.defaultCandidateName', 'Tên ứng viên')}
+          targetPosition={effectivePortfolio.cv?.targetPosition || localTheme.customPosition || cvTitle}
           onSave={handleSave}
           isSaving={updatePortfolioMutation.isPending}
           isDirty={isDirty}
@@ -516,20 +608,17 @@ export const PortfolioEditorPage: React.FC = () => {
 
         {/* Right Studio Canvas Live Preview */}
         {(() => {
-          // Strictly check if template allows photos (e.g. Developer Dark and Corporate Classic ban photos)
-          const templateAllowsPhoto = currentTemplate.layoutConfig?.showPhoto !== false;
-          // STRICT: ONLY use avatar from CV! If CV has no photo, candidateAvatar MUST be null!
+          const templateAllowsPhoto = activeTemplate.layoutConfig?.showPhoto !== false;
           const candidateAvatar = templateAllowsPhoto 
-            ? (portfolio.userAvatar || null) 
+            ? (localTheme.customAvatarUrl || effectivePortfolio.userAvatar || null) 
             : null;
-          // STRICT: Use candidate name from CV!
-          const candidateName = portfolio.userName || t('portfolio.editor.defaultCandidateName', 'Tên ứng viên');
-          const candidatePosition = portfolio.cv?.targetPosition || cvTitle;
+          const candidateName = localTheme.customName || effectivePortfolio.userName || t('portfolio.editor.defaultCandidateName', 'Tên ứng viên');
+          const candidatePosition = localTheme.customPosition || effectivePortfolio.cv?.targetPosition || cvTitle;
 
           return (
             <PortfolioLivePreview
-              sections={portfolio.cv?.sections || []}
-              template={currentTemplate}
+              sections={effectivePortfolio.cv?.sections || []}
+              template={activeTemplate}
               themeConfig={localTheme}
               userName={candidateName}
               userAvatar={candidateAvatar}
@@ -541,6 +630,47 @@ export const PortfolioEditorPage: React.FC = () => {
           );
         })()}
       </div>
+
+      {/* Quick Import CV Modal */}
+      {showImportModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-fade-in backdrop-blur-2xs">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-gray-100">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-gray-900 text-sm flex items-center gap-1.5">
+                <UploadCloud className="w-4 h-4 text-blue-600" />
+                Tải lên tệp CV để trích xuất nội dung vào Portfolio
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowImportModal(false)}
+                className="text-gray-400 hover:text-gray-600 p-1 rounded-lg"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <ImportCvDropzone
+              onParsed={(result) => {
+                if (isGuestMode) {
+                  guestStore.initFromParsedCv(result.sections, result.personalInfo, activeTemplate);
+                }
+                setLocalTheme((prev) => ({
+                  ...prev,
+                  customName: result.personalInfo?.fullName || prev.customName,
+                  customPosition: result.personalInfo?.targetPosition || prev.customPosition,
+                  customBio: result.personalInfo?.summary || prev.customBio,
+                  customAvatarUrl: result.personalInfo?.avatarUrl || prev.customAvatarUrl,
+                  customSections: result.sections,
+                  sourceType: 'CV_IMPORTED',
+                }));
+                setIsDirty(true);
+                setShowImportModal(false);
+                notify.success('Đã cập nhật các components trên Studio từ CV tải lên!');
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

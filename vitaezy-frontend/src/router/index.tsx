@@ -51,6 +51,10 @@ const router = createBrowserRouter([
         element: withSuspense(TemplateGalleryPage),
       },
       {
+        path: 'portfolios/studio',
+        element: withSuspense(PortfolioEditorPage),
+      },
+      {
         element: <ProtectedRoute />,
         children: [
           {

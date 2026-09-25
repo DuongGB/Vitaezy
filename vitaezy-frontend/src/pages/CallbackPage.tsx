@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../features/auth/stores/authStore';
 import { authApi } from '../features/auth/api/authApi';
 import { createCv, addSection } from '../features/cv/api/cvApi';
+import { portfolioApi } from '../features/portfolio/api/portfolioApi';
+import { notify } from '@/shared/lib/notify';
 import { LoadingSpinner } from '../shared/ui/LoadingSpinner';
 import { queryClient } from '../shared/api/queryClient';
 
@@ -81,6 +83,47 @@ export const CallbackPage = () => {
             }
           } catch (migrateErr) {
             console.warn('Lỗi khi tự động di chuyển bản nháp:', migrateErr);
+          }
+        }
+
+        // CHECK IF THERE IS AN EXPLICIT REQUEST TO MIGRATE GUEST PORTFOLIO DRAFT
+        const shouldMigratePortfolio = sessionStorage.getItem('vitaezy_migrate_guest_portfolio') === 'true';
+        sessionStorage.removeItem('vitaezy_migrate_guest_portfolio');
+
+        const savedPortfolioDraft = localStorage.getItem('vitaezy_guest_portfolio_draft');
+        if (shouldMigratePortfolio && savedPortfolioDraft) {
+          try {
+            const parsed = JSON.parse(savedPortfolioDraft);
+            const draftState = parsed.state;
+            if (draftState) {
+              let res;
+              try {
+                res = await portfolioApi.createPortfolio({
+                  templateId: draftState.templateId || undefined,
+                  slug: draftState.slug || undefined,
+                  themeConfig: draftState.themeConfig || {},
+                  isPublic: draftState.isPublic ?? true,
+                });
+              } catch (slugErr: any) {
+                // In case of slug conflict, append random suffix
+                const fallbackSlug = draftState.slug 
+                  ? `${draftState.slug}-${Math.floor(1000 + Math.random() * 9000)}` 
+                  : undefined;
+                res = await portfolioApi.createPortfolio({
+                  templateId: draftState.templateId || undefined,
+                  slug: fallbackSlug,
+                  themeConfig: draftState.themeConfig || {},
+                  isPublic: draftState.isPublic ?? true,
+                });
+              }
+
+              localStorage.removeItem('vitaezy_guest_portfolio_draft');
+              notify.success('Đã lưu Portfolio của bạn vào tài khoản thành công!');
+              navigate(`/portfolios/${res.id}/edit`, { replace: true });
+              return;
+            }
+          } catch (migrateErr) {
+            console.warn('Lỗi khi tự động di chuyển bản nháp portfolio:', migrateErr);
           }
         }
         // Check if there was a saved redirect destination before OAuth
