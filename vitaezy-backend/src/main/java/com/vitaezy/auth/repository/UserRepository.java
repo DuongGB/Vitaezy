@@ -80,9 +80,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
                    OR LOWER(u.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')))
             AND (:role IS NULL OR u.role = :role)
-            ORDER BY u.createdAt DESC
+            AND (:enabled IS NULL OR u.enabled = :enabled)
             """)
     Page<User> searchUsers(@Param("keyword") String keyword,
                            @Param("role") Role role,
+                           @Param("enabled") Boolean enabled,
                            Pageable pageable);
 }
