@@ -1,8 +1,33 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import { SectionType } from '../../../types';
 import { ProfessionType, INDUSTRY_PRESETS, PresetSection } from '../utils/industryPresets';
 import { translateCvData } from '../utils/cvContentTranslator';
+
+// Safe localStorage wrapper to prevent QuotaExceededError and private browsing crashes in Production
+const safeLocalStorage = {
+  getItem: (name: string): string | null => {
+    try {
+      return localStorage.getItem(name);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name: string, value: string): void => {
+    try {
+      localStorage.setItem(name, value);
+    } catch (e) {
+      console.warn('LocalStorage quota exceeded or storage disabled, skipping persist:', e);
+    }
+  },
+  removeItem: (name: string): void => {
+    try {
+      localStorage.removeItem(name);
+    } catch {
+      // Ignore
+    }
+  },
+};
 
 export interface PersonalInfo {
   fullName: string;
@@ -463,6 +488,7 @@ export const useGuestCvStore = create<GuestCvState>()(
     }),
     {
       name: 'vitaezy_guest_cv_draft',
+      storage: createJSONStorage(() => safeLocalStorage),
     }
   )
 );

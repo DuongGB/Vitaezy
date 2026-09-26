@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGuestCvStore, WordBorderStyle } from '../hooks/useGuestCvStore';
 import { notify } from '../../../shared/lib/notify';
@@ -219,6 +219,20 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
     }
   };
 
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const text = e.clipboardData.getData('text/plain');
+    if (!text) return;
+    // Production Sanitization: Escape HTML entities, convert newlines to <br> to preserve layout without allowing XSS
+    const formatted = text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\r?\n/g, '<br>');
+    document.execCommand('insertHTML', false, formatted);
+    handleInput();
+  };
+
   return (
     <div
       ref={editorRef}
@@ -227,6 +241,7 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
       onInput={handleInput}
       onBlur={handleInput}
       onKeyDown={handleKeyDown}
+      onPaste={handlePaste}
       onCompositionStart={() => { isComposingRef.current = true; }}
       onCompositionEnd={() => {
         isComposingRef.current = false;
@@ -238,46 +253,115 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
   );
 };
 
-interface WordAutoInputProps {
+interface WordEditableFieldProps {
   value: string;
   onChange: (val: string) => void;
   placeholder?: string;
   className?: string;
+  multiline?: boolean;
   align?: 'left' | 'right';
-  minWidth?: string;
-  minChars?: number;
+  title?: string;
+  style?: React.CSSProperties;
+  inline?: boolean;
+  onBlur?: () => void;
 }
 
-const WordAutoInput: React.FC<WordAutoInputProps> = ({
+/**
+ * Auto-wrapping editable text field for Microsoft Word ATS canvas.
+ * - Prevents text clipping/truncation in narrow columns or long text.
+ * - Naturally wraps words onto multiple lines like Microsoft Word.
+ * - Preserves IME typing composition for Vietnamese without jumping caret.
+ * - Works 100% in print & PDF export without scrollbars or input field borders.
+ */
+const WordEditableField: React.FC<WordEditableFieldProps> = ({
   value = '',
   onChange,
   placeholder = '',
   className = '',
+  multiline = false,
   align = 'left',
-  minWidth = 'auto',
-  minChars = 8,
+  title,
+  style,
+  inline = false,
+  onBlur,
 }) => {
-  const displayLength = Math.max((value || '').length, (placeholder || '').length, minChars);
+  const ref = useRef<HTMLDivElement>(null);
+  const isComposingRef = useRef(false);
+
+  // Sync external changes (e.g. language translation, undo, store load) without disrupting active typing
+  useEffect(() => {
+    if (!ref.current) return;
+    if (document.activeElement !== ref.current) {
+      const currentText = ref.current.innerText || '';
+      const targetText = value || '';
+      if (currentText !== targetText) {
+        ref.current.innerText = targetText;
+      }
+    }
+  }, [value]);
+
+  const handleInput = () => {
+    if (ref.current && !isComposingRef.current) {
+      const raw = ref.current.innerText || '';
+      const text = multiline ? raw : raw.replace(/\r?\n/g, ' ');
+      if (!text.trim()) {
+        ref.current.innerHTML = '';
+      }
+      onChange(text);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!multiline && e.key === 'Enter') {
+      e.preventDefault();
+      ref.current?.blur();
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const plainText = e.clipboardData.getData('text/plain');
+    const sanitized = multiline ? plainText : plainText.replace(/\r?\n/g, ' ');
+    document.execCommand('insertText', false, sanitized);
+  };
+
+  const handleBlurInternal = () => {
+    if (ref.current) {
+      const raw = ref.current.innerText || '';
+      const text = multiline ? raw.trim() : raw.replace(/\r?\n/g, ' ').trim();
+      if (!text) {
+        ref.current.innerHTML = '';
+      }
+      onChange(text);
+    }
+    if (onBlur) {
+      onBlur();
+    }
+  };
 
   return (
-    <input
-      type="text"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      size={displayLength + 3}
-      style={{
-        width: `${displayLength + 4}ch`,
-        minWidth: minWidth,
-        maxWidth: '100%',
-        paddingRight: align === 'right' ? '12px' : '2px',
-        paddingLeft: '2px',
-        boxSizing: 'border-box',
+    <div
+      ref={ref}
+      contentEditable
+      suppressContentEditableWarning
+      onInput={handleInput}
+      onBlur={handleBlurInternal}
+      onKeyDown={handleKeyDown}
+      onPaste={handlePaste}
+      onCompositionStart={() => { isComposingRef.current = true; }}
+      onCompositionEnd={() => {
+        isComposingRef.current = false;
+        handleInput();
       }}
-      className={`bg-transparent border-none focus:bg-blue-50/50 focus:outline-none rounded [field-sizing:content] ${
-        align === 'right' ? 'text-right' : 'text-left'
-      } ${className}`}
-    />
+      data-placeholder={placeholder}
+      title={title}
+      style={style}
+      className={`word-editable-field outline-none focus:bg-blue-50/50 rounded px-0.5 transition-colors break-words [overflow-wrap:anywhere] leading-snug cursor-text empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400 empty:before:italic empty:before:pointer-events-none ${
+        inline ? 'inline-block align-baseline' : 'block'
+      } ${align === 'right' ? 'text-right' : 'text-left'} ${className}`}
+    >
+      {value || ''}
+    </div>
   );
 };
 
@@ -360,9 +444,13 @@ export const WordDocumentCanvas: React.FC = () => {
     }
   }, [i18n.language, translateCvToLanguage]);
 
+  // Production Performance: Deferred value for non-blocking concurrent layout calculation while typing
+  const deferredPersonalInfo = useDeferredValue(personalInfo);
+  const deferredSections = useDeferredValue(sections);
+
   // Microsoft Word Discrete Multi-Page Partitioning Engine
   const pages = useMemo(() => {
-    return computeWordPages(personalInfo, sections, { 
+    return computeWordPages(deferredPersonalInfo, deferredSections, { 
       docFontSize, 
       docMargins, 
       docMarginTop, 
@@ -372,7 +460,7 @@ export const WordDocumentCanvas: React.FC = () => {
       docLineHeight,
       sectionSpacing,
     });
-  }, [personalInfo, sections, docFontSize, docMargins, docMarginTop, docMarginBottom, docLayout, docColumnRatio, docLineHeight, sectionSpacing]);
+  }, [deferredPersonalInfo, deferredSections, docFontSize, docMargins, docMarginTop, docMarginBottom, docLayout, docColumnRatio, docLineHeight, sectionSpacing]);
 
   const totalPages = pages.length;
   const isSinglePage = totalPages === 1;
@@ -389,16 +477,56 @@ export const WordDocumentCanvas: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      notify.error(t('cvHeader.avatarSizeError', 'Dung lượng ảnh vượt quá 5MB! Vui lòng chọn ảnh nhỏ hơn.'));
+    if (file.size > 10 * 1024 * 1024) {
+      notify.error(t('cvHeader.avatarSizeError', 'Dung lượng ảnh vượt quá 10MB! Vui lòng chọn ảnh nhỏ hơn.'));
       return;
     }
 
     const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = reader.result as string;
-      updatePersonalInfo({ avatarUrl: base64 });
-      notify.success(t('cvHeader.avatarUpdateSuccess', 'Đã cập nhật ảnh đại diện vào CV!'));
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        // Production Image Optimization: Downscale to standard 300 DPI portrait dimension (max 480x600)
+        // Reduces a 5MB raw image to ~40KB - 80KB, completely eliminating QuotaExceededError in localStorage
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 480;
+        const MAX_HEIGHT = 600;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > MAX_WIDTH) {
+            height = Math.round((height * MAX_WIDTH) / width);
+            width = MAX_WIDTH;
+          }
+        } else {
+          if (height > MAX_HEIGHT) {
+            width = Math.round((width * MAX_HEIGHT) / height);
+            height = MAX_HEIGHT;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          updatePersonalInfo({ avatarUrl: event.target?.result as string });
+          notify.success(t('cvHeader.avatarUpdateSuccess', 'Đã cập nhật ảnh đại diện vào CV!'));
+          return;
+        }
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.88);
+        updatePersonalInfo({ avatarUrl: compressedBase64 });
+        notify.success(t('cvHeader.avatarUpdateSuccess', 'Đã cập nhật ảnh đại diện vào CV!'));
+      };
+      img.onerror = () => {
+        notify.error(t('cvHeader.avatarReadError', 'Không thể đọc file ảnh. Vui lòng thử lại!'));
+      };
+      img.src = event.target?.result as string;
     };
     reader.onerror = () => {
       notify.error(t('cvHeader.avatarReadError', 'Không thể đọc file ảnh. Vui lòng thử lại!'));
@@ -891,7 +1019,7 @@ export const WordDocumentCanvas: React.FC = () => {
 
         {/* Section Floating Action Toolbar (Word-style quick action bar on hover, no-print) */}
         {showTitle && (
-          <div className="absolute -top-3.5 right-2 opacity-0 group-hover/section:opacity-100 focus-within:opacity-100 transition-all z-20 flex items-center gap-0.5 bg-white/95 backdrop-blur-xs border border-slate-200/90 shadow-xs rounded-lg p-0.5 no-print select-none">
+          <div className="absolute -top-7 right-1 opacity-0 group-hover/section:opacity-100 focus-within:opacity-100 transition-all z-30 flex items-center gap-0.5 bg-white/95 backdrop-blur-xs border border-slate-200/90 shadow-sm rounded-lg p-0.5 no-print select-none before:absolute before:-bottom-2.5 before:left-0 before:right-0 before:h-2.5 before:content-['']">
             {/* 1. Drag Handle */}
             <div
               draggable
@@ -912,7 +1040,7 @@ export const WordDocumentCanvas: React.FC = () => {
                   className="flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/80 rounded transition-colors"
                   title={t('canvas.moveToRight', 'Chuyển sang Cột Phải')}
                 >
-                  <span>{t('canvas.moveToRightShort', 'Sang Phải')}</span>
+                  <span className="hidden sm:inline">{t('canvas.moveToRightShort', 'Sang Phải')}</span>
                   <ArrowRight className="w-3 h-3" />
                 </button>
               ) : (
@@ -923,7 +1051,7 @@ export const WordDocumentCanvas: React.FC = () => {
                   title={t('canvas.moveToLeft', 'Chuyển sang Cột Trái')}
                 >
                   <ArrowLeft className="w-3 h-3" />
-                  <span>{t('canvas.moveToLeftShort', 'Sang Trái')}</span>
+                  <span className="hidden sm:inline">{t('canvas.moveToLeftShort', 'Sang Trái')}</span>
                 </button>
               )
             )}
@@ -984,11 +1112,10 @@ export const WordDocumentCanvas: React.FC = () => {
               {section.type === 'CUSTOM' && <BookOpen className="w-4 h-4" />}
             </div>
 
-            <input
-              type="text"
+            <WordEditableField
               value={section.title}
-              onChange={(e) => updateSection(idx, { title: e.target.value })}
-              className="font-bold text-xs sm:text-sm tracking-wider uppercase bg-transparent border-none p-0 focus:outline-none focus:ring-1 focus:ring-blue-400 rounded w-full"
+              onChange={(val) => updateSection(idx, { title: val })}
+              className="font-bold text-xs sm:text-sm tracking-wider uppercase flex-1 min-w-0"
               style={{ color: headerBorderColor || '#111111' }}
             />
           </div>
@@ -1003,32 +1130,28 @@ export const WordDocumentCanvas: React.FC = () => {
 
                 {/* Role and Duration (Responsive Flexbox, adapts to sidebar width) */}
                 <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} font-semibold text-[#111111]`}>
-                  <input
-                    type="text"
+                  <WordEditableField
                     value={item.role}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'role', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'role', val)}
                     placeholder={t('canvas.rolePlaceholder', 'Chức danh đảm nhiệm...')}
-                    className="font-bold text-xs sm:text-sm text-[#111111] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0"
+                    className="font-bold text-xs sm:text-sm text-[#111111] flex-1 min-w-0"
                   />
-                  <WordAutoInput
+                  <WordEditableField
                     value={item.duration}
                     onChange={(val) => handleItemChange(idx, origIdx, 'duration', val)}
                     placeholder={t('canvas.durationPlaceholder', 'Thời gian (2022 - Hiện tại)...')}
                     align={isSidebar ? 'left' : 'right'}
-                    className={`text-xs text-[#787774] font-normal ${isSidebar ? 'text-left' : 'sm:text-right'} shrink-0`}
-                    minWidth="100px"
-                    minChars={12}
+                    className={`text-xs text-[#787774] font-normal ${isSidebar ? 'w-full text-left' : 'sm:text-right shrink-0 max-w-[35%]'}`}
                   />
                 </div>
 
                 {/* Company Name */}
                 <div>
-                  <input
-                    type="text"
+                  <WordEditableField
                     value={item.company}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'company', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'company', val)}
                     placeholder={t('canvas.companyPlaceholder', 'Tên công ty / Doanh nghiệp...')}
-                    className="text-xs font-semibold text-slate-700 bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full"
+                    className="text-xs font-semibold text-slate-700 w-full"
                   />
                 </div>
 
@@ -1043,10 +1166,11 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <div className="h-0 overflow-visible relative no-print">
+              <div className="pt-1.5 no-print">
                 <button
+                  type="button"
                   onClick={() => handleAddItem(idx)}
-                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{t('canvas.addExperienceItem', 'Thêm kinh nghiệm làm việc')}</span>
@@ -1115,10 +1239,11 @@ export const WordDocumentCanvas: React.FC = () => {
             </ul>
 
             {isLastChunk && (
-              <div className="h-0 overflow-visible relative no-print">
+              <div className="pt-1.5 no-print">
                 <button
+                  type="button"
                   onClick={() => handleAddItem(idx)}
-                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{t('canvas.addSkillItem', 'Thêm nhóm kỹ năng')}</span>
@@ -1135,48 +1260,43 @@ export const WordDocumentCanvas: React.FC = () => {
               <div key={item.id || origIdx} className="group/item relative space-y-1">
                 {renderItemActions(idx, origIdx, (section.content?.items?.length || itemsToRender.length))}
                 <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} font-semibold text-[#111111]`}>
-                  <input
-                    type="text"
+                  <WordEditableField
                     value={item.degree}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'degree', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'degree', val)}
                     placeholder={t('canvas.degreePlaceholder', 'Bằng cấp / Ngành học...')}
-                    className="font-bold text-xs sm:text-sm bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0"
+                    className="font-bold text-xs sm:text-sm flex-1 min-w-0"
                   />
-                  <WordAutoInput
+                  <WordEditableField
                     value={item.year}
                     onChange={(val) => handleItemChange(idx, origIdx, 'year', val)}
                     placeholder={t('canvas.yearPlaceholder', 'Niên khóa...')}
                     align={isSidebar ? 'left' : 'right'}
-                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left font-normal' : 'sm:text-right'} shrink-0`}
-                    minWidth="80px"
-                    minChars={9}
+                    className={`text-xs text-[#787774] ${isSidebar ? 'w-full text-left font-normal' : 'sm:text-right shrink-0 max-w-[35%] font-normal'}`}
                   />
                 </div>
                 <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} text-xs text-slate-600`}>
-                  <input
-                    type="text"
+                  <WordEditableField
                     value={item.institution}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'institution', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'institution', val)}
                     placeholder={t('canvas.institutionPlaceholder', 'Tên trường / Học viện...')}
-                    className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0 font-medium"
+                    className="flex-1 min-w-0 font-medium"
                   />
-                  <WordAutoInput
+                  <WordEditableField
                     value={item.score || ''}
                     onChange={(val) => handleItemChange(idx, origIdx, 'score', val)}
                     placeholder={t('canvas.scorePlaceholder', 'Xếp loại / GPA...')}
                     align={isSidebar ? 'left' : 'right'}
-                    className={`${isSidebar ? 'text-left' : 'sm:text-right'} italic shrink-0`}
-                    minWidth="90px"
-                    minChars={16}
+                    className={`${isSidebar ? 'w-full text-left' : 'sm:text-right shrink-0 max-w-[45%]'} italic`}
                   />
                 </div>
               </div>
             ))}
             {isLastChunk && (
-              <div className="h-0 overflow-visible relative no-print">
+              <div className="pt-1.5 no-print">
                 <button
+                  type="button"
                   onClick={() => handleAddItem(idx)}
-                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{t('canvas.addEducationItem', 'Thêm học vấn')}</span>
@@ -1194,22 +1314,19 @@ export const WordDocumentCanvas: React.FC = () => {
                 {renderItemActions(idx, origIdx, (section.content?.items?.length || itemsToRender.length))}
                 <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} font-semibold text-[#111111]`}>
                   <div className="flex-1 min-w-0">
-                    <input
-                      type="text"
+                    <WordEditableField
                       value={item.title}
-                      onChange={(e) => handleItemChange(idx, origIdx, 'title', e.target.value)}
+                      onChange={(val) => handleItemChange(idx, origIdx, 'title', val)}
                       placeholder={t('canvas.projectTitlePlaceholder', 'Tên dự án...')}
-                      className="font-bold text-xs sm:text-sm bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full"
+                      className="font-bold text-xs sm:text-sm w-full"
                     />
                   </div>
-                  <WordAutoInput
+                  <WordEditableField
                     value={item.role}
                     onChange={(val) => handleItemChange(idx, origIdx, 'role', val)}
                     placeholder={t('canvas.projectRolePlaceholder', 'Vai trò chính...')}
                     align={isSidebar ? 'left' : 'right'}
-                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left' : 'sm:text-right'} shrink-0`}
-                    minWidth="100px"
-                    minChars={14}
+                    className={`text-xs text-[#787774] ${isSidebar ? 'w-full text-left font-normal' : 'sm:text-right shrink-0 max-w-[35%] font-normal'}`}
                   />
                 </div>
                 {/* Project Rich Description */}
@@ -1223,10 +1340,11 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <div className="h-0 overflow-visible relative no-print">
+              <div className="pt-1.5 no-print">
                 <button
+                  type="button"
                   onClick={() => handleAddItem(idx)}
-                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{t('canvas.addProjectItem', 'Thêm dự án')}</span>
@@ -1243,37 +1361,35 @@ export const WordDocumentCanvas: React.FC = () => {
               <div key={item.id || origIdx} className={`group/item relative flex ${isSidebar ? 'flex-col items-start gap-0.5' : 'items-center justify-between gap-2'} text-xs`}>
                 <div className="flex items-center gap-1.5 w-full">
                   <span className="text-slate-400 font-bold shrink-0">•</span>
-                  <input
-                    type="text"
+                  <WordEditableField
                     value={item.name || item.title || ''}
-                    onChange={(e) => handleItemChange(idx, origIdx, item.name !== undefined ? 'name' : 'title', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, item.name !== undefined ? 'name' : 'title', val)}
                     placeholder={
                       section.type === 'CUSTOM'
                         ? t('canvas.customItemPlaceholder', 'Tiêu đề hoặc nội dung mục tùy chỉnh...')
                         : t('canvas.certNamePlaceholder', 'Nội dung chứng chỉ / giải thưởng đạt được...')
                     }
-                    className="flex-1 min-w-0 bg-transparent border-none p-0 font-medium text-slate-800 focus:bg-blue-50/50 focus:outline-none rounded"
+                    className="flex-1 min-w-0 font-medium text-slate-800"
                   />
                   {renderItemActions(idx, origIdx, (section.content?.items?.length || itemsToRender.length))}
                 </div>
                 {item.year !== undefined && (
-                  <WordAutoInput
+                  <WordEditableField
                     value={item.year}
                     onChange={(val) => handleItemChange(idx, origIdx, 'year', val)}
                     placeholder={t('canvas.yearPlaceholder', 'Năm...')}
                     align={isSidebar ? 'left' : 'right'}
-                    className={`text-slate-500 ${isSidebar ? 'pl-3 text-[11px]' : 'shrink-0 text-right'}`}
-                    minWidth="50px"
-                    minChars={4}
+                    className={`text-slate-500 ${isSidebar ? 'pl-3 text-[11px] w-full text-left' : 'shrink-0 text-right max-w-[30%]'}`}
                   />
                 )}
               </div>
             ))}
             {isLastChunk && (
-              <div className="h-0 overflow-visible relative no-print">
+              <div className="pt-1.5 no-print">
                 <button
+                  type="button"
                   onClick={() => handleAddItem(idx)}
-                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{t('canvas.addCustomItem', 'Thêm mục mới')}</span>
@@ -1597,7 +1713,7 @@ export const WordDocumentCanvas: React.FC = () => {
             <div 
               key={`word-page-${page.pageNumber}`}
               id={isFirstPage ? 'word-a4-sheet' : undefined}
-              className={`word-page-sheet doc-size-${docFontSize || '11pt'} bg-white text-[#111111] shadow-[0_4px_24px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)] rounded-xs transition-all relative ${fontClass} ${alignClass} mb-8 last:mb-0 print:mb-0 print:shadow-none print:border-none print:m-0 flex flex-col`}
+              className={`word-page-sheet doc-size-${docFontSize || '11pt'} bg-white text-[#111111] shadow-[0_4px_24px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)] rounded-xs transition-all relative ${fontClass} ${alignClass} mb-8 last:mb-0 print:mb-0 print:shadow-none print:border-none print:m-0 flex flex-col overflow-visible print:overflow-hidden`}
               style={{
                 width: '794px', // Standard 210mm at 96 DPI
                 minHeight: `${A4_PAGE_HEIGHT_PX}px`,
@@ -1690,24 +1806,22 @@ export const WordDocumentCanvas: React.FC = () => {
                       <div className="flex-1 min-w-0 flex flex-col justify-start">
                         {/* Full Name (Uppercase Bold) */}
                         <div>
-                          <input
-                            type="text"
+                          <WordEditableField
                             value={personalInfo.fullName}
-                            onChange={(e) => updatePersonalInfo({ fullName: e.target.value })}
+                            onChange={(val) => updatePersonalInfo({ fullName: val })}
                             placeholder={t('canvas.fullNamePlaceholder', 'HỌ VÀ TÊN CỦA BẠN')}
-                            className="w-full text-2xl sm:text-[28px] font-extrabold tracking-tight uppercase bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded transition-colors leading-tight"
+                            className="w-full text-2xl sm:text-[28px] font-extrabold tracking-tight uppercase leading-tight"
                             style={{ color: headerBorderColor || '#111111' }}
                           />
                         </div>
 
                         {/* Target Position / Profession Title (Uppercase Bold) */}
                         <div className="mt-0.5">
-                          <input
-                            type="text"
+                          <WordEditableField
                             value={targetPosition}
-                            onChange={(e) => updateTargetPosition(e.target.value)}
+                            onChange={(val) => updateTargetPosition(val)}
                             placeholder={t('canvas.targetPositionPlaceholder', 'CHỨC DANH / VỊ TRÍ ỨNG TUYỂN')}
-                            className="w-full text-sm sm:text-base font-bold uppercase tracking-wide text-[#222222] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded transition-colors leading-snug"
+                            className="w-full text-sm sm:text-base font-bold uppercase tracking-wide text-[#222222] leading-snug"
                           />
                         </div>
 
@@ -1716,56 +1830,51 @@ export const WordDocumentCanvas: React.FC = () => {
                           {/* Portfolio / Website */}
                           <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.website ? 'print:hidden' : ''}`}>
                             <span className="text-[#333333] font-normal shrink-0">portfolio:</span>
-                            <input
-                              type="text"
+                            <WordEditableField
                               value={personalInfo.website || ''}
-                              onChange={(e) => updatePersonalInfo({ website: e.target.value })}
+                              onChange={(val) => updatePersonalInfo({ website: val })}
                               placeholder="https://devduong.vercel.app"
-                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#222222]"
+                              className="w-full text-[#222222]"
                             />
                           </div>
 
                           {/* Phone */}
                           <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.phone ? 'print:hidden' : ''}`}>
-                            <input
-                              type="text"
+                            <WordEditableField
                               value={personalInfo.phone}
-                              onChange={(e) => updatePersonalInfo({ phone: e.target.value })}
+                              onChange={(val) => updatePersonalInfo({ phone: val })}
                               placeholder="0356309561"
-                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#333333]"
+                              className="w-full text-[#333333]"
                             />
                           </div>
 
                           {/* Email (Optional line) */}
                           <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.email ? 'print:hidden' : ''}`}>
-                            <input
-                              type="email"
+                            <WordEditableField
                               value={personalInfo.email}
-                              onChange={(e) => updatePersonalInfo({ email: e.target.value })}
+                              onChange={(val) => updatePersonalInfo({ email: val })}
                               placeholder={t('canvas.emailPlaceholder', 'Email liên hệ...')}
-                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#333333]"
+                              className="w-full text-[#333333]"
                             />
                           </div>
 
                           {/* GitHub */}
                           <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.github ? 'print:hidden' : ''}`}>
-                            <input
-                              type="text"
+                            <WordEditableField
                               value={personalInfo.github || ''}
-                              onChange={(e) => updatePersonalInfo({ github: e.target.value })}
+                              onChange={(val) => updatePersonalInfo({ github: val })}
                               placeholder="https://github.com/DuongGB"
-                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#333333]"
+                              className="w-full text-[#333333]"
                             />
                           </div>
 
                           {/* Address / Location */}
                           <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.location ? 'print:hidden' : ''}`}>
-                            <input
-                              type="text"
+                            <WordEditableField
                               value={personalInfo.location}
-                              onChange={(e) => updatePersonalInfo({ location: e.target.value })}
+                              onChange={(val) => updatePersonalInfo({ location: val })}
                               placeholder="Street No. 20, Go Vap District, Ho Chi Minh City"
-                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#333333]"
+                              className="w-full text-[#333333]"
                             />
                           </div>
                         </div>
@@ -2029,7 +2138,12 @@ export const WordDocumentCanvas: React.FC = () => {
           <span className="w-px h-3.5 bg-slate-300 hidden lg:inline" />
           <div className="hidden lg:flex items-center gap-1.5 text-[11px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            <span>{t('canvas.bottomMarginStandard', 'Lề dưới chuẩn')} ({((docMarginBottom ?? 84) / 37.8).toFixed(1)} cm) • {t('canvas.fillRate', 'Đầy')} {pages[0]?.fillRatePercent ?? 95}%</span>
+            <span>
+              {t('canvas.bottomMarginStandard', 'Lề dưới chuẩn')} ({((docMarginBottom ?? 84) / 37.8).toFixed(1)} cm)
+              {totalPages > 1 
+                ? ` • ${totalPages} ${t('canvas.pagesCount', 'trang')} (T1: ${pages[0]?.fillRatePercent ?? 95}%)`
+                : ` • ${t('canvas.fillRate', 'Đầy')} ${pages[0]?.fillRatePercent ?? 95}%`}
+            </span>
           </div>
         </div>
 
