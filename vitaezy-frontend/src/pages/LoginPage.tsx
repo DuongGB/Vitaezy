@@ -80,16 +80,20 @@ export const LoginPage: React.FC = () => {
         password,
       });
 
-      // Fetch fresh profile
-      const profile = await authApi.getCurrentUser();
+      // 1. Store access token in memory (Zustand state) immediately so Axios interceptors have it
+      useAuthStore.getState().setAccessToken(tokenResponse.accessToken);
 
-      // Seed React Query cache to avoid duplicate /v1/auth/me call
+      // 2. Fetch fresh profile with the new access token explicitly
+      const profile = await authApi.getCurrentUser(tokenResponse.accessToken);
+
+      // 3. Seed React Query cache to avoid duplicate /v1/auth/me call
       queryClient.setQueryData(['currentUser'], profile);
 
-      // Atomically update Zustand state
+      // 4. Atomically update Zustand state with profile and access token
       useAuthStore.getState().setAuth(profile, tokenResponse.accessToken);
 
-      notify.success(`Đăng nhập thành công! Xin chào ${profile.name || profile.email}.`);
+      const displayName = profile.name || profile.email || 'Admin';
+      notify.success(`Đăng nhập thành công! Xin chào ${displayName}.`);
 
       // Check if there is an explicit request to migrate guest CV draft
       const shouldMigrateDraft = sessionStorage.getItem('vitaezy_migrate_guest_draft') === 'true';
@@ -169,6 +173,7 @@ export const LoginPage: React.FC = () => {
         navigate(destination, { replace: true });
       }
     } catch (err: any) {
+      useAuthStore.getState().logout();
       let msg = 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại dịch vụ backend.';
       if (err.response?.status === 403) {
         msg = 'Tài khoản này đã bị tạm khoá hoặc vô hiệu hoá.';

@@ -18,9 +18,14 @@ export const authApi = {
 
   /**
    * Fetches the currently authenticated user's profile.
+   * Accepts an optional explicit access token to avoid race conditions right after login.
    */
-  getCurrentUser: async (): Promise<User> => {
-    const response = await apiClient.get('/v1/auth/me');
+  getCurrentUser: async (token?: string): Promise<User> => {
+    const config = token ? { headers: { Authorization: `Bearer ${token}` } } : undefined;
+    const response = await apiClient.get<User>('/v1/auth/me', config);
+    if (!response.data || typeof response.data !== 'object' || !response.data.id) {
+      throw new Error('Dữ liệu người dùng nhận được từ máy chủ không hợp lệ.');
+    }
     return response.data;
   },
 

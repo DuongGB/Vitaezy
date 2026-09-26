@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { authApi } from '../api/authApi';
 import { queryClient } from '../../../shared/api/queryClient';
+import { User } from '../../../types';
 
 let sessionPromise: Promise<boolean> | null = null;
 
@@ -60,9 +61,9 @@ export const useAuth = () => {
   }, [isInitialized, isInitializing]);
 
   // Fetch user profile when we have an access token but no user data
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError } = useQuery<User>({
     queryKey: ['currentUser'],
-    queryFn: authApi.getCurrentUser,
+    queryFn: () => authApi.getCurrentUser(),
     enabled: !!accessToken && !user,
     retry: false,
   });
