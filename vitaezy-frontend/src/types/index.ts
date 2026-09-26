@@ -30,6 +30,17 @@ export interface AdminStats {
   userCount: number;
 }
 
+export interface AdminAuditLog {
+  id: string;
+  adminId: string;
+  adminEmail: string;
+  targetUserId: string;
+  action: string;
+  details: string;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
 export interface PageResponse<T> {
   content: T[];
   page: number;

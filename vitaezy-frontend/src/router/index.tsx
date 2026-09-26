@@ -3,6 +3,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import { RootLayout } from '../shared/layouts/RootLayout';
 import { StudioLayout } from '../shared/layouts/StudioLayout';
 import { AuthLayout } from '../shared/layouts/AuthLayout';
+import { AdminLayout } from '../shared/layouts/AdminLayout';
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
 import { AdminRoute } from '../features/admin/components/AdminRoute';
 import { LoadingSpinner } from '../shared/ui/LoadingSpinner';
@@ -73,15 +74,22 @@ const router = createBrowserRouter([
           },
         ],
       },
+    ],
+  },
+  // 2. Admin Governance Console (AdminLayout - dedicated to user & account management)
+  {
+    path: '/admin',
+    element: <AdminRoute />,
+    children: [
       {
-        element: <AdminRoute />,
+        element: <AdminLayout />,
         children: [
           {
-            path: 'admin',
+            index: true,
             element: withSuspense(AdminUsersPage),
           },
           {
-            path: 'admin/users',
+            path: 'users',
             element: withSuspense(AdminUsersPage),
           },
         ],

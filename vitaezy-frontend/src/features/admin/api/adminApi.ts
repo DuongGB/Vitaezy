@@ -1,9 +1,10 @@
 import { apiClient } from '../../../shared/api/apiClient';
-import { AdminStats, AdminUser, ApiResponse, PageResponse } from '../../../types';
+import { AdminAuditLog, AdminStats, AdminUser, ApiResponse, PageResponse } from '../../../types';
 
 export interface GetUsersParams {
   keyword?: string;
   role?: 'USER' | 'ADMIN' | '';
+  enabled?: boolean;
   page?: number;
   size?: number;
   sortBy?: string;
@@ -12,12 +13,16 @@ export interface GetUsersParams {
 
 export const adminApi = {
   /**
-   * Retrieves paginated list of users with search and role filter.
+   * Retrieves paginated list of users with search, role, and enabled status filters.
    */
-  getUsers: async (params: GetUsersParams = {}): Promise<PageResponse<AdminUser>> => {
-    const queryParams: Record<string, string | number> = {};
+  getUsers: async (
+    params: GetUsersParams = {},
+    signal?: AbortSignal
+  ): Promise<PageResponse<AdminUser>> => {
+    const queryParams: Record<string, string | number | boolean> = {};
     if (params.keyword?.trim()) queryParams.keyword = params.keyword.trim();
     if (params.role) queryParams.role = params.role;
+    if (typeof params.enabled === 'boolean') queryParams.enabled = params.enabled;
     if (typeof params.page === 'number') queryParams.page = params.page;
     if (typeof params.size === 'number') queryParams.size = params.size;
     if (params.sortBy) queryParams.sortBy = params.sortBy;
@@ -25,6 +30,7 @@ export const adminApi = {
 
     const response = await apiClient.get<PageResponse<AdminUser>>('/v1/admin/users', {
       params: queryParams,
+      signal,
     });
     return response.data;
   },
@@ -34,6 +40,14 @@ export const adminApi = {
    */
   getUserDetail: async (userId: string): Promise<AdminUser> => {
     const response = await apiClient.get<AdminUser>(`/v1/admin/users/${userId}`);
+    return response.data;
+  },
+
+  /**
+   * Retrieves audit logs for a specific user.
+   */
+  getUserAuditLogs: async (userId: string): Promise<AdminAuditLog[]> => {
+    const response = await apiClient.get<AdminAuditLog[]>(`/v1/admin/users/${userId}/audit-logs`);
     return response.data;
   },
 
