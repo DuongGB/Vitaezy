@@ -23,7 +23,7 @@ interface TemplatePreviewModalProps {
   isOpen: boolean;
   template: Template | null;
   onClose: () => void;
-  onUseTemplate: (templateId: string) => void;
+  onUseTemplate: (templateId: string, template?: Template) => void;
 }
 
 export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
@@ -228,7 +228,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                onUseTemplate(template.id);
+                onUseTemplate(template.id, template);
                 onClose();
               }}
               className="px-4 py-2 rounded-full bg-[#111111] text-white hover:bg-[#2C2C2C] active:scale-[0.98] transition-all text-xs font-medium flex items-center gap-2 shadow-xs"

@@ -25,6 +25,7 @@ export interface ComputeWordPagesOptions {
   docMarginTop?: number;
   docMarginBottom?: number;
   docLayout?: string;
+  docColumnRatio?: string;
   docLineHeight?: string;
   sectionSpacing?: string;
 }
@@ -166,10 +167,15 @@ export const computeWordPages = (
   // Compute realistic characters per line based on width and font scale
   // Single column: ~650px - 700px width holds ~100 - 110 chars per line at 11pt Plus Jakarta Sans
   const singleColCharsPerLine = Math.round(usableWidth / (6.5 * fontScale));
-  // Two column main (8/12 - gap): ~440px - 480px holds ~65 - 72 chars per line
-  const twoColMainCharsPerLine = Math.round((usableWidth * 0.65) / (6.5 * fontScale));
-  // Two column sidebar (4/12 - gap): ~210px - 230px holds ~32 - 36 chars per line
-  const twoColSidebarCharsPerLine = Math.round((usableWidth * 0.32) / (6.5 * fontScale));
+
+  // Dynamic width distribution for two-column layout
+  const colRatio = options?.docColumnRatio || '35-65';
+  const sidebarWidthPct = colRatio === '50-50' ? 0.48 : colRatio === '65-35' ? 0.38 : colRatio === '30-70' ? 0.25 : 0.32;
+  const mainWidthPct = colRatio === '50-50' ? 0.48 : colRatio === '65-35' ? 0.58 : colRatio === '30-70' ? 0.71 : 0.65;
+
+  // Two column main & sidebar: dynamically scaled based on layout ratio
+  const twoColMainCharsPerLine = Math.round((usableWidth * mainWidthPct) / (6.5 * fontScale));
+  const twoColSidebarCharsPerLine = Math.round((usableWidth * sidebarWidthPct) / (6.5 * fontScale));
 
   // Realistic Header height based on real DOM measurements:
   const hasAvatar = Boolean(personalInfo.avatarUrl);
@@ -335,21 +341,24 @@ export const computeWordPages = (
     let rightList: { sec: any; secIdx: number }[] = [];
 
     sections.forEach((sec, idx) => {
+      const col = sec.column || sec.content?.column;
+      const isPinned = sec.isUserPinned ?? sec.content?.isUserPinned;
+
       // If user explicitly pinned the column via button, respect it strictly
-      if (sec.isUserPinned && (sec.column === 'left' || sec.column === 'right')) {
-        if (sec.column === 'left') {
+      if (isPinned && (col === 'left' || col === 'right')) {
+        if (col === 'left') {
           leftList.push({ sec, secIdx: idx });
         } else {
           rightList.push({ sec, secIdx: idx });
         }
-      } else if (sec.column === 'left') {
+      } else if (col === 'left') {
         leftList.push({ sec, secIdx: idx });
-      } else if (sec.column === 'right') {
+      } else if (col === 'right') {
         rightList.push({ sec, secIdx: idx });
       } else {
         // Natural semantic defaults for modern 2-column CV standard:
-        // Skills, Certifications & Education default to Sidebar (Left, 4 cols)
-        // Experience & Projects default to Main Column (Right, 8 cols)
+        // Skills, Certifications & Education default to Sidebar (Left)
+        // Experience & Projects default to Main Column (Right)
         if (sec.type === 'SKILL' || sec.type === 'CERTIFICATION' || sec.type === 'EDUCATION') {
           leftList.push({ sec, secIdx: idx });
         } else {

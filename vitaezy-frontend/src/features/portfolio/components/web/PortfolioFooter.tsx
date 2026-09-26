@@ -10,6 +10,7 @@ import {
   Heart
 } from 'lucide-react';
 import { GithubIcon, LinkedinIcon } from './SocialIcons';
+import { sanitizeUrl } from '../../utils/themeUtils';
 
 export interface PortfolioFooterProps {
   candidateName: string;
@@ -144,9 +145,9 @@ export const PortfolioFooter: React.FC<PortfolioFooterProps> = ({
 
           {/* Social Profiles */}
           <div className="flex items-center justify-center gap-4 mt-8 pt-8 border-t border-inherit/40">
-            {socialLinks?.github && (
+            {sanitizeUrl(socialLinks?.github) && (
               <a
-                href={socialLinks.github}
+                href={sanitizeUrl(socialLinks?.github)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2.5 rounded-xl border border-inherit/60 hover:text-primary hover:scale-110 transition-all text-slate-400"
@@ -155,9 +156,9 @@ export const PortfolioFooter: React.FC<PortfolioFooterProps> = ({
                 <GithubIcon size={18} />
               </a>
             )}
-            {socialLinks?.linkedin && (
+            {sanitizeUrl(socialLinks?.linkedin) && (
               <a
-                href={socialLinks.linkedin}
+                href={sanitizeUrl(socialLinks?.linkedin)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2.5 rounded-xl border border-inherit/60 hover:text-primary hover:scale-110 transition-all text-slate-400"
@@ -166,9 +167,9 @@ export const PortfolioFooter: React.FC<PortfolioFooterProps> = ({
                 <LinkedinIcon size={18} />
               </a>
             )}
-            {socialLinks?.website && (
+            {sanitizeUrl(socialLinks?.website) && (
               <a
-                href={socialLinks.website}
+                href={sanitizeUrl(socialLinks?.website)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2.5 rounded-xl border border-inherit/60 hover:text-primary hover:scale-110 transition-all text-slate-400"

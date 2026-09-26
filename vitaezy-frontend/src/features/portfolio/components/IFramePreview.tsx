@@ -1,5 +1,6 @@
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 
 interface IFramePreviewProps {
   children: React.ReactNode;
@@ -139,7 +140,16 @@ export const IFramePreview: React.FC<IFramePreviewProps> = ({
         ...style,
       }}
     >
-      {mountNode && createPortal(children, mountNode)}
+      {mountNode &&
+        createPortal(
+          <ErrorBoundary
+            fallbackTitle="Lỗi hiển thị bản xem trước"
+            fallbackMessage="Không thể hiển thị bản xem trước với dữ liệu hiện tại. Vui lòng kiểm tra lại cấu hình."
+          >
+            {children}
+          </ErrorBoundary>,
+          mountNode
+        )}
     </iframe>
   );
 };

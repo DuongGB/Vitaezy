@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Menu, X, Download, Send } from 'lucide-react';
+import { sanitizeUrl } from '../../utils/themeUtils';
 
 export interface PortfolioNavbarProps {
   candidateName: string;
@@ -153,9 +154,9 @@ export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
         {/* Right: Action CTAs */}
         {!isMobileMode && (
           <div className="hidden sm:flex items-center gap-2.5">
-            {cvDownloadUrl && (
+            {sanitizeUrl(cvDownloadUrl) && (
               <a
-                href={cvDownloadUrl}
+                href={sanitizeUrl(cvDownloadUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
@@ -226,9 +227,9 @@ export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
             </button>
           ))}
 
-          {cvDownloadUrl && (
+          {sanitizeUrl(cvDownloadUrl) && (
             <a
-              href={cvDownloadUrl}
+              href={sanitizeUrl(cvDownloadUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className={`w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold border mt-2 transition-all ${

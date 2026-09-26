@@ -28,6 +28,8 @@ interface SortableSectionListProps {
   onDelete: (id: string) => void;
   onDuplicate?: (section: Section) => void;
   onAiPolish?: (section: Section) => void;
+  docLayout?: 'single' | 'two-column';
+  onToggleColumn?: (id: string) => void;
 }
 
 export const SortableSectionList: React.FC<SortableSectionListProps> = ({ 
@@ -36,7 +38,9 @@ export const SortableSectionList: React.FC<SortableSectionListProps> = ({
   onUpdate, 
   onDelete,
   onDuplicate,
-  onAiPolish
+  onAiPolish,
+  docLayout,
+  onToggleColumn,
 }) => {
   const { t } = useTranslation();
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -117,6 +121,8 @@ export const SortableSectionList: React.FC<SortableSectionListProps> = ({
               onMoveDown={() => handleMoveDown(idx)}
               onDuplicate={onDuplicate}
               onAiPolish={onAiPolish}
+              docLayout={docLayout}
+              onToggleColumn={onToggleColumn}
             />
           ))}
         </div>

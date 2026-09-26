@@ -20,6 +20,7 @@ export type WordFont = 'serif' | 'sans' | 'mono';
 export type WordFontSize = '10pt' | '11pt' | '12pt';
 export type WordMargins = 'normal' | 'narrow' | 'wide';
 export type WordLayout = 'single' | 'two-column';
+export type WordColumnRatio = '35-65' | '50-50' | '65-35' | '30-70';
 export type WordAlign = 'left' | 'center' | 'justify';
 export type WordBorderStyle = 'solid' | 'double' | 'dashed' | 'dotted' | 'none';
 export type WordSectionSpacing = 'compact' | 'normal' | 'relaxed';
@@ -46,6 +47,7 @@ export interface GuestCvState {
   docMarginTop: number; // in px (default 84px ~ 2.2cm)
   docMarginBottom: number; // in px (default 84px ~ 2.2cm)
   docLayout: WordLayout;
+  docColumnRatio: WordColumnRatio;
   docAlign: WordAlign;
   docLineHeight: string;
   sectionSpacing: WordSectionSpacing;
@@ -64,6 +66,9 @@ export interface GuestCvState {
   updateSection: (index: number, patch: Partial<PresetSection>) => void;
   deleteSection: (index: number) => void;
   moveSection: (fromIndex: number, toIndex: number) => void;
+  moveSectionToColumn: (index: number, targetColumn: 'left' | 'right') => void;
+  reorderSectionInDocument: (fromIndex: number, toIndex: number, targetColumn?: 'left' | 'right') => void;
+  duplicateSection: (index: number) => void;
   reorderSections: (newSections: PresetSection[]) => void;
   importDraftSections: (drafts: any[], replace?: boolean) => void;
   updateThemeConfig: (config: Partial<ThemeConfig>) => void;
@@ -78,6 +83,9 @@ export interface GuestCvState {
   setDocMarginTop: (top: number) => void;
   setDocMarginBottom: (bottom: number) => void;
   setDocLayout: (layout: WordLayout) => void;
+  setDocColumnRatio: (ratio: WordColumnRatio) => void;
+  autoBalanceColumns: () => void;
+  reorderSectionItem: (sectionIndex: number, fromItemIndex: number, toItemIndex: number) => void;
   setDocAlign: (align: WordAlign) => void;
   setDocLineHeight: (lh: string) => void;
   setSectionSpacing: (spacing: WordSectionSpacing) => void;
@@ -118,6 +126,7 @@ const getDefaultPreset = (type: ProfessionType = 'TECH') => {
     docMarginTop: 84,
     docMarginBottom: 84,
     docLayout: 'single' as WordLayout,
+    docColumnRatio: '35-65' as WordColumnRatio,
     docAlign: 'left' as WordAlign,
     docLineHeight: '1.5',
     sectionSpacing: 'normal' as WordSectionSpacing,
@@ -173,7 +182,21 @@ export const useGuestCvStore = create<GuestCvState>()(
         set((state) => {
           const updated = [...state.sections];
           if (updated[index]) {
-            updated[index] = { ...updated[index], ...patch };
+            const current = updated[index];
+            const newCol = patch.column !== undefined ? patch.column : current.column;
+            const isPinned = patch.isUserPinned !== undefined ? patch.isUserPinned : (patch.column ? true : current.isUserPinned);
+            updated[index] = { 
+              ...current, 
+              ...patch,
+              ...(newCol ? { column: newCol } : {}),
+              ...(isPinned !== undefined ? { isUserPinned: isPinned } : {}),
+              content: {
+                ...current.content,
+                ...(patch.content || {}),
+                ...(newCol ? { column: newCol } : {}),
+                ...(isPinned !== undefined ? { isUserPinned: isPinned } : {}),
+              }
+            };
           }
           return { sections: updated };
         });
@@ -201,6 +224,69 @@ export const useGuestCvStore = create<GuestCvState>()(
         });
       },
 
+      moveSectionToColumn: (index: number, targetColumn: 'left' | 'right') => {
+        set((state) => {
+          const updated = [...state.sections];
+          if (!updated[index]) return state;
+          const sec = updated[index];
+          updated[index] = {
+            ...sec,
+            column: targetColumn,
+            isUserPinned: true,
+            content: {
+              ...sec.content,
+              column: targetColumn,
+              isUserPinned: true,
+            },
+          };
+          return { sections: updated };
+        });
+      },
+
+      reorderSectionInDocument: (fromIndex: number, toIndex: number, targetColumn?: 'left' | 'right') => {
+        set((state) => {
+          if (fromIndex < 0 || fromIndex >= state.sections.length) return state;
+          if (toIndex < 0 || toIndex >= state.sections.length) return state;
+          const updated = [...state.sections];
+          const [moved] = updated.splice(fromIndex, 1);
+          if (!moved) return state;
+
+          if (targetColumn) {
+            moved.column = targetColumn;
+            moved.isUserPinned = true;
+            moved.content = {
+              ...moved.content,
+              column: targetColumn,
+              isUserPinned: true,
+            };
+          }
+
+          updated.splice(toIndex, 0, moved);
+          return {
+            sections: updated.map((s, idx) => ({ ...s, orderIndex: idx })),
+          };
+        });
+      },
+
+      duplicateSection: (index: number) => {
+        set((state) => {
+          const sec = state.sections[index];
+          if (!sec) return state;
+          const duplicated: PresetSection = {
+            ...JSON.parse(JSON.stringify(sec)),
+            id: undefined,
+            title: `${sec.title} (Bản sao)`,
+            orderIndex: index + 1,
+            isUserPinned: true,
+          };
+          const updated = [...state.sections];
+          updated.splice(index + 1, 0, duplicated);
+          return {
+            sections: updated.map((s, idx) => ({ ...s, orderIndex: idx })),
+          };
+        });
+      },
+
       reorderSections: (newSections: PresetSection[]) => {
         const indexed = newSections.map((sec, idx) => ({ ...sec, orderIndex: idx }));
         set({ sections: indexed });
@@ -208,13 +294,19 @@ export const useGuestCvStore = create<GuestCvState>()(
 
       importDraftSections: (drafts: any[], replace = false) => {
         set((state) => {
-          const newSections: PresetSection[] = drafts.map((d, i) => ({
-            id: d.id,
-            type: d.type || 'EXPERIENCE',
-            title: d.title || d.type || `Section ${i + 1}`,
-            orderIndex: replace ? i : state.sections.length + i,
-            content: d.content || {},
-          }));
+          const newSections: PresetSection[] = drafts.map((d, i) => {
+            const col = d.column || d.content?.column;
+            const isPinned = d.isUserPinned ?? d.content?.isUserPinned;
+            return {
+              id: d.id,
+              type: d.type || 'EXPERIENCE',
+              title: d.title || d.type || `Section ${i + 1}`,
+              orderIndex: replace ? i : state.sections.length + i,
+              content: d.content || {},
+              column: (col === 'left' || col === 'right') ? col : undefined,
+              isUserPinned: isPinned !== undefined ? Boolean(isPinned) : undefined,
+            };
+          });
           return {
             sections: replace ? newSections : [...state.sections, ...newSections],
           };
@@ -265,11 +357,92 @@ export const useGuestCvStore = create<GuestCvState>()(
                 return sec;
               }
               const defaultCol: 'left' | 'right' = (sec.type === 'SKILL' || sec.type === 'CERTIFICATION' || sec.type === 'EDUCATION') ? 'left' : 'right';
-              return { ...sec, column: defaultCol };
+              const assignedCol = sec.column || defaultCol;
+              return { 
+                ...sec, 
+                column: assignedCol,
+                content: { ...sec.content, column: assignedCol }
+              };
             });
             return { docLayout, sections: updatedSections };
           }
           return { docLayout };
+        });
+      },
+      setDocColumnRatio: (docColumnRatio: WordColumnRatio) => set({ docColumnRatio }),
+      autoBalanceColumns: () => {
+        set((state) => {
+          if (state.docLayout !== 'two-column') return state;
+          const sections = [...state.sections];
+
+          const getWeight = (sec: PresetSection) => {
+            const items = (sec.content as any)?.items || [];
+            return 35 + items.length * 28;
+          };
+
+          let leftWeight = 0;
+          let rightWeight = 0;
+
+          sections.forEach((sec) => {
+            const col = sec.column || (['SKILL', 'EDUCATION', 'CERTIFICATION'].includes(sec.type) ? 'left' : 'right');
+            if (col === 'left') leftWeight += getWeight(sec);
+            else rightWeight += getWeight(sec);
+          });
+
+          // If Right column is significantly heavier than Left, move an unpinned section to Left
+          if (rightWeight > leftWeight + 70) {
+            const candidateIdx = sections.findIndex(
+              (s) => !s.isUserPinned && (s.column === 'right' || (!s.column && !['SKILL', 'EDUCATION', 'CERTIFICATION'].includes(s.type))) &&
+                ['EDUCATION', 'CERTIFICATION', 'CUSTOM', 'PROJECT'].includes(s.type)
+            );
+            if (candidateIdx !== -1 && sections[candidateIdx]) {
+              const target = sections[candidateIdx]!;
+              sections[candidateIdx] = {
+                ...target,
+                column: 'left',
+                content: { ...target.content, column: 'left' },
+              };
+            }
+          } else if (leftWeight > rightWeight + 70) {
+            // Vice versa: Left column is significantly heavier, move an unpinned section to Right
+            const candidateIdx = sections.findIndex(
+              (s) => !s.isUserPinned && (s.column === 'left' || (!s.column && ['SKILL', 'EDUCATION', 'CERTIFICATION'].includes(s.type))) &&
+                ['EDUCATION', 'CERTIFICATION', 'CUSTOM', 'PROJECT'].includes(s.type)
+            );
+            if (candidateIdx !== -1 && sections[candidateIdx]) {
+              const target = sections[candidateIdx]!;
+              sections[candidateIdx] = {
+                ...target,
+                column: 'right',
+                content: { ...target.content, column: 'right' },
+              };
+            }
+          }
+
+          return { sections };
+        });
+      },
+      reorderSectionItem: (sectionIndex: number, fromItemIndex: number, toItemIndex: number) => {
+        set((state) => {
+          const sec = state.sections[sectionIndex];
+          if (!sec) return state;
+          const items = [...((sec.content as any)?.items || [])];
+          if (fromItemIndex < 0 || fromItemIndex >= items.length || toItemIndex < 0 || toItemIndex >= items.length) {
+            return state;
+          }
+          const [moved] = items.splice(fromItemIndex, 1);
+          if (!moved) return state;
+          items.splice(toItemIndex, 0, moved);
+
+          const updated = [...state.sections];
+          updated[sectionIndex] = {
+            ...sec,
+            content: {
+              ...sec.content,
+              items,
+            },
+          };
+          return { sections: updated };
         });
       },
       setDocAlign: (docAlign: WordAlign) => set({ docAlign }),

@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../features/auth/hooks/useAuth';
-import { LayoutDashboard, FileText, Globe, LogOut, ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, FileText, Globe, LogOut, ArrowUpRight, ShieldCheck, Menu, X } from 'lucide-react';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 
 export const RootLayout: React.FC = () => {
   const { t } = useTranslation();
@@ -12,6 +13,13 @@ export const RootLayout: React.FC = () => {
   const location = useLocation();
   const pathname = location.pathname;
 
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Close mobile drawer whenever user navigates
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
   const isEditorActive = pathname === '/' || pathname.startsWith('/editor');
   const isDashboardActive = pathname.startsWith('/dashboard');
   const isCvsActive = pathname.startsWith('/cvs');
@@ -19,22 +27,17 @@ export const RootLayout: React.FC = () => {
   const isTemplatesActive = pathname.startsWith('/templates');
   const isAdminActive = pathname.startsWith('/admin');
 
-  const isStudioEditor = 
-    (pathname.includes('/portfolios/') && pathname.includes('/edit')) ||
-    (pathname.startsWith('/cvs/') && (pathname.includes('/edit') || Boolean(pathname.match(/^\/cvs\/[^/]+$/))));
-
-  if (isStudioEditor) {
-    return (
-      <main className="h-screen w-screen overflow-hidden flex flex-col bg-[#FBFBFA]">
-        <Outlet />
-      </main>
-    );
-  }
-
   const getNavLinkClass = (isActive: boolean) =>
     `whitespace-nowrap shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 leading-none ${
       isActive
         ? 'bg-[#111111] text-white shadow-xs'
+        : 'text-[#787774] hover:text-[#111111] hover:bg-[#F7F6F3]'
+    }`;
+
+  const getMobileNavLinkClass = (isActive: boolean) =>
+    `w-full px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all flex items-center gap-2.5 ${
+      isActive
+        ? 'bg-[#111111] text-white shadow-xs font-semibold'
         : 'text-[#787774] hover:text-[#111111] hover:bg-[#F7F6F3]'
     }`;
 
@@ -62,7 +65,7 @@ export const RootLayout: React.FC = () => {
               >
                 {t('nav.editor', 'Soạn thảo Word')}
               </Link>
-              {isAuthenticated && (
+              {isAuthenticated ? (
                 <>
                   <Link
                     to="/dashboard"
@@ -95,6 +98,14 @@ export const RootLayout: React.FC = () => {
                     </Link>
                   )}
                 </>
+              ) : (
+                <Link
+                  to="/portfolios"
+                  className={getNavLinkClass(isPortfoliosActive)}
+                >
+                  <Globe className={`w-3.5 h-3.5 shrink-0 ${isPortfoliosActive ? 'text-white' : 'text-[#787774]'}`} />
+                  <span>{t('nav.portfolios', 'Portfolios')}</span>
+                </Link>
               )}
               <Link
                 to="/templates"
@@ -171,14 +182,84 @@ export const RootLayout: React.FC = () => {
                   </button>
                 </div>
               )}
+              {/* Mobile Menu Hamburger Toggle Button */}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                className="md:hidden p-1.5 text-[#787774] hover:text-[#111111] rounded-full hover:bg-[#F7F6F3] transition-colors"
+                title={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
+                aria-label="Toggle Navigation Menu"
+              >
+                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              </button>
             </div>
           </div>
+
+          {/* Mobile Dropdown Navigation Menu */}
+          {mobileMenuOpen && (
+            <div className="md:hidden mt-2 p-3 bg-white/95 backdrop-blur-2xl border border-[#EAEAEA] rounded-2xl shadow-xl space-y-1 animate-fade-in pointer-events-auto">
+              <Link
+                to="/"
+                className={getMobileNavLinkClass(isEditorActive)}
+              >
+                <FileText className="w-4 h-4" />
+                <span>{t('nav.editor', 'Soạn thảo Word')}</span>
+              </Link>
+
+              <Link
+                to="/portfolios"
+                className={getMobileNavLinkClass(isPortfoliosActive)}
+              >
+                <Globe className="w-4 h-4" />
+                <span>{t('nav.portfolios', 'Portfolios')}</span>
+              </Link>
+
+              <Link
+                to="/templates"
+                className={getMobileNavLinkClass(isTemplatesActive)}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>{t('nav.templates', 'Thư viện Mẫu')}</span>
+              </Link>
+
+              {isAuthenticated && (
+                <>
+                  <div className="h-[1px] bg-[#EAEAEA] my-2" />
+                  <Link
+                    to="/dashboard"
+                    className={getMobileNavLinkClass(isDashboardActive)}
+                  >
+                    <LayoutDashboard className="w-4 h-4" />
+                    <span>{t('nav.dashboard', 'Bảng điều khiển')}</span>
+                  </Link>
+                  <Link
+                    to="/cvs"
+                    className={getMobileNavLinkClass(isCvsActive)}
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>{t('nav.cvs', 'Hồ sơ CV')}</span>
+                  </Link>
+                  {user?.role === 'ADMIN' && (
+                    <Link
+                      to="/admin/users"
+                      className={getMobileNavLinkClass(isAdminActive)}
+                    >
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>Quản trị</span>
+                    </Link>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </div>
       </header>
 
       {/* Main App Body */}
       <main className="flex-1">
-        <Outlet />
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
       </main>
 
       {/* Minimalist Editorial Footer */}

@@ -189,6 +189,8 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
         useGuestPortfolioStore.getState().initFromParsedCv(importedData.sections, importedData.personalInfo, selectedTemplate);
       } else if (selectedTemplate) {
         useGuestPortfolioStore.getState().initFromTemplate(selectedTemplate);
+      } else {
+        useGuestPortfolioStore.getState().initBlankDraft(templates[0]);
       }
       if (cleanSlug) {
         useGuestPortfolioStore.getState().setSlug(cleanSlug);

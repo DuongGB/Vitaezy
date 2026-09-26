@@ -27,7 +27,7 @@ interface PortfolioLivePreviewProps {
   onOpenLiveTab?: () => void;
 }
 
-export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
+const PortfolioLivePreviewComponent: React.FC<PortfolioLivePreviewProps> = ({
   sections,
   template,
   themeConfig,
@@ -320,3 +320,5 @@ export const PortfolioLivePreview: React.FC<PortfolioLivePreviewProps> = ({
   );
 };
 
+export const PortfolioLivePreview = React.memo(PortfolioLivePreviewComponent);
+export default PortfolioLivePreview;

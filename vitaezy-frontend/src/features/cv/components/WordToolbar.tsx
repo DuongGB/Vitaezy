@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { useGuestCvStore, WordFont, WordFontSize, WordMargins, WordSectionSpacing } from '../hooks/useGuestCvStore';
+import { useGuestCvStore, WordFont, WordFontSize, WordMargins, WordSectionSpacing, WordColumnRatio } from '../hooks/useGuestCvStore';
 import { ProfessionType, PROFESSIONS } from '../utils/industryPresets';
 import { printCvDocument } from '../utils/printCv';
 import { notify } from '../../../shared/lib/notify';
@@ -54,6 +54,7 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
   const docMarginTop = useGuestCvStore((s) => s.docMarginTop);
   const docMarginBottom = useGuestCvStore((s) => s.docMarginBottom);
   const docLayout = useGuestCvStore((s) => s.docLayout);
+  const docColumnRatio = useGuestCvStore((s) => s.docColumnRatio);
   const docAlign = useGuestCvStore((s) => s.docAlign);
   const sectionSpacing = useGuestCvStore((s) => s.sectionSpacing);
   const zoomLevel = useGuestCvStore((s) => s.zoomLevel);
@@ -66,6 +67,8 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
   const setDocMarginTop = useGuestCvStore((s) => s.setDocMarginTop);
   const setDocMarginBottom = useGuestCvStore((s) => s.setDocMarginBottom);
   const setDocLayout = useGuestCvStore((s) => s.setDocLayout);
+  const setDocColumnRatio = useGuestCvStore((s) => s.setDocColumnRatio);
+  const autoBalanceColumns = useGuestCvStore((s) => s.autoBalanceColumns);
   const setDocAlign = useGuestCvStore((s) => s.setDocAlign);
   const setSectionSpacing = useGuestCvStore((s) => s.setSectionSpacing);
   const setZoomLevel = useGuestCvStore((s) => s.setZoomLevel);
@@ -590,6 +593,35 @@ const WordToolbarComponent: React.FC<WordToolbarProps> = ({
                   <span>{t('editor.layoutTwoColumn', '2 Cột Modern')}</span>
                 </button>
               </div>
+
+              {/* Two-column options: Ratio & Auto-balance */}
+              {docLayout === 'two-column' && (
+                <div className="flex items-center gap-1 shrink-0 animate-in fade-in duration-200">
+                  <select
+                    value={docColumnRatio || '35-65'}
+                    onChange={(e) => setDocColumnRatio(e.target.value as WordColumnRatio)}
+                    className="h-7 px-2 border border-[#EAEAEA] rounded-md bg-white text-[#111111] text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 shrink-0"
+                    title={t('editor.columnRatioTitle', 'Tỷ lệ phân chia cột')}
+                  >
+                    <option value="35-65">35% / 65% (Sidebar Trái)</option>
+                    <option value="50-50">50% / 50% (Cân bằng)</option>
+                    <option value="65-35">65% / 35% (Sidebar Phải)</option>
+                    <option value="30-70">30% / 70% (Sidebar Gọn)</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      autoBalanceColumns();
+                      notify.success(t('editor.autoBalanceSuccess', 'Đã tự động cân bằng chiều cao 2 cột CV!'));
+                    }}
+                    className="h-7 px-2 flex items-center gap-1 border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-700 rounded-md text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
+                    title={t('editor.autoBalanceTooltip', 'Tự động tính toán và phân bổ khối để cân bằng chiều cao 2 cột')}
+                  >
+                    <Sparkles className="w-3 h-3 text-indigo-600" />
+                    <span className="hidden sm:inline">{t('editor.autoBalance', 'Cân bằng cột')}</span>
+                  </button>
+                </div>
+              )}
 
               {/* Margins */}
               <select

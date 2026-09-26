@@ -128,9 +128,12 @@ export const CvEditorPage: React.FC = () => {
     }
   }, [cv?.id]);
 
+  const guestSections = useGuestCvStore((state) => state.sections);
+  const docLayout = useGuestCvStore((state) => state.docLayout);
+
   const { isSaving, isDirty, lastSaved } = useAutoSave(
-    { title: localTitle, targetPosition: localTarget, status: localStatus, personalInfo },
-    (data) => {
+    { title: localTitle, targetPosition: localTarget, status: localStatus, personalInfo, sections: guestSections },
+    async (data) => {
       if (!cv) return;
       const titleChanged = data.title !== cv.title;
       const targetChanged = data.targetPosition !== (cv.targetPosition || '');
@@ -138,15 +141,39 @@ export const CvEditorPage: React.FC = () => {
       const infoChanged = JSON.stringify(data.personalInfo || {}) !== JSON.stringify(cv.personalInfo || {});
 
       if (titleChanged || targetChanged || statusChanged || infoChanged) {
-        updateCv({
+        await updateCv({
           title: data.title,
           targetPosition: data.targetPosition,
           status: data.status,
           personalInfo: data.personalInfo,
         });
       }
+
+      // Check and persist section updates (including column and isUserPinned changes)
+      for (const guestSec of data.sections) {
+        const enrichedContent = {
+          ...guestSec.content,
+          ...(guestSec.column ? { column: guestSec.column } : {}),
+          ...(guestSec.isUserPinned !== undefined ? { isUserPinned: guestSec.isUserPinned } : {}),
+        };
+        if (guestSec.id) {
+          const existing = cv.sections.find((s) => s.id === guestSec.id);
+          if (existing) {
+            const hasChanged = JSON.stringify(existing.content) !== JSON.stringify(enrichedContent) || existing.title !== guestSec.title;
+            if (hasChanged) {
+              await updateSection({
+                sectionId: existing.id,
+                data: {
+                  title: guestSec.title,
+                  content: enrichedContent,
+                },
+              });
+            }
+          }
+        }
+      }
     },
-    1000
+    1500
   );
 
   const handleSaveCv = useCallback(async () => {
@@ -166,6 +193,12 @@ export const CvEditorPage: React.FC = () => {
 
       // 2. Synchronize sections with Backend
       for (const guestSec of store.sections) {
+        const enrichedContent = {
+          ...guestSec.content,
+          ...(guestSec.column ? { column: guestSec.column } : {}),
+          ...(guestSec.isUserPinned !== undefined ? { isUserPinned: guestSec.isUserPinned } : {}),
+        };
+
         if (guestSec.id) {
           const existing = cv.sections.find((s) => s.id === guestSec.id);
           if (existing) {
@@ -173,7 +206,7 @@ export const CvEditorPage: React.FC = () => {
               sectionId: existing.id,
               data: {
                 title: guestSec.title,
-                content: guestSec.content,
+                content: enrichedContent,
               },
             });
             continue;
@@ -185,14 +218,14 @@ export const CvEditorPage: React.FC = () => {
             sectionId: existingByType.id,
             data: {
               title: guestSec.title,
-              content: guestSec.content,
+              content: enrichedContent,
             },
           });
         } else {
           await addSection({
             type: guestSec.type,
             title: guestSec.title,
-            content: guestSec.content,
+            content: enrichedContent,
           });
         }
       }
@@ -298,12 +331,54 @@ export const CvEditorPage: React.FC = () => {
       cv.sections.forEach((sec) => {
         const guestSec = store.sections.find((s) => s.id === sec.id || s.type === sec.type);
         if (guestSec && (guestSec.content as any)?.items) {
-          updateSection({ sectionId: sec.id, data: { content: guestSec.content } });
+          updateSection({ 
+            sectionId: sec.id, 
+            data: { 
+              content: {
+                ...guestSec.content,
+                ...(guestSec.column ? { column: guestSec.column } : {}),
+                ...(guestSec.isUserPinned !== undefined ? { isUserPinned: guestSec.isUserPinned } : {}),
+              }
+            } 
+          });
         }
       });
     }
     setViewMode('blocks');
     setSearchParams({ view: 'blocks' });
+  };
+
+  const handleToggleSectionColumn = (sectionId: string) => {
+    if (!cv) return;
+    const targetSec = cv.sections.find((s) => s.id === sectionId);
+    if (!targetSec) return;
+    const currentCol = (targetSec.content as any)?.column || (['SKILL', 'EDUCATION', 'CERTIFICATION'].includes(targetSec.type) ? 'left' : 'right');
+    const newCol: 'left' | 'right' = currentCol === 'left' ? 'right' : 'left';
+    
+    // 1. Update in backend API
+    updateSection({
+      sectionId,
+      data: {
+        content: {
+          ...targetSec.content,
+          column: newCol,
+          isUserPinned: true,
+        },
+      },
+    });
+
+    // 2. Update in GuestCvStore for Word canvas parity
+    const store = useGuestCvStore.getState();
+    const storeIdx = store.sections.findIndex((s) => s.id === sectionId || s.type === targetSec.type);
+    if (storeIdx !== -1) {
+      store.moveSectionToColumn(storeIdx, newCol);
+    }
+
+    notify.success(
+      newCol === 'left'
+        ? t('canvas.movedToLeftSuccess', 'Đã chuyển sang Cột Trái')
+        : t('canvas.movedToRightSuccess', 'Đã chuyển sang Cột Phải')
+    );
   };
 
   const handleExportPdfA4 = () => {
@@ -599,6 +674,8 @@ export const CvEditorPage: React.FC = () => {
                   onDelete={deleteSection}
                   onDuplicate={handleDuplicateSection}
                   onAiPolish={handleAiPolishSection}
+                  docLayout={docLayout}
+                  onToggleColumn={handleToggleSectionColumn}
                 />
                 
                 <div className="mt-8 flex justify-center pb-12">

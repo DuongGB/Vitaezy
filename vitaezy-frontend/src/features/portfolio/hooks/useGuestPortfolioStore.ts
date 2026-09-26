@@ -10,8 +10,8 @@ export const defaultGuestThemeConfig: ThemeConfig = {
   fontFamily: "'Inter', sans-serif",
   headingFontFamily: "'Inter', sans-serif",
   fontSize: 'medium',
-  customName: 'Ứng viên Vitaezy',
-  customPosition: 'Chuyên gia chuyên môn',
+  customName: '',
+  customPosition: '',
   customBio: '',
   customAvatarUrl: null,
   sourceType: 'SCRATCH',
@@ -21,6 +21,7 @@ export const defaultGuestThemeConfig: ThemeConfig = {
 };
 
 export interface GuestPortfolioState {
+  hasDraft: boolean;
   templateId: string;
   template: Template | null;
   themeConfig: ThemeConfig;
@@ -31,6 +32,7 @@ export interface GuestPortfolioState {
   // Actions
   initFromTemplate: (template: Template) => void;
   initFromParsedCv: (parsedSections: Section[], personalInfo: any, template?: Template) => void;
+  initBlankDraft: (template?: Template) => void;
   updateThemeConfig: (config: Partial<ThemeConfig>) => void;
   setTemplateId: (id: string, template?: Template) => void;
   setSlug: (slug: string) => void;
@@ -45,6 +47,7 @@ export interface GuestPortfolioState {
 export const useGuestPortfolioStore = create<GuestPortfolioState>()(
   persist(
     (set) => ({
+      hasDraft: false,
       templateId: '',
       template: null,
       themeConfig: defaultGuestThemeConfig,
@@ -54,6 +57,7 @@ export const useGuestPortfolioStore = create<GuestPortfolioState>()(
 
       initFromTemplate: (template: Template) => {
         set({
+          hasDraft: true,
           templateId: template.id,
           template,
           themeConfig: {
@@ -67,6 +71,7 @@ export const useGuestPortfolioStore = create<GuestPortfolioState>()(
 
       initFromParsedCv: (parsedSections: Section[], personalInfo: any, template?: Template) => {
         set((state) => ({
+          hasDraft: true,
           templateId: template ? template.id : state.templateId,
           template: template || state.template,
           themeConfig: {
@@ -81,6 +86,20 @@ export const useGuestPortfolioStore = create<GuestPortfolioState>()(
           },
           isDirty: true,
         }));
+      },
+
+      initBlankDraft: (template?: Template) => {
+        set({
+          hasDraft: true,
+          templateId: template ? template.id : '',
+          template: template || null,
+          themeConfig: {
+            ...defaultGuestThemeConfig,
+            sourceType: 'SCRATCH',
+            customSections: [],
+          },
+          isDirty: true,
+        });
       },
 
       updateThemeConfig: (newConfig: Partial<ThemeConfig>) => {
@@ -156,6 +175,7 @@ export const useGuestPortfolioStore = create<GuestPortfolioState>()(
 
       resetDraft: () => {
         set({
+          hasDraft: false,
           templateId: '',
           template: null,
           themeConfig: defaultGuestThemeConfig,
@@ -167,6 +187,20 @@ export const useGuestPortfolioStore = create<GuestPortfolioState>()(
     }),
     {
       name: 'vitaezy_guest_portfolio_draft',
+      version: 2,
+      migrate: (persistedState: any, version: number) => {
+        if (version < 2) {
+          const isDummy =
+            !persistedState?.templateId &&
+            (!persistedState?.isDirty || persistedState?.themeConfig?.customName === 'Ứng viên Vitaezy');
+          return {
+            ...persistedState,
+            hasDraft: !isDummy && Boolean(persistedState?.templateId),
+            themeConfig: isDummy ? defaultGuestThemeConfig : persistedState?.themeConfig,
+          };
+        }
+        return persistedState as GuestPortfolioState;
+      },
     }
   )
 );

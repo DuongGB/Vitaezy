@@ -225,9 +225,13 @@ export const TemplateGalleryPage: React.FC = () => {
         isOpen={!!previewingTemplate}
         template={previewingTemplate}
         onClose={() => setPreviewingTemplate(null)}
-        onUseTemplate={(templateId) => {
+        onUseTemplate={(templateId, selectedTemplate) => {
+          const tpl = selectedTemplate || templates?.find((t) => t.id === templateId) || previewingTemplate;
           if (!isAuthenticated) {
-            navigate('/login');
+            if (tpl) {
+              useGuestPortfolioStore.getState().initFromTemplate(tpl);
+            }
+            navigate('/portfolios/studio');
             return;
           }
           setSelectedTemplateForCreate(templateId);

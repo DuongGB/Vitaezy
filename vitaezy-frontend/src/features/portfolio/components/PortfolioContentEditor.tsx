@@ -354,7 +354,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
             <User size={13} className="text-blue-600" />
             <span>{t('portfolio.editor.candidateInfoTitle', 'Thông tin cá nhân (Header)')}</span>
           </h4>
-          <span className="text-[10px] text-gray-400 font-mono">Portfolio text</span>
+          <span className="text-[9px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 font-mono font-medium shrink-0">Header & Bio</span>
         </div>
 
         {/* Candidate Name */}

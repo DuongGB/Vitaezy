@@ -21,7 +21,9 @@ import {
   Redo2,
   RefreshCw,
   UploadCloud,
-  X
+  X,
+  PanelLeft,
+  PanelLeftClose
 } from 'lucide-react';
 import { ThemeConfig, PortfolioDetail } from '@/types';
 import { useAuthStore } from '../features/auth/stores/authStore';
@@ -59,6 +61,7 @@ export const PortfolioEditorPage: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   // Guard against redundant re-syncing while user is actively editing
   const isInitializedRef = useRef(false);
@@ -80,12 +83,27 @@ export const PortfolioEditorPage: React.FC = () => {
     isInitializedRef.current = false;
   }, [portfolioId]);
 
+  // Guard against guest entering studio without an existing draft
+  useEffect(() => {
+    if (isGuestMode) {
+      const state = useGuestPortfolioStore.getState();
+      if (!state.hasDraft && !state.templateId) {
+        navigate('/portfolios', { replace: true });
+      }
+    }
+  }, [isGuestMode, navigate]);
+
   // Synchronize state once on mount or when data first resolves
   useEffect(() => {
     if (isInitializedRef.current) return;
 
     if (isGuestMode) {
       const state = useGuestPortfolioStore.getState();
+      if (!state.hasDraft && !state.templateId) {
+        navigate('/portfolios', { replace: true });
+        return;
+      }
+
       if (state.themeConfig && Object.keys(state.themeConfig).length > 0) {
         setLocalTheme({
           ...defaultThemeConfig,
@@ -239,39 +257,34 @@ export const PortfolioEditorPage: React.FC = () => {
   useEffect(() => {
     if (!isDirty || !autoSaveEnabled) return;
 
-    if (isGuestMode) {
-      useGuestPortfolioStore.getState().updateThemeConfig(localTheme);
-      setIsDirty(false);
-      setAutoSaveStatus('saved');
-      setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-      return;
-    }
-
-    if (!portfolioId) return;
+    setAutoSaveStatus('saving');
 
     if (autoSaveTimerRef.current) {
       clearTimeout(autoSaveTimerRef.current);
     }
 
     autoSaveTimerRef.current = setTimeout(async () => {
-      setAutoSaveStatus('saving');
       try {
-        await updatePortfolioMutation.mutateAsync({
-          id: portfolioId,
-          data: {
-            themeConfig: localTheme,
-            templateId: selectedTemplateId || undefined,
-            slug: localSlug || undefined,
-            isPublic,
-          },
-        });
+        if (isGuestMode) {
+          useGuestPortfolioStore.getState().updateThemeConfig(localTheme);
+        } else if (portfolioId) {
+          await updatePortfolioMutation.mutateAsync({
+            id: portfolioId,
+            data: {
+              themeConfig: localTheme,
+              templateId: selectedTemplateId || undefined,
+              slug: localSlug || undefined,
+              isPublic,
+            },
+          });
+        }
         setIsDirty(false);
         setAutoSaveStatus('saved');
         setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       } catch (err: any) {
         setAutoSaveStatus('idle');
       }
-    }, 2000);
+    }, isGuestMode ? 800 : 1000);
 
     return () => {
       if (autoSaveTimerRef.current) {
@@ -289,6 +302,9 @@ export const PortfolioEditorPage: React.FC = () => {
       if (cmdKey && e.key === 's') {
         e.preventDefault();
         handleSave();
+      } else if (cmdKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        setIsSidebarOpen((prev) => !prev);
       } else if (cmdKey && !e.shiftKey && e.key === 'z') {
         e.preventDefault();
         handleUndo();
@@ -418,7 +434,7 @@ export const PortfolioEditorPage: React.FC = () => {
   const cvTitle = effectivePortfolio.cv?.title || effectivePortfolio.cvTitle || t('portfolio.editor.linkedCv', 'Bản CV liên kết');
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#F4F4F6] overflow-hidden select-none">
+    <div className="h-full w-full flex flex-col bg-[#F4F4F6] overflow-hidden select-none">
       
       {/* Guest Mode Top Announcement Banner */}
       {isGuestMode && (
@@ -437,6 +453,20 @@ export const PortfolioEditorPage: React.FC = () => {
             title={isGuestMode ? 'Về thư viện mẫu' : t('portfolio.editor.backToList', 'Về danh sách Portfolio')}
           >
             <ArrowLeft size={18} />
+          </button>
+
+          {/* Toggle Sidebar Collapse Button */}
+          <button
+            type="button"
+            onClick={() => setIsSidebarOpen((prev) => !prev)}
+            className={`p-1.5 rounded-xl transition-colors shrink-0 ${
+              isSidebarOpen 
+                ? 'text-gray-600 hover:text-gray-900 hover:bg-gray-100' 
+                : 'text-blue-600 bg-blue-50 hover:bg-blue-100 ring-1 ring-blue-200'
+            }`}
+            title={isSidebarOpen ? 'Thu gọn thanh điều khiển (Ctrl+B)' : 'Mở thanh điều khiển (Ctrl+B)'}
+          >
+            {isSidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeft size={18} />}
           </button>
 
           {/* Logo Mark */}
@@ -594,27 +624,35 @@ export const PortfolioEditorPage: React.FC = () => {
       </header>
 
       {/* Studio Split Workspace Layout */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left Inspector Sidebar Controls */}
-        <PortfolioSettingsSidebar
-          sections={effectivePortfolio.cv?.sections || []}
-          themeConfig={localTheme}
-          onThemeChange={handleThemeChange}
-          selectedTemplateId={selectedTemplateId}
-          onTemplateSelect={handleTemplateSelect}
-          templates={templates}
-          slug={localSlug}
-          onSlugChange={handleSlugChange}
-          isPublic={isPublic}
-          onPublicToggle={handlePublicToggle}
-          cvId={effectivePortfolio.cvId}
-          cvTitle={cvTitle}
-          userName={effectivePortfolio.userName || t('portfolio.editor.defaultCandidateName', 'Tên ứng viên')}
-          targetPosition={effectivePortfolio.cv?.targetPosition || localTheme.customPosition || cvTitle}
-          onSave={handleSave}
-          isSaving={updatePortfolioMutation.isPending}
-          isDirty={isDirty}
-        />
+      <div className="flex-1 flex overflow-hidden relative">
+        {/* Left Inspector Sidebar Controls with Smooth Collapse Animation */}
+        <div 
+          className={`transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
+            isSidebarOpen ? 'w-[390px] sm:w-[420px]' : 'w-0'
+          }`}
+        >
+          <div className="w-[390px] sm:w-[420px] h-full">
+            <PortfolioSettingsSidebar
+              sections={effectivePortfolio.cv?.sections || []}
+              themeConfig={localTheme}
+              onThemeChange={handleThemeChange}
+              selectedTemplateId={selectedTemplateId}
+              onTemplateSelect={handleTemplateSelect}
+              templates={templates}
+              slug={localSlug}
+              onSlugChange={handleSlugChange}
+              isPublic={isPublic}
+              onPublicToggle={handlePublicToggle}
+              cvId={effectivePortfolio.cvId}
+              cvTitle={cvTitle}
+              userName={effectivePortfolio.userName || t('portfolio.editor.defaultCandidateName', 'Tên ứng viên')}
+              targetPosition={effectivePortfolio.cv?.targetPosition || localTheme.customPosition || cvTitle}
+              onSave={handleSave}
+              isSaving={updatePortfolioMutation.isPending}
+              isDirty={isDirty}
+            />
+          </div>
+        </div>
 
         {/* Right Studio Canvas Live Preview */}
         {(() => {
