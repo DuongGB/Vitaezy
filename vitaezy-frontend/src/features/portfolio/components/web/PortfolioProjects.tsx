@@ -12,6 +12,7 @@ import {
 import { GithubIcon } from './SocialIcons';
 import { FormattedDescription } from '../FormattedDescription';
 import { PortfolioArchetype } from './PortfolioHero';
+import { sanitizeUrl } from '../../utils/themeUtils';
 
 export interface PortfolioProjectsProps {
   section?: Section;
@@ -94,8 +95,9 @@ export const PortfolioProjects: React.FC<PortfolioProjectsProps> = ({
         <div className={`grid ${deviceMode === 'mobile' ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'} gap-6 lg:gap-8`}>
           {rawItems.map((item, idx) => {
             const techs = extractTechs(item);
-            const projectUrl = item.link || item.url || item.demoUrl;
-            const githubUrl = item.github || item.githubUrl || (projectUrl && projectUrl.includes('github.com') ? projectUrl : null);
+            const projectUrl = sanitizeUrl(item.link || item.url || item.demoUrl);
+            const rawGithub = item.github || item.githubUrl || (projectUrl && projectUrl.includes('github.com') ? projectUrl : null);
+            const githubUrl = sanitizeUrl(rawGithub);
             const liveUrl = githubUrl && projectUrl === githubUrl ? null : projectUrl;
 
             // Highlight first project in creative canvas as bento feature

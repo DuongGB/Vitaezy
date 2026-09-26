@@ -4,25 +4,27 @@ import { useTranslation } from 'react-i18next';
 import { usePublicPortfolio } from '../features/portfolio/hooks/usePortfolio';
 import { TemplateRenderer } from '../features/portfolio/components/TemplateRenderer';
 import { LoadingSpinner } from '@/shared/ui/LoadingSpinner';
+import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 
 export const PublicPortfolioPage: React.FC = () => {
   const { t } = useTranslation();
   const { slug } = useParams<{ slug: string }>();
   const { data, isLoading, isError } = usePublicPortfolio(slug || '');
 
-  // SEO Dynamic Meta Tags & OpenGraph Integration
+  // SEO Dynamic Meta Tags, OpenGraph & JSON-LD Structured Data Integration
   useEffect(() => {
     if (!data) return;
 
     const candidateName = data.themeConfig?.customName || data.userName || 'Ứng viên Vitaezy';
-    const candidatePosition = data.themeConfig?.customPosition || data.cv.targetPosition || data.cv.title || 'Hồ sơ năng lực';
+    const candidatePosition = data.themeConfig?.customPosition || data.cv?.targetPosition || data.cv?.title || 'Hồ sơ năng lực';
     const candidateBio = data.themeConfig?.customBio || `${candidateName} - ${candidatePosition}. Khám phá kinh nghiệm, kỹ năng và các dự án tiêu biểu tại Vitaezy Portfolio.`;
     const pageTitle = `${candidateName} | ${candidatePosition} - Vitaezy Portfolio`;
+    const pageUrl = window.location.href;
 
     const prevTitle = document.title;
     document.title = pageTitle;
 
-    const metaTagsCreated: HTMLMetaElement[] = [];
+    const dynamicNodes: HTMLElement[] = [];
 
     const setMetaTag = (attr: 'name' | 'property', key: string, content: string) => {
       let element = document.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
@@ -30,16 +32,17 @@ export const PublicPortfolioPage: React.FC = () => {
         element = document.createElement('meta');
         element.setAttribute(attr, key);
         document.head.appendChild(element);
-        metaTagsCreated.push(element);
+        dynamicNodes.push(element);
       }
       element.setAttribute('content', content);
     };
 
+    // Standard & OpenGraph Meta
     setMetaTag('name', 'description', candidateBio);
     setMetaTag('property', 'og:title', pageTitle);
     setMetaTag('property', 'og:description', candidateBio);
     setMetaTag('property', 'og:type', 'profile');
-    setMetaTag('property', 'og:url', window.location.href);
+    setMetaTag('property', 'og:url', pageUrl);
     if (data.userAvatar) {
       setMetaTag('property', 'og:image', data.userAvatar);
     }
@@ -47,14 +50,40 @@ export const PublicPortfolioPage: React.FC = () => {
     setMetaTag('name', 'twitter:title', pageTitle);
     setMetaTag('name', 'twitter:description', candidateBio);
 
+    // Canonical Link
+    let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+      dynamicNodes.push(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', pageUrl);
+
+    // Schema.org Person JSON-LD Rich Snippet
+    const schemaData = {
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: candidateName,
+      jobTitle: candidatePosition,
+      description: candidateBio,
+      image: data.userAvatar || undefined,
+      url: pageUrl,
+    };
+
+    const scriptJsonLd = document.createElement('script');
+    scriptJsonLd.type = 'application/ld+json';
+    scriptJsonLd.textContent = JSON.stringify(schemaData);
+    document.head.appendChild(scriptJsonLd);
+    dynamicNodes.push(scriptJsonLd);
+
     return () => {
       document.title = prevTitle;
-      metaTagsCreated.forEach((tag) => tag.remove());
+      dynamicNodes.forEach((node) => node.remove());
     };
   }, [data]);
 
   if (isLoading) {
-
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <LoadingSpinner />
@@ -75,14 +104,19 @@ export const PublicPortfolioPage: React.FC = () => {
   }
 
   return (
-    <TemplateRenderer
-      sections={data.cv.sections}
-      template={data.template}
-      themeConfig={data.themeConfig}
-      userName={data.userName}
-      userAvatar={data.userAvatar}
-      cvTitle={data.cv.title}
-      targetPosition={data.cv.targetPosition || data.cv.title}
-    />
+    <ErrorBoundary
+      fallbackTitle="Lỗi hiển thị Portfolio"
+      fallbackMessage="Đã xảy ra lỗi khi tạo giao diện portfolio. Vui lòng tải lại trang hoặc liên hệ quản trị viên."
+    >
+      <TemplateRenderer
+        sections={data.cv?.sections || []}
+        template={data.template}
+        themeConfig={data.themeConfig}
+        userName={data.userName}
+        userAvatar={data.userAvatar}
+        cvTitle={data.cv?.title || data.themeConfig?.customName || 'Portfolio'}
+        targetPosition={data.themeConfig?.customPosition || data.cv?.targetPosition || data.cv?.title || ''}
+      />
+    </ErrorBoundary>
   );
 };

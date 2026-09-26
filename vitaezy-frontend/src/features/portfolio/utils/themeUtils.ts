@@ -23,3 +23,15 @@ export function isColorDark(color?: string): boolean {
   return false;
 }
 
+/**
+ * Sanitizes URLs to prevent XSS attacks (e.g. javascript: schemes).
+ * Only allows http, https, mailto, tel protocols, and safe relative paths.
+ */
+export function sanitizeUrl(url?: string | null): string | undefined {
+  if (!url || typeof url !== 'string') return undefined;
+  const trimmed = url.trim();
+  if (/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(trimmed)) {
+    return trimmed;
+  }
+  return undefined;
+}

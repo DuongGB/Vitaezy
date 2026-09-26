@@ -4,6 +4,8 @@ import {
   GripVertical, 
   ArrowUp, 
   ArrowDown, 
+  ArrowRight,
+  ArrowLeft,
   Copy, 
   Eye, 
   EyeOff, 
@@ -28,6 +30,8 @@ interface FloatingSectionToolbarProps {
   onToggleVisibility?: () => void;
   onDelete?: () => void;
   onAiPolish?: () => void;
+  column?: 'left' | 'right';
+  onToggleColumn?: () => void;
   className?: string;
 }
 
@@ -45,6 +49,8 @@ export const FloatingSectionToolbar: React.FC<FloatingSectionToolbarProps> = ({
   onToggleVisibility,
   onDelete,
   onAiPolish,
+  column,
+  onToggleColumn,
   className = '',
 }) => {
   const { t } = useTranslation();
@@ -65,6 +71,32 @@ export const FloatingSectionToolbar: React.FC<FloatingSectionToolbarProps> = ({
           aria-label={t('sectionBlock.dragTooltip', 'Kéo thả khối')}
         >
           <GripVertical size={16} />
+        </button>
+      )}
+
+      {/* Column Switch Button (In 2-column mode) */}
+      {onToggleColumn && (
+        <button
+          type="button"
+          onClick={onToggleColumn}
+          className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors ${
+            column === 'left'
+              ? 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/80'
+              : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/80'
+          }`}
+          title={column === 'left' ? t('canvas.moveToRight', 'Chuyển sang Cột Phải') : t('canvas.moveToLeft', 'Chuyển sang Cột Trái')}
+        >
+          {column === 'left' ? (
+            <>
+              <span>{t('canvas.leftColumnName', 'Cột Trái')}</span>
+              <ArrowRight size={12} />
+            </>
+          ) : (
+            <>
+              <ArrowLeft size={12} />
+              <span>{t('canvas.rightColumnName', 'Cột Phải')}</span>
+            </>
+          )}
         </button>
       )}
 

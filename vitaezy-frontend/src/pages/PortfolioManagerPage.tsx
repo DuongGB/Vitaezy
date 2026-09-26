@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { usePortfolios, useUpdatePortfolio, useDeletePortfolio } from '../features/portfolio/hooks/usePortfolio';
+import { useAuthStore } from '../features/auth/stores/authStore';
+import { useGuestPortfolioStore } from '../features/portfolio/hooks/useGuestPortfolioStore';
 import { Button } from '@/shared/ui/Button';
 import { LoadingSpinner } from '@/shared/ui/LoadingSpinner';
 import { Portfolio } from '@/types';
@@ -24,7 +26,11 @@ import { notify } from '@/shared/lib/notify';
 export const PortfolioManagerPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { data: portfolios, isLoading } = usePortfolios();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const guestDraft = useGuestPortfolioStore();
+  const hasGuestDraft = !isAuthenticated && guestDraft.hasDraft;
+
+  const { data: portfolios = [], isLoading } = usePortfolios();
   const updatePortfolio = useUpdatePortfolio();
   const deletePortfolio = useDeletePortfolio();
   
@@ -42,12 +48,12 @@ export const PortfolioManagerPage: React.FC = () => {
         onSuccess: () => {
           notify.success(
             willBePublic
-              ? 'Portfolio đã được đặt ở chế độ Công khai!'
-              : 'Đã chuyển Portfolio về chế độ Riêng tư!'
+              ? t('portfolio.manager.toastPublicSuccess', 'Portfolio đã được đặt ở chế độ Công khai!')
+              : t('portfolio.manager.toastPrivateSuccess', 'Đã chuyển Portfolio về chế độ Riêng tư!')
           );
         },
         onError: () => {
-          notify.error('Không thể cập nhật trạng thái công khai Portfolio!');
+          notify.error(t('portfolio.manager.toastStatusError', 'Không thể cập nhật trạng thái công khai Portfolio!'));
         },
       }
     );
@@ -56,20 +62,20 @@ export const PortfolioManagerPage: React.FC = () => {
   const handleDelete = (id: string, title: string) => {
     notify.confirm({
       title: t('portfolio.deleteTitle', 'Xác nhận xóa Portfolio'),
-      description: `Bạn có chắc chắn muốn xóa trang Portfolio "${title}" không? Hành động này không thể hoàn tác.`,
+      description: t('portfolio.manager.deleteConfirmDesc', `Bạn có chắc chắn muốn xóa trang Portfolio "${title}" không? Hành động này không thể hoàn tác.`, { title }),
       confirmText: t('common.delete', 'Xóa vĩnh viễn'),
       cancelText: t('common.cancel', 'Hủy'),
       isDestructive: true,
       onConfirm: async () => {
-        const toastId = notify.loading('Đang xóa portfolio...');
+        const toastId = notify.loading(t('portfolio.manager.deletingToast', 'Đang xóa portfolio...'));
         await new Promise<void>((resolve, reject) => {
           deletePortfolio.mutate(id, {
             onSuccess: () => {
-              notify.success('Đã xóa portfolio thành công!', { id: toastId });
+              notify.success(t('portfolio.manager.deleteSuccessToast', 'Đã xóa portfolio thành công!'), { id: toastId });
               resolve();
             },
             onError: (err: any) => {
-              notify.error(err?.response?.data?.message || 'Lỗi khi xóa portfolio!', { id: toastId });
+              notify.error(err?.response?.data?.message || t('common.errorOccurred', 'Lỗi khi xóa portfolio!'), { id: toastId });
               reject(err);
             },
           });
@@ -124,6 +130,114 @@ export const PortfolioManagerPage: React.FC = () => {
             <LoadingSpinner size="lg" className="text-[#111111]" />
             <p className="text-xs font-mono text-[#787774]">{t('portfolio.modal.loadingCvs', 'Đang tải danh sách portfolio của bạn...')}</p>
           </div>
+        ) : !isAuthenticated ? (
+          <div>
+            {!hasGuestDraft ? (
+              <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-[#EAEAEA] p-8 max-w-2xl mx-auto space-y-4">
+                <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-2xs">
+                  <Globe size={28} />
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 font-serif">
+                  {t('portfolio.emptyTitle', 'Chưa có Portfolio nào')}
+                </h3>
+                <p className="text-gray-500 max-w-md mx-auto text-xs sm:text-sm leading-relaxed">
+                  {t('portfolio.emptyDesc', 'Bạn có thể chọn một mẫu thiết kế hoặc tải lên CV để khởi tạo website cá nhân chuyên nghiệp ngay lập tức mà không cần đăng ký tài khoản trước!')}
+                </p>
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                  <Button 
+                    onClick={() => setIsCreateModalOpen(true)} 
+                    className="bg-[#111111] hover:bg-[#2A2A2A] text-white px-6 py-2.5 rounded-full text-xs font-semibold shadow-xs"
+                  >
+                    {t('portfolio.btnCreateFirst', '+ Tạo Portfolio đầu tiên')}
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    onClick={() => navigate('/templates')} 
+                    className="border-[#CCCCCC] hover:bg-neutral-100 text-[#111111] px-5 py-2.5 rounded-full text-xs font-semibold"
+                  >
+                    {t('portfolio.manager.exploreTemplates', 'Khám phá mẫu thiết kế')}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-white rounded-2xl border-2 border-dashed border-amber-300 p-6 hover:shadow-[0_12px_36px_-6px_rgba(0,0,0,0.06)] transition-all duration-200 flex flex-col justify-between group space-y-5 bg-gradient-to-b from-amber-50/30 to-white">
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 font-semibold">
+                            {t('portfolio.manager.guestDraftBadge', 'Bản nháp tạm (Chưa đăng nhập)')}
+                          </span>
+                          <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#F7F6F3] text-[#787774] border border-[#EAEAEA]">
+                            {guestDraft.template?.name || t('portfolio.manager.customTemplate', 'Mẫu tùy biến')}
+                          </span>
+                        </div>
+                        <h2 className="text-lg font-bold text-gray-900 truncate font-serif group-hover:text-blue-600 transition-colors">
+                          {guestDraft.themeConfig?.customName || t('portfolio.manager.yourDraft', 'Bản nháp Portfolio của bạn')}
+                        </h2>
+                        <p className="text-xs text-[#787774] truncate">
+                          {guestDraft.themeConfig?.customPosition || t('portfolio.manager.noTitleSet', 'Chưa đặt chức danh nghề nghiệp')}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-900 flex items-center justify-between">
+                      <span className="text-[11px] leading-relaxed">
+                        {t('portfolio.manager.guestDraftNotice', 'Bản nháp này đang lưu trên trình duyệt của bạn. Hãy đăng nhập để lưu trữ vĩnh viễn và nhận liên kết web công khai!')}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-[#F7F6F3] flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => navigate('/portfolios/studio')}
+                        className="bg-[#111111] hover:bg-[#2A2A2A] text-white px-4 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 shadow-2xs"
+                      >
+                        <Sliders size={13} />
+                        <span>{t('portfolio.manager.continueEditing', 'Tiếp tục chỉnh sửa')}</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          sessionStorage.setItem('vitaezy_migrate_guest_portfolio', 'true');
+                          navigate('/login');
+                        }}
+                        className="border-neutral-300 text-neutral-800 hover:bg-neutral-100 px-3.5 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5"
+                      >
+                        <Sparkles size={13} className="text-amber-600" />
+                        <span>{t('portfolio.manager.loginToSave', 'Đăng nhập để lưu')}</span>
+                      </Button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        notify.confirm({
+                          title: t('portfolio.manager.deleteDraftTitle', 'Xóa bản nháp Portfolio'),
+                          description: t('portfolio.manager.deleteDraftDesc', 'Bạn có chắc chắn muốn xóa bản nháp Portfolio trên trình duyệt này không?'),
+                          confirmText: t('portfolio.manager.deleteDraftConfirm', 'Xóa nháp'),
+                          cancelText: t('common.cancel', 'Hủy'),
+                          isDestructive: true,
+                          onConfirm: () => {
+                            guestDraft.resetDraft();
+                            notify.success(t('portfolio.manager.deleteDraftSuccess', 'Đã xóa bản nháp Portfolio.'));
+                          },
+                        });
+                      }}
+                      className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
+                      title={t('portfolio.manager.deleteDraftConfirm', 'Xóa bản nháp')}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         ) : (
           <div>
             {portfolios?.length === 0 ? (
@@ -137,12 +251,19 @@ export const PortfolioManagerPage: React.FC = () => {
                 <p className="text-gray-500 max-w-md mx-auto text-xs sm:text-sm leading-relaxed">
                   {t('portfolio.emptyDesc', 'Bạn có thể xuất bản một trang web portfolio chuyên nghiệp bằng cách liên kết với bất kỳ bản CV nào bạn đã tạo.')}
                 </p>
-                <div className="pt-2">
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                   <Button 
                     onClick={() => setIsCreateModalOpen(true)} 
                     className="bg-[#111111] hover:bg-[#2A2A2A] text-white px-6 py-2.5 rounded-full text-xs font-semibold shadow-xs"
                   >
                     {t('portfolio.btnCreateFirst', '+ Tạo Portfolio đầu tiên')}
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    onClick={() => navigate('/templates')} 
+                    className="border-[#CCCCCC] hover:bg-neutral-100 text-[#111111] px-5 py-2.5 rounded-full text-xs font-semibold"
+                  >
+                    {t('portfolio.manager.exploreTemplates', 'Khám phá mẫu thiết kế')}
                   </Button>
                 </div>
               </div>
@@ -179,7 +300,7 @@ export const PortfolioManagerPage: React.FC = () => {
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' 
                                 : 'bg-gray-100 text-gray-600 border border-gray-200 hover:bg-gray-200'
                             }`}
-                            title="Bấm để chuyển đổi trạng thái Công khai / Riêng tư"
+                            title={t('portfolio.manager.togglePublicTitle', 'Bấm để chuyển đổi trạng thái Công khai / Riêng tư')}
                           >
                             {portfolio.isPublic ? (
                               <>
@@ -214,7 +335,7 @@ export const PortfolioManagerPage: React.FC = () => {
                               type="button"
                               onClick={() => handleCopyLink(portfolio.slug)}
                               className="p-1 hover:bg-white rounded text-gray-500 hover:text-gray-900 transition-colors"
-                              title="Sao chép liên kết"
+                              title={t('portfolio.copyLink', 'Sao chép liên kết')}
                             >
                               {isCopied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
                             </button>
@@ -223,7 +344,7 @@ export const PortfolioManagerPage: React.FC = () => {
                               target="_blank"
                               rel="noopener noreferrer"
                               className="p-1 hover:bg-white rounded text-gray-500 hover:text-gray-900 transition-colors"
-                              title="Mở tab mới"
+                              title={t('portfolio.openNewTab', 'Mở tab mới')}
                             >
                               <ExternalLink size={13} />
                             </a>
@@ -257,9 +378,9 @@ export const PortfolioManagerPage: React.FC = () => {
 
                           <button 
                             type="button"
-                            onClick={() => handleDelete(portfolio.id, portfolio.cvTitle)}
+                            onClick={() => handleDelete(portfolio.id, portfolio.cvTitle || portfolio.slug || 'Portfolio')}
                             className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
-                            title="Xóa portfolio"
+                            title={t('portfolio.deleteTitle', 'Xóa portfolio')}
                           >
                             <Trash2 size={15} />
                           </button>

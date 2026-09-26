@@ -1,8 +1,10 @@
 package com.vitaezy.common.exception;
 
 import com.vitaezy.common.util.Translator;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
@@ -102,6 +104,22 @@ public class GlobalExceptionHandler {
         problemDetail.setType(URI.create("https://api.vitaezy.com/errors/bad-request"));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;
+    }
+
+    @ExceptionHandler(com.vitaezy.common.ratelimit.RateLimitExceededException.class)
+    public ResponseEntity<ProblemDetail> handleRateLimitExceededException(com.vitaezy.common.ratelimit.RateLimitExceededException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.TOO_MANY_REQUESTS,
+                ex.getMessage()
+        );
+        problemDetail.setTitle("Quá nhiều yêu cầu");
+        problemDetail.setType(URI.create("https://api.vitaezy.com/errors/rate-limit-exceeded"));
+        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty("retryAfterSeconds", ex.getRetryAfterSeconds());
+
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(problemDetail);
     }
 
     @ExceptionHandler(com.vitaezy.cvparser.exception.CvParsingException.class)

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGuestCvStore, WordBorderStyle } from '../hooks/useGuestCvStore';
 import { notify } from '../../../shared/lib/notify';
@@ -29,7 +29,13 @@ import {
   FileText,
   Palette,
   Minus,
-  Camera
+  Camera,
+  ArrowRight,
+  ArrowLeft,
+  ArrowUp,
+  ArrowDown,
+  GripVertical,
+  Copy
 } from 'lucide-react';
 import { WordCropMarks } from './WordCropMarks';
 import { computeWordPages, A4_PAGE_HEIGHT_PX } from '../utils/wordPaginationEngine';
@@ -213,6 +219,20 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
     }
   };
 
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const text = e.clipboardData.getData('text/plain');
+    if (!text) return;
+    // Production Sanitization: Escape HTML entities, convert newlines to <br> to preserve layout without allowing XSS
+    const formatted = text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\r?\n/g, '<br>');
+    document.execCommand('insertHTML', false, formatted);
+    handleInput();
+  };
+
   return (
     <div
       ref={editorRef}
@@ -221,6 +241,7 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
       onInput={handleInput}
       onBlur={handleInput}
       onKeyDown={handleKeyDown}
+      onPaste={handlePaste}
       onCompositionStart={() => { isComposingRef.current = true; }}
       onCompositionEnd={() => {
         isComposingRef.current = false;
@@ -232,46 +253,115 @@ const WordRichEditor: React.FC<RichEditorProps> = ({
   );
 };
 
-interface WordAutoInputProps {
+interface WordEditableFieldProps {
   value: string;
   onChange: (val: string) => void;
   placeholder?: string;
   className?: string;
+  multiline?: boolean;
   align?: 'left' | 'right';
-  minWidth?: string;
-  minChars?: number;
+  title?: string;
+  style?: React.CSSProperties;
+  inline?: boolean;
+  onBlur?: () => void;
 }
 
-const WordAutoInput: React.FC<WordAutoInputProps> = ({
+/**
+ * Auto-wrapping editable text field for Microsoft Word ATS canvas.
+ * - Prevents text clipping/truncation in narrow columns or long text.
+ * - Naturally wraps words onto multiple lines like Microsoft Word.
+ * - Preserves IME typing composition for Vietnamese without jumping caret.
+ * - Works 100% in print & PDF export without scrollbars or input field borders.
+ */
+const WordEditableField: React.FC<WordEditableFieldProps> = ({
   value = '',
   onChange,
   placeholder = '',
   className = '',
+  multiline = false,
   align = 'left',
-  minWidth = 'auto',
-  minChars = 8,
+  title,
+  style,
+  inline = false,
+  onBlur,
 }) => {
-  const displayLength = Math.max((value || '').length, (placeholder || '').length, minChars);
+  const ref = useRef<HTMLDivElement>(null);
+  const isComposingRef = useRef(false);
+
+  // Sync external changes (e.g. language translation, undo, store load) without disrupting active typing
+  useEffect(() => {
+    if (!ref.current) return;
+    if (document.activeElement !== ref.current) {
+      const currentText = ref.current.innerText || '';
+      const targetText = value || '';
+      if (currentText !== targetText) {
+        ref.current.innerText = targetText;
+      }
+    }
+  }, [value]);
+
+  const handleInput = () => {
+    if (ref.current && !isComposingRef.current) {
+      const raw = ref.current.innerText || '';
+      const text = multiline ? raw : raw.replace(/\r?\n/g, ' ');
+      if (!text.trim()) {
+        ref.current.innerHTML = '';
+      }
+      onChange(text);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!multiline && e.key === 'Enter') {
+      e.preventDefault();
+      ref.current?.blur();
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const plainText = e.clipboardData.getData('text/plain');
+    const sanitized = multiline ? plainText : plainText.replace(/\r?\n/g, ' ');
+    document.execCommand('insertText', false, sanitized);
+  };
+
+  const handleBlurInternal = () => {
+    if (ref.current) {
+      const raw = ref.current.innerText || '';
+      const text = multiline ? raw.trim() : raw.replace(/\r?\n/g, ' ').trim();
+      if (!text) {
+        ref.current.innerHTML = '';
+      }
+      onChange(text);
+    }
+    if (onBlur) {
+      onBlur();
+    }
+  };
 
   return (
-    <input
-      type="text"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      size={displayLength + 3}
-      style={{
-        width: `${displayLength + 4}ch`,
-        minWidth: minWidth,
-        maxWidth: '100%',
-        paddingRight: align === 'right' ? '12px' : '2px',
-        paddingLeft: '2px',
-        boxSizing: 'border-box',
+    <div
+      ref={ref}
+      contentEditable
+      suppressContentEditableWarning
+      onInput={handleInput}
+      onBlur={handleBlurInternal}
+      onKeyDown={handleKeyDown}
+      onPaste={handlePaste}
+      onCompositionStart={() => { isComposingRef.current = true; }}
+      onCompositionEnd={() => {
+        isComposingRef.current = false;
+        handleInput();
       }}
-      className={`bg-transparent border-none focus:bg-blue-50/50 focus:outline-none rounded [field-sizing:content] ${
-        align === 'right' ? 'text-right' : 'text-left'
-      } ${className}`}
-    />
+      data-placeholder={placeholder}
+      title={title}
+      style={style}
+      className={`word-editable-field outline-none focus:bg-blue-50/50 rounded px-0.5 transition-colors break-words [overflow-wrap:anywhere] leading-snug cursor-text empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400 empty:before:italic empty:before:pointer-events-none ${
+        inline ? 'inline-block align-baseline' : 'block'
+      } ${align === 'right' ? 'text-right' : 'text-left'} ${className}`}
+    >
+      {value || ''}
+    </div>
   );
 };
 
@@ -287,6 +377,7 @@ export const WordDocumentCanvas: React.FC = () => {
     docMarginTop,
     docMarginBottom,
     docLayout,
+    docColumnRatio,
     docAlign,
     docLineHeight,
     sectionSpacing,
@@ -296,6 +387,12 @@ export const WordDocumentCanvas: React.FC = () => {
     updateTargetPosition,
     updatePersonalInfo,
     updateSection,
+    deleteSection,
+    moveSection,
+    moveSectionToColumn,
+    reorderSectionInDocument,
+    duplicateSection,
+    reorderSectionItem,
     setHeaderBorderStyle,
     setHeaderBorderColor,
     setDocLineHeight,
@@ -325,6 +422,17 @@ export const WordDocumentCanvas: React.FC = () => {
     sectionSpacing === 'compact' ? 'my-2.5' :
     sectionSpacing === 'relaxed' ? 'my-5' : 'my-3.5';
 
+  // Dynamic column spans according to docColumnRatio
+  const leftColSpan = 
+    docColumnRatio === '50-50' ? 'col-span-6' :
+    docColumnRatio === '65-35' ? 'col-span-8' :
+    docColumnRatio === '30-70' ? 'col-span-3' : 'col-span-4';
+
+  const rightColSpan = 
+    docColumnRatio === '50-50' ? 'col-span-6' :
+    docColumnRatio === '65-35' ? 'col-span-4' :
+    docColumnRatio === '30-70' ? 'col-span-9' : 'col-span-8';
+
   // Auto-translate ALL CV content (titles, target position, summaries, roles, skills, education) when language switches (vi <-> en)
   const prevLangRef = useRef(i18n.language && i18n.language.startsWith('en') ? 'en' : 'vi');
 
@@ -336,18 +444,23 @@ export const WordDocumentCanvas: React.FC = () => {
     }
   }, [i18n.language, translateCvToLanguage]);
 
+  // Production Performance: Deferred value for non-blocking concurrent layout calculation while typing
+  const deferredPersonalInfo = useDeferredValue(personalInfo);
+  const deferredSections = useDeferredValue(sections);
+
   // Microsoft Word Discrete Multi-Page Partitioning Engine
   const pages = useMemo(() => {
-    return computeWordPages(personalInfo, sections, { 
+    return computeWordPages(deferredPersonalInfo, deferredSections, { 
       docFontSize, 
       docMargins, 
       docMarginTop, 
       docMarginBottom, 
       docLayout,
+      docColumnRatio,
       docLineHeight,
       sectionSpacing,
     });
-  }, [personalInfo, sections, docFontSize, docMargins, docMarginTop, docMarginBottom, docLayout, docLineHeight, sectionSpacing]);
+  }, [deferredPersonalInfo, deferredSections, docFontSize, docMargins, docMarginTop, docMarginBottom, docLayout, docColumnRatio, docLineHeight, sectionSpacing]);
 
   const totalPages = pages.length;
   const isSinglePage = totalPages === 1;
@@ -364,16 +477,56 @@ export const WordDocumentCanvas: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      notify.error(t('cvHeader.avatarSizeError', 'Dung lượng ảnh vượt quá 5MB! Vui lòng chọn ảnh nhỏ hơn.'));
+    if (file.size > 10 * 1024 * 1024) {
+      notify.error(t('cvHeader.avatarSizeError', 'Dung lượng ảnh vượt quá 10MB! Vui lòng chọn ảnh nhỏ hơn.'));
       return;
     }
 
     const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = reader.result as string;
-      updatePersonalInfo({ avatarUrl: base64 });
-      notify.success(t('cvHeader.avatarUpdateSuccess', 'Đã cập nhật ảnh đại diện vào CV!'));
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        // Production Image Optimization: Downscale to standard 300 DPI portrait dimension (max 480x600)
+        // Reduces a 5MB raw image to ~40KB - 80KB, completely eliminating QuotaExceededError in localStorage
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 480;
+        const MAX_HEIGHT = 600;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > MAX_WIDTH) {
+            height = Math.round((height * MAX_WIDTH) / width);
+            width = MAX_WIDTH;
+          }
+        } else {
+          if (height > MAX_HEIGHT) {
+            width = Math.round((width * MAX_HEIGHT) / height);
+            height = MAX_HEIGHT;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          updatePersonalInfo({ avatarUrl: event.target?.result as string });
+          notify.success(t('cvHeader.avatarUpdateSuccess', 'Đã cập nhật ảnh đại diện vào CV!'));
+          return;
+        }
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.88);
+        updatePersonalInfo({ avatarUrl: compressedBase64 });
+        notify.success(t('cvHeader.avatarUpdateSuccess', 'Đã cập nhật ảnh đại diện vào CV!'));
+      };
+      img.onerror = () => {
+        notify.error(t('cvHeader.avatarReadError', 'Không thể đọc file ảnh. Vui lòng thử lại!'));
+      };
+      img.src = event.target?.result as string;
     };
     reader.onerror = () => {
       notify.error(t('cvHeader.avatarReadError', 'Không thể đọc file ảnh. Vui lòng thử lại!'));
@@ -622,12 +775,159 @@ export const WordDocumentCanvas: React.FC = () => {
     if (section.column === 'left' || section.column === 'right') {
       return section.column;
     }
-    // Default fallback: Skills, Certifications & Education go to sidebar (Left, 4 cols)
-    // Experience & Projects go to main column (Right, 8 cols)
+    if (section.content?.column === 'left' || section.content?.column === 'right') {
+      return section.content.column;
+    }
+    // Default fallback: Skills, Certifications & Education go to sidebar (Left)
+    // Experience & Projects go to main column (Right)
     return (section.type === 'SKILL' || section.type === 'CERTIFICATION' || section.type === 'EDUCATION')
       ? 'left'
       : 'right';
   }, []);
+
+  // --- COLUMN TRANSFER & DRAG-AND-DROP REORDERING STATE ---
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [dragOverCol, setDragOverCol] = useState<'left' | 'right' | null>(null);
+  const [dropIndicator, setDropIndicator] = useState<{ targetIdx: number; position: 'before' | 'after' } | null>(null);
+
+  const canMoveUp = useCallback((idx: number, col: 'left' | 'right') => {
+    if (docLayout !== 'two-column') return idx > 0;
+    const colIndices = sections
+      .map((s, i) => ({ s, i }))
+      .filter(({ s }) => getSectionColumn(s) === col)
+      .map(({ i }) => i);
+    const pos = colIndices.indexOf(idx);
+    return pos > 0;
+  }, [docLayout, sections, getSectionColumn]);
+
+  const canMoveDown = useCallback((idx: number, col: 'left' | 'right') => {
+    if (docLayout !== 'two-column') return idx < sections.length - 1;
+    const colIndices = sections
+      .map((s, i) => ({ s, i }))
+      .filter(({ s }) => getSectionColumn(s) === col)
+      .map(({ i }) => i);
+    const pos = colIndices.indexOf(idx);
+    return pos !== -1 && pos < colIndices.length - 1;
+  }, [docLayout, sections, getSectionColumn]);
+
+  const handleMoveWithinColumn = useCallback((idx: number, col: 'left' | 'right', direction: 'up' | 'down') => {
+    if (docLayout !== 'two-column') {
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx >= 0 && targetIdx < sections.length) {
+        moveSection(idx, targetIdx);
+      }
+      return;
+    }
+    const colIndices = sections
+      .map((s, i) => ({ s, i }))
+      .filter(({ s }) => getSectionColumn(s) === col)
+      .map(({ i }) => i);
+    const pos = colIndices.indexOf(idx);
+    if (pos === -1) return;
+    const targetColPos = direction === 'up' ? pos - 1 : pos + 1;
+    if (targetColPos < 0 || targetColPos >= colIndices.length) return;
+    const targetIdx = colIndices[targetColPos];
+    if (targetIdx !== undefined) {
+      moveSection(idx, targetIdx);
+    }
+  }, [docLayout, sections, getSectionColumn, moveSection]);
+
+  const handleMoveToColumn = useCallback((idx: number, targetCol: 'left' | 'right') => {
+    moveSectionToColumn(idx, targetCol);
+    notify.success(
+      targetCol === 'left'
+        ? t('canvas.movedToLeftSuccess', 'Đã chuyển sang Cột Trái')
+        : t('canvas.movedToRightSuccess', 'Đã chuyển sang Cột Phải')
+    );
+  }, [moveSectionToColumn, t]);
+
+  const handleDeleteSection = useCallback((secIdx: number, title: string) => {
+    notify.confirm({
+      title: t('sectionBlock.deleteConfirmTitle', 'Xóa khối nội dung này?'),
+      description: t('sectionBlock.deleteConfirmDesc', {
+        title,
+        defaultValue: `Bạn có chắc muốn xóa khối "${title}"? Dữ liệu bên trong khối này sẽ bị loại bỏ.`
+      }),
+      confirmText: t('sectionBlock.deleteBtn', 'Xóa khối'),
+      cancelText: t('common.cancel', 'Hủy'),
+      isDestructive: true,
+      onConfirm: () => {
+        deleteSection(secIdx);
+        notify.success(t('sectionBlock.deleteSuccess', { title, defaultValue: `Đã xóa khối "${title}"!` }));
+      },
+    });
+  }, [deleteSection, t]);
+
+  const handleDragStart = useCallback((e: React.DragEvent, idx: number) => {
+    e.dataTransfer.setData('text/plain', String(idx));
+    e.dataTransfer.effectAllowed = 'move';
+    setDraggedIdx(idx);
+  }, []);
+
+  const handleDragEnd = useCallback(() => {
+    setDraggedIdx(null);
+    setDragOverCol(null);
+    setDropIndicator(null);
+  }, []);
+
+  const handleDropSectionAt = useCallback((sourceIdx: number, targetIdx: number, targetCol: 'left' | 'right', position: 'before' | 'after') => {
+    if (sourceIdx === targetIdx) return;
+    
+    let newIndex = targetIdx;
+    if (position === 'after') {
+      newIndex = sourceIdx < targetIdx ? targetIdx : targetIdx + 1;
+    } else {
+      newIndex = sourceIdx < targetIdx ? targetIdx - 1 : targetIdx;
+    }
+    newIndex = Math.max(0, Math.min(newIndex, sections.length - 1));
+    
+    reorderSectionInDocument(sourceIdx, newIndex, targetCol);
+    notify.success(t('canvas.reorderSuccess', 'Đã cập nhật vị trí khối!'));
+  }, [sections.length, reorderSectionInDocument, t]);
+
+  const handleDropSectionInColumn = useCallback((sourceIdx: number, targetCol: 'left' | 'right') => {
+    const currentCol = getSectionColumn(sections[sourceIdx]);
+    if (currentCol !== targetCol) {
+      moveSectionToColumn(sourceIdx, targetCol);
+      notify.success(
+        targetCol === 'left'
+          ? t('canvas.movedToLeftSuccess', 'Đã chuyển sang Cột Trái')
+          : t('canvas.movedToRightSuccess', 'Đã chuyển sang Cột Phải')
+      );
+    }
+  }, [getSectionColumn, sections, moveSectionToColumn, t]);
+
+  // Helper to render inline item actions (Reorder Up / Down, Remove)
+  const renderItemActions = (sectionIdx: number, itemIdx: number, totalItems: number) => (
+    <div className="absolute -right-1.5 -top-1 opacity-0 group-hover/item:opacity-100 flex items-center gap-0.5 bg-white/95 border border-zinc-200/90 shadow-2xs rounded px-1 py-0.5 no-print z-10 transition-opacity">
+      <button
+        type="button"
+        onClick={() => reorderSectionItem(sectionIdx, itemIdx, itemIdx - 1)}
+        disabled={itemIdx === 0}
+        className="p-0.5 text-zinc-400 hover:text-zinc-800 disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        title={t('canvas.moveItemUp', 'Di chuyển mục lên')}
+      >
+        <ArrowUp className="w-2.5 h-2.5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => reorderSectionItem(sectionIdx, itemIdx, itemIdx + 1)}
+        disabled={itemIdx >= totalItems - 1}
+        className="p-0.5 text-zinc-400 hover:text-zinc-800 disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        title={t('canvas.moveItemDown', 'Di chuyển mục xuống')}
+      >
+        <ArrowDown className="w-2.5 h-2.5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => handleRemoveItem(sectionIdx, itemIdx)}
+        className="p-0.5 text-rose-400 hover:text-rose-600 ml-0.5 transition-colors cursor-pointer"
+        title={t('canvas.removeItemTitle', 'Xóa mục')}
+      >
+        <Trash2 className="w-2.5 h-2.5" />
+      </button>
+    </div>
+  );
 
   // Render an individual section component (supports Microsoft Word Multi-Page partitioning)
   const renderSectionBlock = (
@@ -644,11 +944,159 @@ export const WordDocumentCanvas: React.FC = () => {
 
     const isLastChunk = !visibleItemIndices || (visibleItemIndices.length > 0 && visibleItemIndices.includes(allItems.length - 1)) || allItems.length === 0;
 
+    const isBeingDragged = draggedIdx === idx;
+    const isDropBefore = dropIndicator?.targetIdx === idx && dropIndicator.position === 'before';
+    const isDropAfter = dropIndicator?.targetIdx === idx && dropIndicator.position === 'after';
+
     return (
       <div 
         key={idx} 
-        className={`group/section relative transition-all rounded-lg ${sectionPaddingClass} hover:bg-slate-50/80 border border-transparent hover:border-slate-200/90`}
+        onDragOver={(e) => {
+          if (draggedIdx === null || draggedIdx === idx) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          const isTop = (e.clientY - rect.top) < rect.height / 2;
+          setDropIndicator({ targetIdx: idx, position: isTop ? 'before' : 'after' });
+          setDragOverCol(isSidebar ? 'left' : 'right');
+        }}
+        onDragLeave={() => {
+          if (dropIndicator?.targetIdx === idx) {
+            setDropIndicator(null);
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (draggedIdx === null || draggedIdx === idx) return;
+          const pos = dropIndicator?.position || 'after';
+          handleDropSectionAt(draggedIdx, idx, isSidebar ? 'left' : 'right', pos);
+          setDraggedIdx(null);
+          setDropIndicator(null);
+          setDragOverCol(null);
+        }}
+        tabIndex={0}
+        role="region"
+        aria-label={section.title}
+        onKeyDown={(e) => {
+          if (e.altKey && e.key === 'ArrowRight' && docLayout === 'two-column') {
+            e.preventDefault();
+            e.stopPropagation();
+            handleMoveToColumn(idx, 'right');
+          } else if (e.altKey && e.key === 'ArrowLeft' && docLayout === 'two-column') {
+            e.preventDefault();
+            e.stopPropagation();
+            handleMoveToColumn(idx, 'left');
+          } else if (e.altKey && e.key === 'ArrowUp') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (canMoveUp(idx, isSidebar ? 'left' : 'right')) {
+              handleMoveWithinColumn(idx, isSidebar ? 'left' : 'right', 'up');
+            }
+          } else if (e.altKey && e.key === 'ArrowDown') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (canMoveDown(idx, isSidebar ? 'left' : 'right')) {
+              handleMoveWithinColumn(idx, isSidebar ? 'left' : 'right', 'down');
+            }
+          } else if (e.altKey && e.key.toLowerCase() === 'd') {
+            e.preventDefault();
+            e.stopPropagation();
+            duplicateSection(idx);
+          }
+        }}
+        className={`group/section relative transition-all duration-200 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${sectionPaddingClass} hover:bg-slate-50/80 border border-transparent hover:border-slate-200/90 ${
+          isBeingDragged ? 'opacity-40 border-dashed border-blue-400 bg-blue-50/20' : ''
+        }`}
       >
+        {/* Drop Insertion Indicators */}
+        {isDropBefore && (
+          <div className="absolute -top-1 left-0 right-0 h-1 bg-blue-600 rounded-full z-30 shadow-xs pointer-events-none" />
+        )}
+        {isDropAfter && (
+          <div className="absolute -bottom-1 left-0 right-0 h-1 bg-blue-600 rounded-full z-30 shadow-xs pointer-events-none" />
+        )}
+
+        {/* Section Floating Action Toolbar (Word-style quick action bar on hover, no-print) */}
+        {showTitle && (
+          <div className="absolute -top-7 right-1 opacity-0 group-hover/section:opacity-100 focus-within:opacity-100 transition-all z-30 flex items-center gap-0.5 bg-white/95 backdrop-blur-xs border border-slate-200/90 shadow-sm rounded-lg p-0.5 no-print select-none before:absolute before:-bottom-2.5 before:left-0 before:right-0 before:h-2.5 before:content-['']">
+            {/* 1. Drag Handle */}
+            <div
+              draggable
+              onDragStart={(e) => handleDragStart(e, idx)}
+              onDragEnd={handleDragEnd}
+              className="p-1 cursor-grab active:cursor-grabbing text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+              title={t('canvas.dragToReorder', 'Kéo thả để chuyển cột hoặc đổi vị trí')}
+            >
+              <GripVertical className="w-3.5 h-3.5" />
+            </div>
+
+            {/* 2. Column Switch Button (Only in 2-column mode) */}
+            {docLayout === 'two-column' && (
+              isSidebar ? (
+                <button
+                  type="button"
+                  onClick={() => handleMoveToColumn(idx, 'right')}
+                  className="flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/80 rounded transition-colors"
+                  title={t('canvas.moveToRight', 'Chuyển sang Cột Phải')}
+                >
+                  <span className="hidden sm:inline">{t('canvas.moveToRightShort', 'Sang Phải')}</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleMoveToColumn(idx, 'left')}
+                  className="flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 rounded transition-colors"
+                  title={t('canvas.moveToLeft', 'Chuyển sang Cột Trái')}
+                >
+                  <ArrowLeft className="w-3 h-3" />
+                  <span className="hidden sm:inline">{t('canvas.moveToLeftShort', 'Sang Trái')}</span>
+                </button>
+              )
+            )}
+
+            {/* 3. Move Up / Down within column */}
+            <button
+              type="button"
+              onClick={() => handleMoveWithinColumn(idx, isSidebar ? 'left' : 'right', 'up')}
+              disabled={!canMoveUp(idx, isSidebar ? 'left' : 'right')}
+              className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+              title={t('canvas.moveUp', 'Di chuyển lên')}
+            >
+              <ArrowUp className="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleMoveWithinColumn(idx, isSidebar ? 'left' : 'right', 'down')}
+              disabled={!canMoveDown(idx, isSidebar ? 'left' : 'right')}
+              className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+              title={t('canvas.moveDown', 'Di chuyển xuống')}
+            >
+              <ArrowDown className="w-3 h-3" />
+            </button>
+
+            {/* 4. Duplicate Section */}
+            <button
+              type="button"
+              onClick={() => duplicateSection(idx)}
+              className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded transition-colors"
+              title={t('canvas.duplicateSection', 'Nhân bản khối này')}
+            >
+              <Copy className="w-3 h-3" />
+            </button>
+
+            {/* 5. Delete Section */}
+            <button
+              type="button"
+              onClick={() => handleDeleteSection(idx, section.title)}
+              className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
+              title={t('canvas.deleteSection', 'Xóa khối này')}
+            >
+              <Trash2 className="w-3 h-3" />
+            </button>
+          </div>
+        )}
         {/* Section Heading (Word-like Customizable Heading) */}
         {showTitle && (
           <div 
@@ -664,11 +1112,10 @@ export const WordDocumentCanvas: React.FC = () => {
               {section.type === 'CUSTOM' && <BookOpen className="w-4 h-4" />}
             </div>
 
-            <input
-              type="text"
+            <WordEditableField
               value={section.title}
-              onChange={(e) => updateSection(idx, { title: e.target.value })}
-              className="font-bold text-xs sm:text-sm tracking-wider uppercase bg-transparent border-none p-0 focus:outline-none focus:ring-1 focus:ring-blue-400 rounded w-full"
+              onChange={(val) => updateSection(idx, { title: val })}
+              className="font-bold text-xs sm:text-sm tracking-wider uppercase flex-1 min-w-0"
               style={{ color: headerBorderColor || '#111111' }}
             />
           </div>
@@ -679,42 +1126,32 @@ export const WordDocumentCanvas: React.FC = () => {
           <div className={itemGapClass}>
             {itemsToRender.map(({ item, origIdx }) => (
               <div key={item.id || origIdx} className="group/item relative space-y-1">
-                <button
-                  onClick={() => handleRemoveItem(idx, origIdx)}
-                  className="absolute -right-2 top-0 opacity-0 group-hover/item:opacity-100 text-rose-400 hover:text-rose-600 p-0.5 rounded no-print text-[11px] font-bold"
-                  title={t('canvas.removeItemTitle', 'Xóa mục')}
-                >
-                  ✕
-                </button>
+                {renderItemActions(idx, origIdx, (section.content?.items?.length || itemsToRender.length))}
 
                 {/* Role and Duration (Responsive Flexbox, adapts to sidebar width) */}
                 <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} font-semibold text-[#111111]`}>
-                  <input
-                    type="text"
+                  <WordEditableField
                     value={item.role}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'role', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'role', val)}
                     placeholder={t('canvas.rolePlaceholder', 'Chức danh đảm nhiệm...')}
-                    className="font-bold text-xs sm:text-sm text-[#111111] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0"
+                    className="font-bold text-xs sm:text-sm text-[#111111] flex-1 min-w-0"
                   />
-                  <WordAutoInput
+                  <WordEditableField
                     value={item.duration}
                     onChange={(val) => handleItemChange(idx, origIdx, 'duration', val)}
                     placeholder={t('canvas.durationPlaceholder', 'Thời gian (2022 - Hiện tại)...')}
                     align={isSidebar ? 'left' : 'right'}
-                    className={`text-xs text-[#787774] font-normal ${isSidebar ? 'text-left' : 'sm:text-right'} shrink-0`}
-                    minWidth="100px"
-                    minChars={12}
+                    className={`text-xs text-[#787774] font-normal ${isSidebar ? 'w-full text-left' : 'sm:text-right shrink-0 max-w-[35%]'}`}
                   />
                 </div>
 
                 {/* Company Name */}
                 <div>
-                  <input
-                    type="text"
+                  <WordEditableField
                     value={item.company}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'company', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'company', val)}
                     placeholder={t('canvas.companyPlaceholder', 'Tên công ty / Doanh nghiệp...')}
-                    className="text-xs font-semibold text-slate-700 bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full"
+                    className="text-xs font-semibold text-slate-700 w-full"
                   />
                 </div>
 
@@ -729,10 +1166,11 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <div className="h-0 overflow-visible relative no-print">
+              <div className="pt-1.5 no-print">
                 <button
+                  type="button"
                   onClick={() => handleAddItem(idx)}
-                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{t('canvas.addExperienceItem', 'Thêm kinh nghiệm làm việc')}</span>
@@ -794,26 +1232,18 @@ export const WordDocumentCanvas: React.FC = () => {
                       </span>
                     </div>
 
-                    {/* Overlay (absolute) so it never narrows the text column and
-                        shifts line wrapping — keeps the on-screen A4 preview
-                        pixel-identical to the exported PDF. */}
-                    <button
-                      onClick={() => handleRemoveItem(idx, origIdx)}
-                      className="absolute -right-1.5 top-0 opacity-0 group-hover/item:opacity-100 text-slate-400 hover:text-rose-600 no-print text-xs font-bold p-0.5 rounded transition-opacity"
-                      title={t('canvas.removeItemTitle', 'Xóa mục')}
-                    >
-                      ✕
-                    </button>
+                    {renderItemActions(idx, origIdx, (section.content?.items?.length || itemsToRender.length))}
                   </li>
                 );
               })}
             </ul>
 
             {isLastChunk && (
-              <div className="h-0 overflow-visible relative no-print">
+              <div className="pt-1.5 no-print">
                 <button
+                  type="button"
                   onClick={() => handleAddItem(idx)}
-                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{t('canvas.addSkillItem', 'Thêm nhóm kỹ năng')}</span>
@@ -828,56 +1258,45 @@ export const WordDocumentCanvas: React.FC = () => {
           <div className={itemGapClass}>
             {itemsToRender.map(({ item, origIdx }) => (
               <div key={item.id || origIdx} className="group/item relative space-y-1">
-                <button
-                  onClick={() => handleRemoveItem(idx, origIdx)}
-                  className="absolute -right-2 top-0 opacity-0 group-hover/item:opacity-100 text-rose-400 hover:text-rose-600 p-0.5 rounded no-print text-[11px] font-bold"
-                  title={t('canvas.removeItemTitle', 'Xóa mục')}
-                >
-                  ✕
-                </button>
+                {renderItemActions(idx, origIdx, (section.content?.items?.length || itemsToRender.length))}
                 <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} font-semibold text-[#111111]`}>
-                  <input
-                    type="text"
+                  <WordEditableField
                     value={item.degree}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'degree', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'degree', val)}
                     placeholder={t('canvas.degreePlaceholder', 'Bằng cấp / Ngành học...')}
-                    className="font-bold text-xs sm:text-sm bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0"
+                    className="font-bold text-xs sm:text-sm flex-1 min-w-0"
                   />
-                  <WordAutoInput
+                  <WordEditableField
                     value={item.year}
                     onChange={(val) => handleItemChange(idx, origIdx, 'year', val)}
                     placeholder={t('canvas.yearPlaceholder', 'Niên khóa...')}
                     align={isSidebar ? 'left' : 'right'}
-                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left font-normal' : 'sm:text-right'} shrink-0`}
-                    minWidth="80px"
-                    minChars={9}
+                    className={`text-xs text-[#787774] ${isSidebar ? 'w-full text-left font-normal' : 'sm:text-right shrink-0 max-w-[35%] font-normal'}`}
                   />
                 </div>
                 <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} text-xs text-slate-600`}>
-                  <input
-                    type="text"
+                  <WordEditableField
                     value={item.institution}
-                    onChange={(e) => handleItemChange(idx, origIdx, 'institution', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, 'institution', val)}
                     placeholder={t('canvas.institutionPlaceholder', 'Tên trường / Học viện...')}
-                    className="bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded flex-1 min-w-0 font-medium"
+                    className="flex-1 min-w-0 font-medium"
                   />
-                  <WordAutoInput
+                  <WordEditableField
                     value={item.score || ''}
                     onChange={(val) => handleItemChange(idx, origIdx, 'score', val)}
                     placeholder={t('canvas.scorePlaceholder', 'Xếp loại / GPA...')}
                     align={isSidebar ? 'left' : 'right'}
-                    className={`${isSidebar ? 'text-left' : 'sm:text-right'} italic shrink-0`}
-                    minWidth="90px"
-                    minChars={16}
+                    className={`${isSidebar ? 'w-full text-left' : 'sm:text-right shrink-0 max-w-[45%]'} italic`}
                   />
                 </div>
               </div>
             ))}
             {isLastChunk && (
-              <div className="h-0 overflow-visible relative no-print">
+              <div className="pt-1.5 no-print">
                 <button
+                  type="button"
                   onClick={() => handleAddItem(idx)}
-                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{t('canvas.addEducationItem', 'Thêm học vấn')}</span>
@@ -892,31 +1311,22 @@ export const WordDocumentCanvas: React.FC = () => {
           <div className={itemGapClass}>
             {itemsToRender.map(({ item, origIdx }) => (
               <div key={item.id || origIdx} className="group/item relative space-y-1">
-                <button
-                  onClick={() => handleRemoveItem(idx, origIdx)}
-                  className="absolute -right-2 top-0 opacity-0 group-hover/item:opacity-100 text-rose-400 hover:text-rose-600 p-0.5 rounded no-print text-[11px] font-bold"
-                  title={t('canvas.removeItemTitle', 'Xóa mục')}
-                >
-                  ✕
-                </button>
+                {renderItemActions(idx, origIdx, (section.content?.items?.length || itemsToRender.length))}
                 <div className={`flex ${isSidebar ? 'flex-col gap-0.5' : 'flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2'} font-semibold text-[#111111]`}>
                   <div className="flex-1 min-w-0">
-                    <input
-                      type="text"
+                    <WordEditableField
                       value={item.title}
-                      onChange={(e) => handleItemChange(idx, origIdx, 'title', e.target.value)}
+                      onChange={(val) => handleItemChange(idx, origIdx, 'title', val)}
                       placeholder={t('canvas.projectTitlePlaceholder', 'Tên dự án...')}
-                      className="font-bold text-xs sm:text-sm bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded w-full"
+                      className="font-bold text-xs sm:text-sm w-full"
                     />
                   </div>
-                  <WordAutoInput
+                  <WordEditableField
                     value={item.role}
                     onChange={(val) => handleItemChange(idx, origIdx, 'role', val)}
                     placeholder={t('canvas.projectRolePlaceholder', 'Vai trò chính...')}
                     align={isSidebar ? 'left' : 'right'}
-                    className={`text-xs text-[#787774] ${isSidebar ? 'text-left' : 'sm:text-right'} shrink-0`}
-                    minWidth="100px"
-                    minChars={14}
+                    className={`text-xs text-[#787774] ${isSidebar ? 'w-full text-left font-normal' : 'sm:text-right shrink-0 max-w-[35%] font-normal'}`}
                   />
                 </div>
                 {/* Project Rich Description */}
@@ -930,10 +1340,11 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <div className="h-0 overflow-visible relative no-print">
+              <div className="pt-1.5 no-print">
                 <button
+                  type="button"
                   onClick={() => handleAddItem(idx)}
-                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{t('canvas.addProjectItem', 'Thêm dự án')}</span>
@@ -950,46 +1361,35 @@ export const WordDocumentCanvas: React.FC = () => {
               <div key={item.id || origIdx} className={`group/item relative flex ${isSidebar ? 'flex-col items-start gap-0.5' : 'items-center justify-between gap-2'} text-xs`}>
                 <div className="flex items-center gap-1.5 w-full">
                   <span className="text-slate-400 font-bold shrink-0">•</span>
-                  <input
-                    type="text"
+                  <WordEditableField
                     value={item.name || item.title || ''}
-                    onChange={(e) => handleItemChange(idx, origIdx, item.name !== undefined ? 'name' : 'title', e.target.value)}
+                    onChange={(val) => handleItemChange(idx, origIdx, item.name !== undefined ? 'name' : 'title', val)}
                     placeholder={
                       section.type === 'CUSTOM'
                         ? t('canvas.customItemPlaceholder', 'Tiêu đề hoặc nội dung mục tùy chỉnh...')
                         : t('canvas.certNamePlaceholder', 'Nội dung chứng chỉ / giải thưởng đạt được...')
                     }
-                    className="flex-1 min-w-0 bg-transparent border-none p-0 font-medium text-slate-800 focus:bg-blue-50/50 focus:outline-none rounded"
+                    className="flex-1 min-w-0 font-medium text-slate-800"
                   />
-                  {/* Overlay (absolute) so it never narrows the text column and
-                      shifts line wrapping — keeps the on-screen A4 preview
-                      pixel-identical to the exported PDF. */}
-                  <button
-                    onClick={() => handleRemoveItem(idx, origIdx)}
-                    className="absolute -right-1.5 top-0 opacity-0 group-hover/item:opacity-100 text-rose-400 hover:text-rose-600 no-print font-bold text-xs p-0.5 rounded transition-opacity"
-                    title={t('canvas.removeItemTitle', 'Xóa mục')}
-                  >
-                    ✕
-                  </button>
+                  {renderItemActions(idx, origIdx, (section.content?.items?.length || itemsToRender.length))}
                 </div>
                 {item.year !== undefined && (
-                  <WordAutoInput
+                  <WordEditableField
                     value={item.year}
                     onChange={(val) => handleItemChange(idx, origIdx, 'year', val)}
                     placeholder={t('canvas.yearPlaceholder', 'Năm...')}
                     align={isSidebar ? 'left' : 'right'}
-                    className={`text-slate-500 ${isSidebar ? 'pl-3 text-[11px]' : 'shrink-0 text-right'}`}
-                    minWidth="50px"
-                    minChars={4}
+                    className={`text-slate-500 ${isSidebar ? 'pl-3 text-[11px] w-full text-left' : 'shrink-0 text-right max-w-[30%]'}`}
                   />
                 )}
               </div>
             ))}
             {isLastChunk && (
-              <div className="h-0 overflow-visible relative no-print">
+              <div className="pt-1.5 no-print">
                 <button
+                  type="button"
                   onClick={() => handleAddItem(idx)}
-                  className="absolute -bottom-2 left-0 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{t('canvas.addCustomItem', 'Thêm mục mới')}</span>
@@ -1313,7 +1713,7 @@ export const WordDocumentCanvas: React.FC = () => {
             <div 
               key={`word-page-${page.pageNumber}`}
               id={isFirstPage ? 'word-a4-sheet' : undefined}
-              className={`word-page-sheet doc-size-${docFontSize || '11pt'} bg-white text-[#111111] shadow-[0_4px_24px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)] rounded-xs transition-all relative ${fontClass} ${alignClass} mb-8 last:mb-0 print:mb-0 print:shadow-none print:border-none print:m-0 flex flex-col`}
+              className={`word-page-sheet doc-size-${docFontSize || '11pt'} bg-white text-[#111111] shadow-[0_4px_24px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)] rounded-xs transition-all relative ${fontClass} ${alignClass} mb-8 last:mb-0 print:mb-0 print:shadow-none print:border-none print:m-0 flex flex-col overflow-visible print:overflow-hidden`}
               style={{
                 width: '794px', // Standard 210mm at 96 DPI
                 minHeight: `${A4_PAGE_HEIGHT_PX}px`,
@@ -1406,24 +1806,22 @@ export const WordDocumentCanvas: React.FC = () => {
                       <div className="flex-1 min-w-0 flex flex-col justify-start">
                         {/* Full Name (Uppercase Bold) */}
                         <div>
-                          <input
-                            type="text"
+                          <WordEditableField
                             value={personalInfo.fullName}
-                            onChange={(e) => updatePersonalInfo({ fullName: e.target.value })}
+                            onChange={(val) => updatePersonalInfo({ fullName: val })}
                             placeholder={t('canvas.fullNamePlaceholder', 'HỌ VÀ TÊN CỦA BẠN')}
-                            className="w-full text-2xl sm:text-[28px] font-extrabold tracking-tight uppercase bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded transition-colors leading-tight"
+                            className="w-full text-2xl sm:text-[28px] font-extrabold tracking-tight uppercase leading-tight"
                             style={{ color: headerBorderColor || '#111111' }}
                           />
                         </div>
 
                         {/* Target Position / Profession Title (Uppercase Bold) */}
                         <div className="mt-0.5">
-                          <input
-                            type="text"
+                          <WordEditableField
                             value={targetPosition}
-                            onChange={(e) => updateTargetPosition(e.target.value)}
+                            onChange={(val) => updateTargetPosition(val)}
                             placeholder={t('canvas.targetPositionPlaceholder', 'CHỨC DANH / VỊ TRÍ ỨNG TUYỂN')}
-                            className="w-full text-sm sm:text-base font-bold uppercase tracking-wide text-[#222222] bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded transition-colors leading-snug"
+                            className="w-full text-sm sm:text-base font-bold uppercase tracking-wide text-[#222222] leading-snug"
                           />
                         </div>
 
@@ -1432,56 +1830,51 @@ export const WordDocumentCanvas: React.FC = () => {
                           {/* Portfolio / Website */}
                           <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.website ? 'print:hidden' : ''}`}>
                             <span className="text-[#333333] font-normal shrink-0">portfolio:</span>
-                            <input
-                              type="text"
+                            <WordEditableField
                               value={personalInfo.website || ''}
-                              onChange={(e) => updatePersonalInfo({ website: e.target.value })}
+                              onChange={(val) => updatePersonalInfo({ website: val })}
                               placeholder="https://devduong.vercel.app"
-                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#222222]"
+                              className="w-full text-[#222222]"
                             />
                           </div>
 
                           {/* Phone */}
                           <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.phone ? 'print:hidden' : ''}`}>
-                            <input
-                              type="text"
+                            <WordEditableField
                               value={personalInfo.phone}
-                              onChange={(e) => updatePersonalInfo({ phone: e.target.value })}
+                              onChange={(val) => updatePersonalInfo({ phone: val })}
                               placeholder="0356309561"
-                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#333333]"
+                              className="w-full text-[#333333]"
                             />
                           </div>
 
                           {/* Email (Optional line) */}
                           <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.email ? 'print:hidden' : ''}`}>
-                            <input
-                              type="email"
+                            <WordEditableField
                               value={personalInfo.email}
-                              onChange={(e) => updatePersonalInfo({ email: e.target.value })}
+                              onChange={(val) => updatePersonalInfo({ email: val })}
                               placeholder={t('canvas.emailPlaceholder', 'Email liên hệ...')}
-                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#333333]"
+                              className="w-full text-[#333333]"
                             />
                           </div>
 
                           {/* GitHub */}
                           <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.github ? 'print:hidden' : ''}`}>
-                            <input
-                              type="text"
+                            <WordEditableField
                               value={personalInfo.github || ''}
-                              onChange={(e) => updatePersonalInfo({ github: e.target.value })}
+                              onChange={(val) => updatePersonalInfo({ github: val })}
                               placeholder="https://github.com/DuongGB"
-                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#333333]"
+                              className="w-full text-[#333333]"
                             />
                           </div>
 
                           {/* Address / Location */}
                           <div className={`flex items-center gap-1 min-w-0 ${!personalInfo.location ? 'print:hidden' : ''}`}>
-                            <input
-                              type="text"
+                            <WordEditableField
                               value={personalInfo.location}
-                              onChange={(e) => updatePersonalInfo({ location: e.target.value })}
+                              onChange={(val) => updatePersonalInfo({ location: val })}
                               placeholder="Street No. 20, Go Vap District, Ho Chi Minh City"
-                              className="w-full bg-transparent border-none p-0 focus:bg-blue-50/50 focus:outline-none rounded text-[#333333]"
+                              className="w-full text-[#333333]"
                             />
                           </div>
                         </div>
@@ -1525,7 +1918,31 @@ export const WordDocumentCanvas: React.FC = () => {
                 {docLayout === 'two-column' ? (
                   <div className="grid grid-cols-12 gap-6 flex-1">
                     {/* Left Sidebar (4 Cols) */}
-                    <div className={`col-span-4 ${sectionGapClass} border-r border-[#EAEAEA] pr-4 min-h-[60px]`}>
+                    <div 
+                      onDragOver={(e) => {
+                        if (draggedIdx === null) return;
+                        e.preventDefault();
+                        setDragOverCol('left');
+                      }}
+                      onDragLeave={(e) => {
+                        if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+                        setDragOverCol((prev) => (prev === 'left' ? null : prev));
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (draggedIdx !== null) {
+                          handleDropSectionInColumn(draggedIdx, 'left');
+                          setDraggedIdx(null);
+                          setDragOverCol(null);
+                          setDropIndicator(null);
+                        }
+                      }}
+                      className={`${leftColSpan} ${sectionGapClass} border-r border-[#EAEAEA] pr-4 min-h-[60px] transition-all rounded-lg ${
+                        dragOverCol === 'left' && draggedIdx !== null && getSectionColumn(sections[draggedIdx]) !== 'left'
+                          ? 'bg-blue-50/50 ring-2 ring-blue-400 ring-dashed'
+                          : ''
+                      }`}
+                    >
                       {page.sections
                         .filter((pSec) => {
                           const sec = sections[pSec.sectionIndex];
@@ -1537,14 +1954,78 @@ export const WordDocumentCanvas: React.FC = () => {
                           return renderSectionBlock(sec, pSec.sectionIndex, true, pSec.showTitle, pSec.itemIndices);
                         })}
                       {isFirstPage && sections.filter((s) => getSectionColumn(s) === 'left').length === 0 && (
-                        <div className="p-4 border-2 border-dashed border-slate-200 rounded-lg text-center text-xs text-slate-400 no-print">
-                          {t('canvas.leftColEmpty', 'Cột trái trống. Bấm nút "Sang Trái" trên khối bất kỳ để đưa vào đây.')}
+                        <div 
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            setDragOverCol('left');
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            if (draggedIdx !== null) {
+                              handleDropSectionInColumn(draggedIdx, 'left');
+                              setDraggedIdx(null);
+                              setDragOverCol(null);
+                              setDropIndicator(null);
+                            }
+                          }}
+                          className={`p-4 border-2 border-dashed rounded-xl text-center text-xs transition-all no-print ${
+                            dragOverCol === 'left'
+                              ? 'border-blue-500 bg-blue-50/80 text-blue-700 ring-2 ring-blue-300'
+                              : 'border-slate-300 bg-slate-50/50 text-slate-500'
+                          }`}
+                        >
+                          <div className="font-semibold mb-1 text-slate-700">
+                            {t('canvas.leftColumnName', 'Cột Trái trống')}
+                          </div>
+                          <p className="text-[11px] text-slate-500 mb-2.5">
+                            {t('canvas.dropOrMoveLeftHint', 'Kéo thả khối vào đây hoặc chọn khối để chuyển sang:')}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5 justify-center">
+                            {sections
+                              .map((s, originalIdx) => ({ s, originalIdx }))
+                              .filter(({ s }) => getSectionColumn(s) === 'right')
+                              .map(({ s, originalIdx }) => (
+                                <button
+                                  key={originalIdx}
+                                  type="button"
+                                  onClick={() => handleMoveToColumn(originalIdx, 'left')}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-blue-700 bg-white hover:bg-blue-100/80 border border-blue-300 rounded shadow-2xs transition-all"
+                                >
+                                  <ArrowLeft className="w-3 h-3" />
+                                  <span>{s.title}</span>
+                                </button>
+                              ))}
+                          </div>
                         </div>
                       )}
                     </div>
 
                     {/* Main Column (8 Cols) */}
-                    <div className={`col-span-8 ${sectionGapClass} min-h-[60px]`}>
+                    <div 
+                      onDragOver={(e) => {
+                        if (draggedIdx === null) return;
+                        e.preventDefault();
+                        setDragOverCol('right');
+                      }}
+                      onDragLeave={(e) => {
+                        if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+                        setDragOverCol((prev) => (prev === 'right' ? null : prev));
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (draggedIdx !== null) {
+                          handleDropSectionInColumn(draggedIdx, 'right');
+                          setDraggedIdx(null);
+                          setDragOverCol(null);
+                          setDropIndicator(null);
+                        }
+                      }}
+                      className={`${rightColSpan} ${sectionGapClass} min-h-[60px] transition-all rounded-lg ${
+                        dragOverCol === 'right' && draggedIdx !== null && getSectionColumn(sections[draggedIdx]) !== 'right'
+                          ? 'bg-blue-50/50 ring-2 ring-blue-400 ring-dashed'
+                          : ''
+                      }`}
+                    >
                       {page.sections
                         .filter((pSec) => {
                           const sec = sections[pSec.sectionIndex];
@@ -1556,15 +2037,61 @@ export const WordDocumentCanvas: React.FC = () => {
                           return renderSectionBlock(sec, pSec.sectionIndex, false, pSec.showTitle, pSec.itemIndices);
                         })}
                       {isFirstPage && sections.filter((s) => getSectionColumn(s) === 'right').length === 0 && (
-                        <div className="p-4 border-2 border-dashed border-slate-200 rounded-lg text-center text-xs text-slate-400 no-print">
-                          {t('canvas.rightColEmpty', 'Cột phải trống. Bấm nút "Sang Phải" trên khối bất kỳ để đưa vào đây.')}
+                        <div 
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            setDragOverCol('right');
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            if (draggedIdx !== null) {
+                              handleDropSectionInColumn(draggedIdx, 'right');
+                              setDraggedIdx(null);
+                              setDragOverCol(null);
+                              setDropIndicator(null);
+                            }
+                          }}
+                          className={`p-4 border-2 border-dashed rounded-xl text-center text-xs transition-all no-print ${
+                            dragOverCol === 'right'
+                              ? 'border-blue-500 bg-blue-50/80 text-blue-700 ring-2 ring-blue-300'
+                              : 'border-slate-300 bg-slate-50/50 text-slate-500'
+                          }`}
+                        >
+                          <div className="font-semibold mb-1 text-slate-700">
+                            {t('canvas.rightColumnName', 'Cột Phải trống')}
+                          </div>
+                          <p className="text-[11px] text-slate-500 mb-2.5">
+                            {t('canvas.dropOrMoveRightHint', 'Kéo thả khối vào đây hoặc chọn khối để chuyển sang:')}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5 justify-center">
+                            {sections
+                              .map((s, originalIdx) => ({ s, originalIdx }))
+                              .filter(({ s }) => getSectionColumn(s) === 'left')
+                              .map(({ s, originalIdx }) => (
+                                <button
+                                  key={originalIdx}
+                                  type="button"
+                                  onClick={() => handleMoveToColumn(originalIdx, 'right')}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-blue-700 bg-white hover:bg-blue-100/80 border border-blue-300 rounded shadow-2xs transition-all"
+                                >
+                                  <span>{s.title}</span>
+                                  <ArrowRight className="w-3 h-3" />
+                                </button>
+                              ))}
+                          </div>
                         </div>
                       )}
                     </div>
                   </div>
                 ) : (
                   /* Single Column (Classic ATS Standard) */
-                  <div className={`${sectionGapClass} flex-1`}>
+                  <div 
+                    onDragOver={(e) => {
+                      if (draggedIdx === null) return;
+                      e.preventDefault();
+                    }}
+                    className={`${sectionGapClass} flex-1`}
+                  >
                     {page.sections.map((pSec) => {
                       const sec = sections[pSec.sectionIndex];
                       if (!sec) return null;
@@ -1611,7 +2138,12 @@ export const WordDocumentCanvas: React.FC = () => {
           <span className="w-px h-3.5 bg-slate-300 hidden lg:inline" />
           <div className="hidden lg:flex items-center gap-1.5 text-[11px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            <span>{t('canvas.bottomMarginStandard', 'Lề dưới chuẩn')} ({((docMarginBottom ?? 84) / 37.8).toFixed(1)} cm) • {t('canvas.fillRate', 'Đầy')} {pages[0]?.fillRatePercent ?? 95}%</span>
+            <span>
+              {t('canvas.bottomMarginStandard', 'Lề dưới chuẩn')} ({((docMarginBottom ?? 84) / 37.8).toFixed(1)} cm)
+              {totalPages > 1 
+                ? ` • ${totalPages} ${t('canvas.pagesCount', 'trang')} (T1: ${pages[0]?.fillRatePercent ?? 95}%)`
+                : ` • ${t('canvas.fillRate', 'Đầy')} ${pages[0]?.fillRatePercent ?? 95}%`}
+            </span>
           </div>
         </div>
 
@@ -1735,7 +2267,7 @@ export const WordDocumentCanvas: React.FC = () => {
                       {t('canvas.shortcutsTitle', 'Bảng Phím Tắt Soạn Thảo Word')}
                     </h3>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-100 text-zinc-600 border border-zinc-200/60 font-mono">
-                      {t('canvas.shortcutsCount', '16 phím tắt')}
+                      {t('canvas.shortcutsCount', '21 phím tắt')}
                     </span>
                   </div>
                   <p className="text-[11px] text-zinc-500 mt-0.5">
@@ -1866,6 +2398,35 @@ export const WordDocumentCanvas: React.FC = () => {
                   <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
                     <span className="font-medium text-zinc-700 text-[11px]">{t('editor.exportPdf', 'In / Xuất PDF A4')}</span>
                     <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Ctrl + P</kbd>
+                  </div>
+                </div>
+              </div>
+
+              {/* Nhóm 5: Bố cục & Khối dữ liệu (2 cột & Di chuyển) */}
+              <div>
+                <div className="flex items-center gap-2 mb-2.5">
+                  <span className="text-[10px] font-mono font-bold text-zinc-400">05</span>
+                  <h4 className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider">
+                    {t('canvas.groupSections', 'Bố cục & Khối dữ liệu (Layout & Sections)')}
+                  </h4>
+                  <span className="h-px bg-zinc-100 flex-1 ml-1" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('canvas.shortcutMoveLeft', 'Chuyển sang Cột Trái')}</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Alt + ←</kbd>
+                  </div>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('canvas.shortcutMoveRight', 'Chuyển sang Cột Phải')}</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Alt + →</kbd>
+                  </div>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('canvas.shortcutMoveUp', 'Di chuyển khối Lên / Xuống')}</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Alt + ↑ / ↓</kbd>
+                  </div>
+                  <div className="flex items-center justify-between px-3 py-2 bg-zinc-50/70 hover:bg-zinc-100/70 border border-zinc-200/60 hover:border-zinc-300 rounded-xl transition-all">
+                    <span className="font-medium text-zinc-700 text-[11px]">{t('canvas.shortcutDuplicate', 'Nhân bản khối Section')}</span>
+                    <kbd className="inline-flex items-center px-2 py-0.5 bg-white border border-zinc-200 rounded-md shadow-[0_1.5px_0_1px_rgba(0,0,0,0.04)] font-mono font-bold text-[11px] text-zinc-800 tracking-tight">Alt + D</kbd>
                   </div>
                 </div>
               </div>

@@ -22,7 +22,7 @@ public class Portfolio extends BaseAuditEntity {
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "cv_id", nullable = false)
+    @JoinColumn(name = "cv_id", nullable = true)
     private Cv cv;
 
     @ManyToOne(fetch = FetchType.LAZY)

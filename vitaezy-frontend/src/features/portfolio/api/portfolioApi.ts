@@ -2,7 +2,7 @@ import { apiClient } from '@/shared/api/apiClient';
 import { Portfolio, PortfolioDetail, PublicPortfolio, Template, ThemeConfig } from '@/types';
 
 export interface CreatePortfolioPayload {
-  cvId: string;
+  cvId?: string;
   templateId?: string;
   slug?: string;
   themeConfig?: ThemeConfig;

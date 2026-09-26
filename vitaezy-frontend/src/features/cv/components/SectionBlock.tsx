@@ -30,6 +30,8 @@ interface SectionBlockProps {
   onMoveDown?: () => void;
   onDuplicate?: (section: Section) => void;
   onAiPolish?: (section: Section) => void;
+  docLayout?: 'single' | 'two-column';
+  onToggleColumn?: (id: string) => void;
 }
 
 const SECTION_ICON_MAP: Record<string, React.ReactNode> = {
@@ -49,7 +51,9 @@ export const SectionBlock: React.FC<SectionBlockProps> = ({
   onMoveUp,
   onMoveDown,
   onDuplicate,
-  onAiPolish
+  onAiPolish,
+  docLayout,
+  onToggleColumn,
 }) => {
   const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -209,6 +213,8 @@ export const SectionBlock: React.FC<SectionBlockProps> = ({
             onToggleVisibility={() => onUpdate(section.id, { visible: !section.visible })}
             onDelete={handleDelete}
             onAiPolish={onAiPolish ? () => onAiPolish(section) : undefined}
+            column={docLayout === 'two-column' ? ((section.content as any)?.column || (['SKILL', 'EDUCATION', 'CERTIFICATION'].includes(section.type) ? 'left' : 'right')) : undefined}
+            onToggleColumn={docLayout === 'two-column' && onToggleColumn ? () => onToggleColumn(section.id) : undefined}
           />
         </div>
       </div>

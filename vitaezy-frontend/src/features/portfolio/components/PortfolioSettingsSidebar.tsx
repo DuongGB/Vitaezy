@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Template, ThemeConfig, TemplateCategory, Section } from '@/types';
 import { 
@@ -30,8 +30,8 @@ interface PortfolioSettingsSidebarProps {
   onSlugChange: (slug: string) => void;
   isPublic: boolean;
   onPublicToggle: (isPublic: boolean) => void;
-  cvId: string;
-  cvTitle?: string;
+  cvId?: string | null;
+  cvTitle?: string | null;
   userName?: string;
   targetPosition?: string;
   onSave: () => void;
@@ -127,6 +127,22 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'content' | 'layout' | 'theme' | 'template' | 'settings'>('content');
   const [categoryFilter, setCategoryFilter] = useState<TemplateCategory | ''>('');
+  
+  // Tab scroll restoration
+  const scrollPositionsRef = useRef<Record<string, number>>({});
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const handleTabChange = (newTab: 'content' | 'layout' | 'theme' | 'template' | 'settings') => {
+    if (scrollContainerRef.current) {
+      scrollPositionsRef.current[activeTab] = scrollContainerRef.current.scrollTop;
+    }
+    setActiveTab(newTab);
+    requestAnimationFrame(() => {
+      if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTop = scrollPositionsRef.current[newTab] || 0;
+      }
+    });
+  };
 
   const handleColorChange = (key: keyof ThemeConfig, val: string) => {
     onThemeChange({ ...themeConfig, [key]: val });
@@ -155,85 +171,95 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
     : templates;
 
   return (
-    <div className="w-[390px] sm:w-[410px] flex flex-col h-full bg-white border-r border-gray-200 shadow-sm flex-shrink-0 z-10 select-none">
+    <div className="w-[390px] sm:w-[420px] flex flex-col h-full bg-white border-r border-gray-200 shadow-sm flex-shrink-0 z-10 select-none">
       
       {/* Studio Header Segmented Tabs */}
-      <div className="p-3 border-b border-gray-100 bg-gray-50/70">
+      <div className="p-2.5 sm:p-3 border-b border-gray-100 bg-gray-50/70 shrink-0">
         <div className="grid grid-cols-5 gap-1 bg-gray-200/70 p-1 rounded-xl">
           <button
             type="button"
-            onClick={() => setActiveTab('content')}
-            className={`py-2 px-1 text-xs font-semibold rounded-lg flex items-center justify-center gap-1 transition-all ${
+            onClick={() => handleTabChange('content')}
+            className={`py-1.5 px-0.5 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-all ${
               activeTab === 'content'
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
             }`}
             title={t('portfolio.editor.tabContent', 'Nội dung')}
           >
-            <FileText size={13} className={activeTab === 'content' ? 'text-blue-600' : ''} />
-            <span className="truncate">{t('portfolio.editor.tabContent', 'Nội dung')}</span>
+            <FileText size={14} className={activeTab === 'content' ? 'text-blue-600' : ''} />
+            <span className="text-[10px] sm:text-[11px] font-semibold leading-tight truncate max-w-full">
+              {t('portfolio.editor.tabContent', 'Nội dung')}
+            </span>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveTab('layout')}
-            className={`py-2 px-1 text-xs font-semibold rounded-lg flex items-center justify-center gap-1 transition-all ${
+            onClick={() => handleTabChange('layout')}
+            className={`py-1.5 px-0.5 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-all ${
               activeTab === 'layout'
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
             }`}
             title={t('portfolio.editor.tabLayout', 'Bố cục')}
           >
-            <Layers size={13} className={activeTab === 'layout' ? 'text-blue-600' : ''} />
-            <span className="truncate">{t('portfolio.editor.tabLayout', 'Bố cục')}</span>
+            <Layers size={14} className={activeTab === 'layout' ? 'text-blue-600' : ''} />
+            <span className="text-[10px] sm:text-[11px] font-semibold leading-tight truncate max-w-full">
+              {t('portfolio.editor.tabLayout', 'Bố cục')}
+            </span>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveTab('theme')}
-            className={`py-2 px-1 text-xs font-semibold rounded-lg flex items-center justify-center gap-1 transition-all ${
+            onClick={() => handleTabChange('theme')}
+            className={`py-1.5 px-0.5 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-all ${
               activeTab === 'theme'
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
             }`}
             title={t('portfolio.editor.tabTheme', 'Giao diện')}
           >
-            <Palette size={13} className={activeTab === 'theme' ? 'text-blue-600' : ''} />
-            <span className="truncate">{t('portfolio.editor.tabTheme', 'Giao diện')}</span>
+            <Palette size={14} className={activeTab === 'theme' ? 'text-blue-600' : ''} />
+            <span className="text-[10px] sm:text-[11px] font-semibold leading-tight truncate max-w-full">
+              {t('portfolio.editor.tabTheme', 'Giao diện')}
+            </span>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveTab('template')}
-            className={`py-2 px-1 text-xs font-semibold rounded-lg flex items-center justify-center gap-1 transition-all ${
+            onClick={() => handleTabChange('template')}
+            className={`py-1.5 px-0.5 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-all ${
               activeTab === 'template'
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
             }`}
             title={t('portfolio.editor.tabTemplate', 'Mẫu')}
           >
-            <Layout size={13} className={activeTab === 'template' ? 'text-blue-600' : ''} />
-            <span className="truncate">{t('portfolio.editor.tabTemplate', 'Mẫu')}</span>
+            <Layout size={14} className={activeTab === 'template' ? 'text-blue-600' : ''} />
+            <span className="text-[10px] sm:text-[11px] font-semibold leading-tight truncate max-w-full">
+              {t('portfolio.editor.tabTemplate', 'Mẫu')}
+            </span>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveTab('settings')}
-            className={`py-2 px-1 text-xs font-semibold rounded-lg flex items-center justify-center gap-1 transition-all ${
+            onClick={() => handleTabChange('settings')}
+            className={`py-1.5 px-0.5 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-all ${
               activeTab === 'settings'
                 ? 'bg-white text-gray-900 shadow-xs'
                 : 'text-gray-500 hover:text-gray-900 hover:bg-white/50'
             }`}
             title={t('portfolio.editor.tabSettings', 'Cài đặt')}
           >
-            <Sliders size={13} className={activeTab === 'settings' ? 'text-blue-600' : ''} />
-            <span className="truncate">{t('portfolio.editor.tabSettings', 'Cài đặt')}</span>
+            <Sliders size={14} className={activeTab === 'settings' ? 'text-blue-600' : ''} />
+            <span className="text-[10px] sm:text-[11px] font-semibold leading-tight truncate max-w-full">
+              {t('portfolio.editor.tabSettings', 'Cài đặt')}
+            </span>
           </button>
         </div>
       </div>
 
-      {/* Inspector Scrollable Body */}
-      <div className="flex-1 overflow-y-auto p-5 space-y-6">
+      {/* Inspector Scrollable Body with ref */}
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-5 pb-16 space-y-6">
         
         {/* ================= TAB 0: CONTENT & TEXT CUSTOMIZATION ================= */}
         {activeTab === 'content' && (

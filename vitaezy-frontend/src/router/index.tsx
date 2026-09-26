@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { RootLayout } from '../shared/layouts/RootLayout';
+import { StudioLayout } from '../shared/layouts/StudioLayout';
 import { AuthLayout } from '../shared/layouts/AuthLayout';
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
 import { AdminRoute } from '../features/admin/components/AdminRoute';
@@ -34,6 +35,7 @@ const withSuspense = (Component: React.ComponentType) => (
 );
 
 const router = createBrowserRouter([
+  // 1. Standard Web Application Pages (RootLayout with Floating Island Header & Footer)
   {
     path: '/',
     element: <RootLayout />,
@@ -51,6 +53,10 @@ const router = createBrowserRouter([
         element: withSuspense(TemplateGalleryPage),
       },
       {
+        path: 'portfolios',
+        element: withSuspense(PortfolioManagerPage),
+      },
+      {
         element: <ProtectedRoute />,
         children: [
           {
@@ -60,22 +66,6 @@ const router = createBrowserRouter([
           {
             path: 'cvs',
             element: withSuspense(CvListPage),
-          },
-          {
-            path: 'cvs/:cvId',
-            element: withSuspense(CvEditorPage),
-          },
-          {
-            path: 'cvs/:cvId/edit',
-            element: withSuspense(CvEditorPage),
-          },
-          {
-            path: 'portfolios',
-            element: withSuspense(PortfolioManagerPage),
-          },
-          {
-            path: 'portfolios/:portfolioId/edit',
-            element: withSuspense(PortfolioEditorPage),
           },
           {
             path: 'exports',
@@ -93,6 +83,33 @@ const router = createBrowserRouter([
           {
             path: 'admin/users',
             element: withSuspense(AdminUsersPage),
+          },
+        ],
+      },
+    ],
+  },
+  // 2. Fullscreen Studio Editors (StudioLayout with zero website header/footer collisions)
+  {
+    element: <StudioLayout />,
+    children: [
+      {
+        path: 'portfolios/studio',
+        element: withSuspense(PortfolioEditorPage),
+      },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            path: 'cvs/:cvId',
+            element: withSuspense(CvEditorPage),
+          },
+          {
+            path: 'cvs/:cvId/edit',
+            element: withSuspense(CvEditorPage),
+          },
+          {
+            path: 'portfolios/:portfolioId/edit',
+            element: withSuspense(PortfolioEditorPage),
           },
         ],
       },

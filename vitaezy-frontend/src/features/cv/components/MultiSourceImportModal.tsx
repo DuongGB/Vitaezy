@@ -184,7 +184,17 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
           };
         }
       }
-      const finalSections = Array.from(mergedSectionsMap.values());
+      const finalSections = Array.from(mergedSectionsMap.values()).map((sec) => {
+        const col = ['SKILL', 'EDUCATION', 'CERTIFICATION'].includes(sec.type) ? 'left' : 'right';
+        return {
+          ...sec,
+          column: sec.column || col,
+          content: {
+            ...sec.content,
+            column: sec.content?.column || sec.column || col,
+          },
+        };
+      });
 
       importDraftSections(finalSections, false);
       const successText = t('importModal.successMessage', 'Trích xuất và đồng bộ dữ liệu thành công!');
@@ -258,12 +268,14 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
         {
           type: 'PROJECT',
           title: 'GitHub Repositories',
-          content: { items: projectItems },
+          column: 'right' as const,
+          content: { items: projectItems, column: 'right' },
         },
         ...(skillItems.length > 0 ? [{
           type: 'SKILL',
           title: 'Tech Stack (GitHub)',
-          content: { items: skillItems },
+          column: 'left' as const,
+          content: { items: skillItems, column: 'left' },
         }] : []),
       ];
 
@@ -310,7 +322,8 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
         {
           type: 'EXPERIENCE',
           title: 'LinkedIn Experience',
-          content: { items: experienceItems },
+          column: 'right' as const,
+          content: { items: experienceItems, column: 'right' },
         },
       ], false);
 

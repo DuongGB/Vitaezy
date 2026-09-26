@@ -22,7 +22,7 @@ interface TemplateRendererProps {
   deviceMode?: 'desktop' | 'tablet' | 'mobile';
 }
 
-export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
+const TemplateRendererComponent: React.FC<TemplateRendererProps> = ({
   sections,
   template,
   themeConfig,
@@ -329,3 +329,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
     </div>
   );
 };
+
+export const TemplateRenderer = React.memo(TemplateRendererComponent);
+export default TemplateRenderer;
+

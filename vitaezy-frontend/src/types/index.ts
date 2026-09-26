@@ -93,8 +93,8 @@ export interface Template {
 
 export interface Portfolio {
   id: string;
-  cvId: string;
-  cvTitle: string;
+  cvId?: string | null;
+  cvTitle?: string | null;
   templateId: string;
   templateName: string;
   slug: string;
@@ -107,7 +107,7 @@ export interface Portfolio {
 export interface PortfolioDetail extends Portfolio {
   userName?: string;
   userAvatar?: string | null;
-  cv: CvDetail;
+  cv?: CvDetail | null;
   template: Template;
   updatedAt?: string;
 }
@@ -128,13 +128,15 @@ export interface ThemeConfig {
   customName?: string;
   customPosition?: string;
   customBio?: string;
+  customAvatarUrl?: string | null;
+  sourceType?: 'SCRATCH' | 'CV_IMPORTED' | 'CV_LINKED';
 }
 
 export interface PublicPortfolio {
   slug: string;
   userName: string;
   userAvatar: string | null;
-  cv: CvDetail;
+  cv?: CvDetail | null;
   template: Template;
   themeConfig: ThemeConfig;
 }

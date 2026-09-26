@@ -25,6 +25,7 @@ export interface ComputeWordPagesOptions {
   docMarginTop?: number;
   docMarginBottom?: number;
   docLayout?: string;
+  docColumnRatio?: string;
   docLineHeight?: string;
   sectionSpacing?: string;
 }
@@ -76,39 +77,59 @@ const estimateItemHeight = (
   const { fontScale, lineHeightScale, isSidebar, charsPerLine, spacingMode } = options;
 
   // Item gap matching Tailwind space-y-* in WordDocumentCanvas:
-  // compact: space-y-2 (8px), normal: space-y-3 (12px), relaxed: space-y-4.5 (18px)
-  const itemGap = spacingMode === 'compact' ? 8 : spacingMode === 'relaxed' ? 18 : 12;
+  // compact: space-y-2 (8px), normal: space-y-3 (12px), relaxed: space-y-4 (16px)
+  const itemGap = spacingMode === 'compact' ? 8 : spacingMode === 'relaxed' ? 16 : 12;
 
   switch (type) {
     case 'EXPERIENCE': {
-      // In 1-column or main column: Role & Duration flex row is ~22px, Company is ~18px
-      // In sidebar: They stack vertically
-      const headerRowHeight = isSidebar ? Math.round((22 + 16 + 2) * fontScale) : Math.round(22 * fontScale);
-      const companyHeight = Math.round(18 * fontScale);
-      const baseHeight = headerRowHeight + companyHeight + 2;
+      // In 1-column or main column: Role & Duration flex row is ~22-24px, Company is ~18-20px
+      // In sidebar: They stack vertically and can wrap onto multiple lines
+      const roleLines = isSidebar ? countTextLines(item.role || '', charsPerLine) : 1;
+      const roleRowHeight = Math.round(20 * fontScale) * roleLines;
+      const durationRowHeight = isSidebar ? Math.round(18 * fontScale) : 0;
+      const headerRowHeight = isSidebar ? (roleRowHeight + durationRowHeight + 2) : Math.round(24 * fontScale);
+      
+      const compLines = isSidebar ? countTextLines(item.company || '', charsPerLine) : 1;
+      const companyHeight = Math.round(18 * fontScale) * compLines;
+      const baseHeight = headerRowHeight + companyHeight + 4;
 
       const desc = item.description || '';
       const descLines = countTextLines(desc, charsPerLine);
-      const descLineHeight = Math.round(18 * lineHeightScale * fontScale);
+      const descLineHeight = Math.round(20 * lineHeightScale * fontScale);
       const descHeight = descLines * descLineHeight;
 
       return baseHeight + descHeight + itemGap;
     }
     case 'PROJECT': {
-      // Title row (~22px) + role/link gap (~2px) + desc + itemGap
-      const baseHeight = Math.round((22 + 2) * fontScale);
+      // Title row (~22-24px) + Role/Link row (~18-20px) + desc + itemGap
+      const titleLines = countTextLines(item.title || '', charsPerLine);
+      const titleRowHeight = Math.round(22 * fontScale) * titleLines;
+      const roleLines = isSidebar ? countTextLines(item.role || '', charsPerLine) : 1;
+      const roleRowHeight = Math.round(18 * fontScale) * roleLines;
+      const baseHeight = titleRowHeight + (isSidebar ? roleRowHeight + 4 : 4);
       const desc = item.description || '';
       const descLines = countTextLines(desc, charsPerLine);
-      const descLineHeight = Math.round(18 * lineHeightScale * fontScale);
+      const descLineHeight = Math.round(20 * lineHeightScale * fontScale);
       const descHeight = descLines * descLineHeight;
 
       return baseHeight + descHeight + itemGap;
     }
     case 'EDUCATION': {
-      // Degree (~20px) + Institution (~18px) + itemGap
-      const degreeHeight = isSidebar ? Math.round((20 + 16 + 2) * fontScale) : Math.round(20 * fontScale);
-      const instHeight = Math.round(18 * fontScale);
-      return degreeHeight + instHeight + itemGap;
+      const hasScore = Boolean(item.score);
+      const degreeLines = isSidebar ? countTextLines(item.degree || '', charsPerLine) : 1;
+      const degreeHeight = Math.round(20 * fontScale) * degreeLines;
+      const yearHeight = Math.round(18 * fontScale);
+
+      const instLines = isSidebar ? countTextLines(item.institution || '', charsPerLine) : 1;
+      const instHeight = Math.round(18 * fontScale) * instLines;
+
+      const scoreLines = isSidebar && hasScore ? countTextLines(item.score || '', charsPerLine) : 1;
+      const scoreHeight = hasScore ? Math.round(18 * fontScale) * scoreLines : 0;
+
+      // Degree & Year (Row 1) + Institution & Score (Row 2)
+      const row1 = isSidebar ? (degreeHeight + yearHeight + 2) : Math.max(degreeHeight, yearHeight);
+      const row2 = isSidebar ? (instHeight + (hasScore ? scoreHeight + 2 : 0)) : Math.max(instHeight, scoreHeight);
+      return row1 + row2 + 4 + itemGap;
     }
     case 'SKILL': {
       // Category + ": " + cleanDesc
@@ -116,14 +137,17 @@ const estimateItemHeight = (
       const cleanDesc = (item.description || '').replace(/^[•\s\-\*]+\s*/, '');
       const fullText = cat ? `${cat}: ${cleanDesc}` : cleanDesc;
       const lines = countTextLines(fullText, charsPerLine);
-      const linePx = Math.round(18 * lineHeightScale * fontScale);
-      const skillGap = spacingMode === 'compact' ? 5 : spacingMode === 'relaxed' ? 9 : 6;
+      // DOM line-height is text-xs leading-relaxed (~21px in sidebar, ~18px in main)
+      const linePx = Math.round((isSidebar ? 21 : 18) * lineHeightScale * fontScale);
+      const skillGap = spacingMode === 'compact' ? 4 : spacingMode === 'relaxed' ? 8 : 5;
       return Math.round(lines * linePx + skillGap);
     }
     case 'CERTIFICATION':
     case 'CUSTOM': {
-      const itemHeight = Math.round(20 * fontScale);
-      const certGap = spacingMode === 'compact' ? 6 : spacingMode === 'relaxed' ? 12 : 8;
+      const titleText = item.name || item.title || '';
+      const lines = countTextLines(titleText, charsPerLine);
+      const itemHeight = Math.max(Math.round(20 * fontScale), lines * Math.round(18 * fontScale));
+      const certGap = spacingMode === 'compact' ? 6 : spacingMode === 'relaxed' ? 10 : 8;
       return itemHeight + certGap;
     }
     default:
@@ -156,25 +180,32 @@ export const computeWordPages = (
   const sideMargin = options?.docMargins === 'narrow' ? 48 : options?.docMargins === 'wide' ? 96 : 72;
 
   // Real usable height inside A4 sheet padding (A4 = 1123px)
-  // Reserves an exact 16px safety gap (matching Tailwind section gap)
-  // guaranteeing content never touches or bleeds into the bottom margin crop marks
-  const USABLE_PAGE_HEIGHT = Math.max(600, A4_PAGE_HEIGHT_PX - topMargin - bottomMargin - 16);
+  // Reserves an exact 28px safety gap (guaranteeing content fills naturally without touching or crossing crop marks or bottom margin)
+  const SAFETY_MARGIN_GAP = 28;
+  const USABLE_PAGE_HEIGHT = Math.max(500, A4_PAGE_HEIGHT_PX - topMargin - bottomMargin - SAFETY_MARGIN_GAP);
 
   // Usable content width (A4 = 794px)
   const usableWidth = Math.max(400, A4_PAGE_WIDTH_PX - (2 * sideMargin));
 
   // Compute realistic characters per line based on width and font scale
-  // Single column: ~650px - 700px width holds ~100 - 110 chars per line at 11pt Plus Jakarta Sans
-  const singleColCharsPerLine = Math.round(usableWidth / (6.5 * fontScale));
-  // Two column main (8/12 - gap): ~440px - 480px holds ~65 - 72 chars per line
-  const twoColMainCharsPerLine = Math.round((usableWidth * 0.65) / (6.5 * fontScale));
-  // Two column sidebar (4/12 - gap): ~210px - 230px holds ~32 - 36 chars per line
-  const twoColSidebarCharsPerLine = Math.round((usableWidth * 0.32) / (6.5 * fontScale));
+  // Single column: ~650px width holds ~105 - 110 chars per line at 11pt Plus Jakarta Sans (~6.0px/char)
+  const singleColCharsPerLine = Math.round(usableWidth / (6.0 * fontScale));
 
-  // Realistic Header height based on real DOM measurements:
+  // Dynamic width distribution for two-column layout
+  const colRatio = options?.docColumnRatio || '35-65';
+  const sidebarWidthPct = colRatio === '50-50' ? 0.48 : colRatio === '65-35' ? 0.38 : colRatio === '30-70' ? 0.25 : 0.32;
+  const mainWidthPct = colRatio === '50-50' ? 0.48 : colRatio === '65-35' ? 0.58 : colRatio === '30-70' ? 0.71 : 0.65;
+
+  // Two column main & sidebar: dynamically scaled based on layout ratio and real DOM padding
+  const mainEffectiveWidth = (usableWidth * mainWidthPct) - 24;
+  const twoColMainCharsPerLine = Math.max(35, Math.round(mainEffectiveWidth / (6.0 * fontScale)));
+
+  const sidebarEffectiveWidth = Math.max(150, (usableWidth * sidebarWidthPct) - 16);
+  const twoColSidebarCharsPerLine = Math.max(22, Math.round(sidebarEffectiveWidth / (7.5 * fontScale)));
+
+  // Realistic Header height calibrated directly against DOM (rendered header is ~285 - 310px with avatar)
   const hasAvatar = Boolean(personalInfo.avatarUrl);
-  // Top header row: Avatar (154px) or Name (~32px) + Position (~22px) + Stacked Contacts (~20px/line)
-  let rightColumnHeight = 32 + 22;
+  let rightColumnHeight = 26 + 18;
   const contactLinesCount = [
     personalInfo.website ? 1 : 0,
     personalInfo.phone ? 1 : 0,
@@ -182,12 +213,12 @@ export const computeWordPages = (
     personalInfo.github ? 1 : 0,
     personalInfo.location ? 1 : 0,
   ].reduce((a, b) => a + b, 0) || 1;
-  rightColumnHeight += contactLinesCount * 20;
+  rightColumnHeight += contactLinesCount * 17;
 
   const topHeaderHeight = Math.max(hasAvatar ? 154 : 0, rightColumnHeight) * fontScale;
 
-  // Header dividers (border-b with my-2.5 ~ 21px, my-3.5 ~ 29px, my-5 ~ 41px)
-  const dividerHeight = spacingMode === 'compact' ? 21 : spacingMode === 'relaxed' ? 41 : 29;
+  // Header dividers (border-b with my-2.5 ~ 14px, my-3.5 ~ 18px, my-5 ~ 26px)
+  const dividerHeight = spacingMode === 'compact' ? 14 : spacingMode === 'relaxed' ? 26 : 18;
 
   let headerHeight = Math.round(topHeaderHeight + dividerHeight);
 
@@ -205,11 +236,11 @@ export const computeWordPages = (
   headerHeight += Math.round(20 * fontScale);
 
   // Section title & container metrics
-  const TITLE_HEIGHT = Math.round(32 * fontScale); // Title input + icon + border-b + margins
-  // Container padding: compact = 10px (p-1.5), normal = 16px (p-2.5), relaxed = 22px (p-3)
-  const SECTION_PADDING = spacingMode === 'compact' ? 10 : spacingMode === 'relaxed' ? 22 : 16;
-  // Gap between sections: compact = 10px (space-y-2.5), normal = 16px (space-y-4), relaxed = 24px (space-y-6)
-  const SECTION_GAP = spacingMode === 'compact' ? 10 : spacingMode === 'relaxed' ? 24 : 16;
+  const TITLE_HEIGHT = Math.round(34 * fontScale); // Title input + icon + border-b + margins
+  // Container padding: compact = 8px, normal = 12px, relaxed = 16px
+  const SECTION_PADDING = spacingMode === 'compact' ? 8 : spacingMode === 'relaxed' ? 16 : 12;
+  // Gap between sections: compact = 10px, normal = 14px, relaxed = 20px
+  const SECTION_GAP = spacingMode === 'compact' ? 10 : spacingMode === 'relaxed' ? 20 : 14;
 
   // Helper to pack a list of sections into pages for a column flow
   const packSectionsIntoPages = (
@@ -335,21 +366,24 @@ export const computeWordPages = (
     let rightList: { sec: any; secIdx: number }[] = [];
 
     sections.forEach((sec, idx) => {
+      const col = sec.column || sec.content?.column;
+      const isPinned = sec.isUserPinned ?? sec.content?.isUserPinned;
+
       // If user explicitly pinned the column via button, respect it strictly
-      if (sec.isUserPinned && (sec.column === 'left' || sec.column === 'right')) {
-        if (sec.column === 'left') {
+      if (isPinned && (col === 'left' || col === 'right')) {
+        if (col === 'left') {
           leftList.push({ sec, secIdx: idx });
         } else {
           rightList.push({ sec, secIdx: idx });
         }
-      } else if (sec.column === 'left') {
+      } else if (col === 'left') {
         leftList.push({ sec, secIdx: idx });
-      } else if (sec.column === 'right') {
+      } else if (col === 'right') {
         rightList.push({ sec, secIdx: idx });
       } else {
         // Natural semantic defaults for modern 2-column CV standard:
-        // Skills, Certifications & Education default to Sidebar (Left, 4 cols)
-        // Experience & Projects default to Main Column (Right, 8 cols)
+        // Skills, Certifications & Education default to Sidebar (Left)
+        // Experience & Projects default to Main Column (Right)
         if (sec.type === 'SKILL' || sec.type === 'CERTIFICATION' || sec.type === 'EDUCATION') {
           leftList.push({ sec, secIdx: idx });
         } else {
@@ -383,32 +417,43 @@ export const computeWordPages = (
     let rightTotalH = calcListHeight(rightList, false);
 
     // Smart Multi-Column Balancing:
-    // If Right column exceeds Page 1 while Left column has plenty of room,
-    // move unpinned balancing sections (Education, Certifications, Custom) to Left column!
-    while (rightTotalH > firstPageAvail && leftTotalH < firstPageAvail - 40) {
+    // If Right column exceeds Page 1 while Left column can accommodate the section completely
+    while (rightTotalH > firstPageAvail) {
       const candidateIdx = rightList.findIndex(
         (entry) => !entry.sec.isUserPinned && (entry.sec.type === 'EDUCATION' || entry.sec.type === 'CUSTOM' || entry.sec.type === 'CERTIFICATION')
       );
       if (candidateIdx !== -1) {
-        const [moved] = rightList.splice(candidateIdx, 1);
-        leftList.push(moved!);
-        leftTotalH = calcListHeight(leftList, true);
-        rightTotalH = calcListHeight(rightList, false);
+        const candidate = rightList[candidateIdx]!;
+        const candidateHInLeft = calcListHeight([candidate], true);
+        if (leftTotalH + candidateHInLeft <= firstPageAvail) {
+          const [moved] = rightList.splice(candidateIdx, 1);
+          leftList.push(moved!);
+          leftTotalH = calcListHeight(leftList, true);
+          rightTotalH = calcListHeight(rightList, false);
+        } else {
+          break;
+        }
       } else {
         break;
       }
     }
 
-    // Vice versa: If Left column exceeds Page 1 while Right column has room
-    while (leftTotalH > firstPageAvail && rightTotalH < firstPageAvail - 60) {
+    // Vice versa: If Left column exceeds Page 1 while Right column can accommodate the section completely
+    while (leftTotalH > firstPageAvail) {
       const candidateIdx = leftList.findIndex(
         (entry) => !entry.sec.isUserPinned && (entry.sec.type === 'EDUCATION' || entry.sec.type === 'CUSTOM' || entry.sec.type === 'CERTIFICATION')
       );
       if (candidateIdx !== -1) {
-        const [moved] = leftList.splice(candidateIdx, 1);
-        rightList.push(moved!);
-        leftTotalH = calcListHeight(leftList, true);
-        rightTotalH = calcListHeight(rightList, false);
+        const candidate = leftList[candidateIdx]!;
+        const candidateHInRight = calcListHeight([candidate], false);
+        if (rightTotalH + candidateHInRight <= firstPageAvail) {
+          const [moved] = leftList.splice(candidateIdx, 1);
+          rightList.push(moved!);
+          leftTotalH = calcListHeight(leftList, true);
+          rightTotalH = calcListHeight(rightList, false);
+        } else {
+          break;
+        }
       } else {
         break;
       }

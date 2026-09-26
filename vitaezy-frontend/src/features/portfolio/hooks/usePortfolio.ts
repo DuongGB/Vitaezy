@@ -1,10 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { portfolioApi, CreatePortfolioPayload, UpdatePortfolioPayload } from '../api/portfolioApi';
+import { useAuthStore } from '@/features/auth/stores/authStore';
 
 export const usePortfolios = () => {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   return useQuery({
     queryKey: ['portfolios'],
     queryFn: () => portfolioApi.getPortfolios(),
+    enabled: isAuthenticated,
   });
 };
 

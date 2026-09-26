@@ -8,6 +8,8 @@ import { authApi } from '../features/auth/api/authApi';
 import { queryClient } from '../shared/api/queryClient';
 import { LanguageSwitcher } from '../shared/components/LanguageSwitcher';
 import { notify } from '../shared/lib/notify';
+import { portfolioApi } from '../features/portfolio/api/portfolioApi';
+import { createCv, addSection } from '../features/cv/api/cvApi';
 
 export const LoginPage: React.FC = () => {
   const { t } = useTranslation();
@@ -88,6 +90,77 @@ export const LoginPage: React.FC = () => {
       useAuthStore.getState().setAuth(profile, tokenResponse.accessToken);
 
       notify.success(`Đăng nhập thành công! Xin chào ${profile.name || profile.email}.`);
+
+      // Check if there is an explicit request to migrate guest CV draft
+      const shouldMigrateDraft = sessionStorage.getItem('vitaezy_migrate_guest_draft') === 'true';
+      sessionStorage.removeItem('vitaezy_migrate_guest_draft');
+      const savedDraft = localStorage.getItem('vitaezy_guest_cv_draft');
+      if (shouldMigrateDraft && savedDraft) {
+        try {
+          const parsed = JSON.parse(savedDraft);
+          const draftState = parsed.state;
+          if (draftState && draftState.title) {
+            const cvRes = await createCv({
+              title: draftState.title || 'Hồ sơ CV Mới',
+              targetPosition: draftState.targetPosition || 'Chuyên viên',
+            });
+            const newCvId = cvRes.data.id;
+            if (draftState.sections && draftState.sections.length > 0) {
+              for (const sec of draftState.sections) {
+                await addSection(newCvId, {
+                  type: sec.type,
+                  title: sec.title,
+                  content: sec.content,
+                });
+              }
+            }
+            localStorage.removeItem('vitaezy_guest_cv_draft');
+            navigate(`/cvs/${newCvId}/edit`, { replace: true });
+            return;
+          }
+        } catch (migrateErr) {
+          console.warn('Lỗi khi tự động di chuyển bản nháp CV:', migrateErr);
+        }
+      }
+
+      // Check if there is an explicit request to migrate guest Portfolio draft
+      const shouldMigratePortfolio = sessionStorage.getItem('vitaezy_migrate_guest_portfolio') === 'true';
+      sessionStorage.removeItem('vitaezy_migrate_guest_portfolio');
+      const savedPortfolioDraft = localStorage.getItem('vitaezy_guest_portfolio_draft');
+      if (shouldMigratePortfolio && savedPortfolioDraft) {
+        try {
+          const parsed = JSON.parse(savedPortfolioDraft);
+          const draftState = parsed.state;
+          if (draftState) {
+            let res;
+            try {
+              res = await portfolioApi.createPortfolio({
+                templateId: draftState.templateId || undefined,
+                slug: draftState.slug || undefined,
+                themeConfig: draftState.themeConfig || {},
+                isPublic: draftState.isPublic ?? true,
+              });
+            } catch (slugErr: any) {
+              const fallbackSlug = draftState.slug 
+                ? `${draftState.slug}-${Math.floor(1000 + Math.random() * 9000)}` 
+                : undefined;
+              res = await portfolioApi.createPortfolio({
+                templateId: draftState.templateId || undefined,
+                slug: fallbackSlug,
+                themeConfig: draftState.themeConfig || {},
+                isPublic: draftState.isPublic ?? true,
+              });
+            }
+
+            localStorage.removeItem('vitaezy_guest_portfolio_draft');
+            notify.success('Đã lưu Portfolio của bạn vào tài khoản thành công!');
+            navigate(`/portfolios/${res.id}/edit`, { replace: true });
+            return;
+          }
+        } catch (migrateErr) {
+          console.warn('Lỗi khi tự động di chuyển bản nháp portfolio:', migrateErr);
+        }
+      }
 
       // Route accordingly
       if (profile.role === 'ADMIN') {
