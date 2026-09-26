@@ -43,7 +43,13 @@ const processQueue = (error: unknown, token: string | null = null) => {
 };
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Defensive check: reject unexpectedly received HTML responses for API calls (e.g. gateway redirects)
+    if (typeof response.data === 'string' && (response.data.trim().startsWith('<!DOCTYPE html') || response.data.trim().startsWith('<html'))) {
+      return Promise.reject(new Error('Phản hồi từ máy chủ không hợp lệ (HTML thay vì JSON).'));
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
 

@@ -130,11 +130,11 @@ export const RootLayout: React.FC = () => {
                       />
                     ) : (
                       <div className="h-6 w-6 rounded-full bg-[#111111] text-white flex items-center justify-center text-[10px] font-bold shrink-0">
-                        {user.name?.[0]?.toUpperCase() || 'U'}
+                        {(user.name || user.email || 'U').charAt(0).toUpperCase()}
                       </div>
                     )}
                     <span className="text-xs font-medium text-[#111111] hidden lg:inline max-w-[130px] truncate whitespace-nowrap">
-                      {user.name}
+                      {user.name || user.email || 'User'}
                     </span>
                     {user.role === 'ADMIN' && (
                       <span className="hidden sm:inline-block px-1.5 py-0.5 rounded-full text-[9px] font-mono uppercase bg-[#111111] text-white tracking-widest shrink-0">
@@ -248,6 +248,18 @@ export const RootLayout: React.FC = () => {
                       <span>Quản trị</span>
                     </Link>
                   )}
+                  <div className="h-[1px] bg-[#EAEAEA] my-1" />
+                  <button
+                    onClick={async () => {
+                      setMobileMenuOpen(false);
+                      await logout();
+                      navigate('/');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 rounded-xl transition-colors"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Đăng xuất ({user?.name || user?.email || 'Tài khoản'})</span>
+                  </button>
                 </>
               )}
             </div>
