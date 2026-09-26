@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { UploadCloud, Sparkles, AlertCircle, Loader2 } from 'lucide-react';
 import { usePortfolioImport, ParseResult } from '../hooks/usePortfolioImport';
+import { notify } from '@/shared/lib/notify';
 
 interface ImportCvDropzoneProps {
   onParsed: (result: ParseResult, fileName: string) => void;
@@ -20,19 +21,20 @@ export const ImportCvDropzone: React.FC<ImportCvDropzoneProps> = ({ onParsed, cl
                    file.name.toLowerCase().endsWith('.docx');
 
     if (!isPdf && !isDocx) {
-      alert('Vui lòng chọn tệp định dạng PDF hoặc Word (.docx)');
+      notify.error('Vui lòng chọn tệp định dạng PDF hoặc Word (.docx)');
       return;
     }
 
     // Validate size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
-      alert('Kích thước tệp tối đa cho phép là 10MB');
+      notify.error('Kích thước tệp tối đa cho phép là 10MB');
       return;
     }
 
     setSelectedFile(file);
     const result = await parseCvFile(file);
     if (result) {
+      notify.success(`Đã trích xuất thông tin CV từ tệp "${file.name}"!`);
       onParsed(result, file.name);
     }
   };
@@ -75,7 +77,7 @@ export const ImportCvDropzone: React.FC<ImportCvDropzoneProps> = ({ onParsed, cl
         onDragLeave={() => setIsDragOver(false)}
         onDrop={handleDrop}
         onClick={() => !isParsing && fileInputRef.current?.click()}
-        className={`relative border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-3 ${
+        className={`relative border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-3 min-h-[310px] ${
           isDragOver
             ? 'border-blue-500 bg-blue-50/50 scale-[1.01]'
             : isParsing
