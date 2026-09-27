@@ -1,5 +1,6 @@
 package com.vitaezy.common.exception;
 
+import com.vitaezy.common.ai.client.AiProviderExhaustedException;
 import com.vitaezy.common.util.Translator;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -235,6 +236,21 @@ public class GlobalExceptionHandler {
         problemDetail.setTitle("Xung đột dữ liệu");
         problemDetail.setType(URI.create("https://api.vitaezy.com/errors/conflict"));
         problemDetail.setProperty("timestamp", Instant.now());
+        return problemDetail;
+    }
+
+    @ExceptionHandler(AiProviderExhaustedException.class)
+    public ProblemDetail handleAiProviderExhausted(AiProviderExhaustedException ex) {
+        log.error("All AI providers exhausted: {} — Providers tried: {}",
+                ex.getMessage(), ex.getAttemptedProviders());
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Tất cả dịch vụ AI đều không khả dụng. Vui lòng thử lại sau."
+        );
+        problemDetail.setTitle("Dịch vụ AI không khả dụng");
+        problemDetail.setType(URI.create("https://api.vitaezy.com/errors/ai-providers-exhausted"));
+        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty("attemptedProviders", ex.getAttemptedProviders());
         return problemDetail;
     }
 
