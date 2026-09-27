@@ -23,6 +23,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
+import com.vitaezy.common.ai.client.FallbackChatClient;
+import com.vitaezy.common.ai.client.ProviderEntry;
+import com.vitaezy.common.ai.metrics.AiProviderMetrics;
+
 @ExtendWith(MockitoExtension.class)
 class ContentRewriterServiceTest {
 
@@ -33,7 +37,13 @@ class ContentRewriterServiceTest {
 
     @BeforeEach
     void setUp() {
-        contentRewriterService = new ContentRewriterService(chatClient);
+        FallbackChatClient aiClient = new FallbackChatClient(
+                "content-rewriter",
+                List.of(new ProviderEntry("test", chatClient)),
+                false,
+                new AiProviderMetrics()
+        );
+        contentRewriterService = new ContentRewriterService(aiClient);
         ReflectionTestUtils.setField(
                 contentRewriterService,
                 "rewriterPrompt",

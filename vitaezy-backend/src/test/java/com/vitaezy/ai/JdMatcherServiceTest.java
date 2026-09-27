@@ -26,6 +26,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
+import com.vitaezy.common.ai.client.FallbackChatClient;
+import com.vitaezy.common.ai.client.ProviderEntry;
+import com.vitaezy.common.ai.metrics.AiProviderMetrics;
+
 @ExtendWith(MockitoExtension.class)
 class JdMatcherServiceTest {
 
@@ -38,7 +42,13 @@ class JdMatcherServiceTest {
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        jdMatcherService = new JdMatcherService(chatClient, objectMapper);
+        FallbackChatClient aiClient = new FallbackChatClient(
+                "jd-matcher",
+                List.of(new ProviderEntry("test", chatClient)),
+                false,
+                new AiProviderMetrics()
+        );
+        jdMatcherService = new JdMatcherService(aiClient, objectMapper);
         ReflectionTestUtils.setField(
                 jdMatcherService,
                 "jdMatcherPrompt",

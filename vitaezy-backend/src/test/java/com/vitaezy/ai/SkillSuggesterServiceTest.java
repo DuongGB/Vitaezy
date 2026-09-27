@@ -21,6 +21,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
+import com.vitaezy.common.ai.client.FallbackChatClient;
+import com.vitaezy.common.ai.client.ProviderEntry;
+import com.vitaezy.common.ai.metrics.AiProviderMetrics;
+
 @ExtendWith(MockitoExtension.class)
 class SkillSuggesterServiceTest {
 
@@ -31,7 +35,13 @@ class SkillSuggesterServiceTest {
 
     @BeforeEach
     void setUp() {
-        skillSuggesterService = new SkillSuggesterService(chatClient);
+        FallbackChatClient aiClient = new FallbackChatClient(
+                "skill-suggester",
+                List.of(new ProviderEntry("test", chatClient)),
+                false,
+                new AiProviderMetrics()
+        );
+        skillSuggesterService = new SkillSuggesterService(aiClient);
         ReflectionTestUtils.setField(
                 skillSuggesterService,
                 "skillSuggesterPrompt",

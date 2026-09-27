@@ -1,9 +1,10 @@
 package com.vitaezy.cvparser;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.vitaezy.cvparser.config.AiProperties;
+import com.vitaezy.common.ai.client.FallbackChatClient;
+import com.vitaezy.common.ai.client.ProviderEntry;
+import com.vitaezy.common.ai.metrics.AiProviderMetrics;
 import com.vitaezy.cvparser.dto.CvParsedResult;
-import com.vitaezy.cvparser.exception.CvParsingException;
 import com.vitaezy.cvparser.service.CvParserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,6 +19,7 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -30,15 +32,25 @@ class CvParserServiceTest {
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private ChatClient chatClient;
 
+    @Mock(answer = Answers.RETURNS_DEEP_STUBS)
+    private ChatClient fallbackChatClient;
+
     private ObjectMapper objectMapper;
-    private AiProperties aiProperties;
     private CvParserService cvParserService;
 
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        aiProperties = new AiProperties("gemini", "gemini-1.5-flash", 0.1, 4096, 2, 0L);
-        cvParserService = new CvParserService(chatClient, aiProperties, objectMapper);
+        FallbackChatClient aiClient = new FallbackChatClient(
+                "cv-parser",
+                List.of(
+                        new ProviderEntry("primary", chatClient),
+                        new ProviderEntry("fallback", fallbackChatClient)
+                ),
+                false,
+                new AiProviderMetrics()
+        );
+        cvParserService = new CvParserService(aiClient, objectMapper);
         ReflectionTestUtils.setField(
                 cvParserService,
                 "systemPromptResource",
@@ -109,7 +121,7 @@ class CvParserServiceTest {
     }
 
     @Test
-    @DisplayName("parseRawText - Retries on 429 quota exception and succeeds on next attempt")
+    @DisplayName("parseRawText - Falls back on 429 quota exception and succeeds on next provider")
     void parseRawText_RetriesOnRateLimitExceptionAndEventuallySucceeds() {
         String jsonResponse = """
             {
@@ -126,7 +138,8 @@ class CvParserServiceTest {
             """;
 
         when(chatClient.prompt(any(Prompt.class)).call().content())
-                .thenThrow(new RuntimeException("429 RESOURCE_EXHAUSTED - Quota exceeded"))
+                .thenThrow(new RuntimeException("429 RESOURCE_EXHAUSTED - Quota exceeded"));
+        when(fallbackChatClient.prompt(any(Prompt.class)).call().content())
                 .thenReturn(jsonResponse);
 
         CvParsedResult result = cvParserService.parseRawText("Le Van C, DevOps Engineer");
