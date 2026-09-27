@@ -111,4 +111,20 @@ class AiErrorClassifierTest {
         Exception ex = new RuntimeException((String) null);
         assertFalse(AiErrorClassifier.isProviderError(ex));
     }
+
+    @Test
+    @DisplayName("IllegalArgumentException containing number 500 should NOT be classified as provider error")
+    void illegalArgumentWithNumber500IsNotProviderError() {
+        Exception ex = new IllegalArgumentException("Salary must be at least 500 USD per month");
+        assertFalse(AiErrorClassifier.isProviderError(ex));
+    }
+
+    @Test
+    @DisplayName("RestClientResponseException with 500 status should be classified as provider error")
+    void restClientResponseExceptionWith500IsProviderError() {
+        org.springframework.web.client.HttpServerErrorException ex =
+                new org.springframework.web.client.HttpServerErrorException(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR);
+        assertTrue(AiErrorClassifier.isProviderError(ex));
+    }
 }
+

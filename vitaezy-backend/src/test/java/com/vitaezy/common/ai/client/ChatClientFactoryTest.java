@@ -128,4 +128,16 @@ class ChatClientFactoryTest {
         FallbackChatClient client = factory.createFallbackClient("default", config, metrics);
         assertEquals(1, client.getChainSize());
     }
+
+    @Test
+    @DisplayName("createForProvider caches and returns same ChatClient instance for same provider")
+    void cachesChatClientPerProvider() {
+        AiProviderProperties props = new AiProviderProperties(
+                "https://example.com", "key", "model", 0.1, 4096, true);
+
+        var client1 = factory.createForProvider("gemini", props);
+        var client2 = factory.createForProvider("gemini", props);
+
+        org.junit.jupiter.api.Assertions.assertSame(client1, client2);
+    }
 }

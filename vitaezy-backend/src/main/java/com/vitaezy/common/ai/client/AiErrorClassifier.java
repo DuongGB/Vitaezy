@@ -3,8 +3,10 @@ package com.vitaezy.common.ai.client;
 import java.io.IOException;
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
+import java.util.regex.Pattern;
 
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
  * Utility class that classifies exceptions to determine whether they qualify
@@ -14,6 +16,9 @@ import org.springframework.web.client.RestClientException;
  * Client errors (400, 401, 403) and application-level errors do not.</p>
  */
 public final class AiErrorClassifier {
+
+    private static final Pattern STATUS_429 = Pattern.compile(".*\\b429\\b.*");
+    private static final Pattern STATUS_5XX = Pattern.compile(".*\\b50[0234]\\b.*");
 
     private AiErrorClassifier() {
         // Utility class — no instantiation
@@ -27,23 +32,45 @@ public final class AiErrorClassifier {
      * @return true if fallback should be attempted
      */
     public static boolean isProviderError(Exception e) {
+        // 1. Direct status code check on RestClientResponseException in the exception chain
+        Throwable current = e;
+        while (current != null) {
+            if (current instanceof RestClientResponseException rcre) {
+                int status = rcre.getStatusCode().value();
+                if (status == 429 || (status >= 500 && status < 600)) {
+                    return true;
+                }
+            }
+            if (current instanceof SocketTimeoutException || current instanceof ConnectException) {
+                return true;
+            }
+            current = current.getCause();
+        }
+
+        // 2. Client-side exceptions without HTTP causes should not trigger fallback
+        if (e instanceof IllegalArgumentException
+                || e instanceof NullPointerException
+                || e instanceof IllegalStateException) {
+            return false;
+        }
+
         String message = extractFullMessage(e);
 
         // HTTP 429 — rate limit / quota exhausted
-        if (containsAny(message, "429", "resource_exhausted", "quota", "rate_limit", "rate limit")) {
+        if (containsAny(message, "resource_exhausted", "quota", "rate_limit", "rate limit")
+                || STATUS_429.matcher(message).matches()) {
             return true;
         }
 
         // HTTP 5xx — server-side errors
-        if (containsAny(message, "500", "502", "503", "504",
-                "internal server error", "bad gateway", "service unavailable", "gateway timeout")) {
+        if (containsAny(message, "internal server error", "bad gateway",
+                "service unavailable", "gateway timeout")
+                || STATUS_5XX.matcher(message).matches()) {
             return true;
         }
 
         // Connection / timeout errors
-        if (e instanceof SocketTimeoutException
-                || e instanceof ConnectException
-                || containsAny(message, "timed out", "connection refused", "connection reset")) {
+        if (containsAny(message, "timed out", "connection refused", "connection reset")) {
             return true;
         }
 

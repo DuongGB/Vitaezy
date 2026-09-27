@@ -91,6 +91,11 @@ public class FallbackChatClient {
                     log.error("[{}] Provider '{}' failed with non-fallback error: {}",
                             chainName, entry.name(), errorMsg);
                     throw e;
+                } else if (!fallbackOnAllErrors && !AiErrorClassifier.isProviderError(e)) {
+                    // Non-qualifying error on the last provider — throw original error rather than masking as exhausted
+                    log.error("[{}] Last provider '{}' failed with non-fallback error: {}",
+                            chainName, entry.name(), errorMsg);
+                    throw e;
                 } else {
                     // Last provider failed
                     log.error("[{}] All providers exhausted. Last provider '{}' failed: {}",

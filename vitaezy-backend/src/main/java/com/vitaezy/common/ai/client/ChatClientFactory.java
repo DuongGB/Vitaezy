@@ -22,26 +22,32 @@ import java.util.List;
 @Slf4j
 public class ChatClientFactory {
 
+    private final java.util.concurrent.ConcurrentHashMap<String, ChatClient> providerClients =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     /**
-     * Creates a ChatClient configured for a specific AI provider.
+     * Creates or retrieves a cached ChatClient configured for a specific AI provider.
+     * Reuses underlying HTTP connection pools across different fallback chains.
      *
      * @param providerName human-readable provider name (for logging)
      * @param props        the provider's configuration properties
      * @return a configured ChatClient instance
      */
     public ChatClient createForProvider(String providerName, AiProviderProperties props) {
-        log.info("Creating ChatClient for provider '{}' (model: {}, baseUrl: {})",
-                providerName, props.model(), props.baseUrl());
+        return providerClients.computeIfAbsent(providerName, name -> {
+            log.info("Creating ChatClient for provider '{}' (model: {}, baseUrl: {})",
+                    name, props.model(), props.baseUrl());
 
-        var openAiApi = new OpenAiApi(props.baseUrl(), props.apiKey());
+            var openAiApi = new OpenAiApi(props.baseUrl(), props.apiKey());
 
-        var chatModel = new OpenAiChatModel(openAiApi, OpenAiChatOptions.builder()
-                .withModel(props.model())
-                .withTemperature(props.temperature().floatValue())
-                .withMaxTokens(props.maxTokens())
-                .build());
+            var chatModel = new OpenAiChatModel(openAiApi, OpenAiChatOptions.builder()
+                    .withModel(props.model())
+                    .withTemperature(props.temperature().floatValue())
+                    .withMaxTokens(props.maxTokens())
+                    .build());
 
-        return ChatClient.builder(chatModel).build();
+            return ChatClient.builder(chatModel).build();
+        });
     }
 
     /**

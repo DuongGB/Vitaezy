@@ -125,6 +125,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(com.vitaezy.cvparser.exception.CvParsingException.class)
     public ProblemDetail handleCvParsingException(com.vitaezy.cvparser.exception.CvParsingException ex) {
+        if (ex.getCause() instanceof AiProviderExhaustedException exhausted) {
+            return handleAiProviderExhausted(exhausted);
+        }
+
         Throwable cause = ex.getCause();
         String fullMsg = (cause != null && cause.getMessage() != null) ? cause.getMessage() : (ex.getMessage() != null ? ex.getMessage() : "");
 

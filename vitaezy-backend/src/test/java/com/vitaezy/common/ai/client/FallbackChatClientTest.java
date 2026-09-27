@@ -166,7 +166,7 @@ class FallbackChatClientTest {
     }
 
     @Test
-    @DisplayName("Single provider fails — throws original exception, not AiProviderExhaustedException for non-provider errors")
+    @DisplayName("Single provider fails with non-provider error — throws original exception")
     void singleProviderFailsWithNonProviderError() {
         ChatClient only = mock(ChatClient.class);
 
@@ -177,10 +177,48 @@ class FallbackChatClientTest {
                 metrics
         );
 
-        // For a single provider with provider error, it should throw AiProviderExhaustedException
+        assertThrows(IllegalArgumentException.class, () ->
+                client.call(c -> { throw new IllegalArgumentException("invalid argument"); })
+        );
+    }
+
+    @Test
+    @DisplayName("Single provider fails with provider error — throws AiProviderExhaustedException")
+    void singleProviderFailsWithProviderError() {
+        ChatClient only = mock(ChatClient.class);
+
+        FallbackChatClient client = new FallbackChatClient(
+                "single",
+                List.of(new ProviderEntry("only", only)),
+                false,
+                metrics
+        );
+
         assertThrows(AiProviderExhaustedException.class, () ->
                 client.call(c -> { throw new RuntimeException("503 Service Unavailable"); })
         );
+    }
+
+    @Test
+    @DisplayName("Last provider fails with non-provider error after fallback — throws original exception")
+    void lastProviderFailsWithNonProviderError() {
+        ChatClient p1 = mock(ChatClient.class);
+        ChatClient p2 = mock(ChatClient.class);
+
+        FallbackChatClient client = new FallbackChatClient(
+                "chain",
+                List.of(new ProviderEntry("p1", p1), new ProviderEntry("p2", p2)),
+                false,
+                metrics
+        );
+
+        NullPointerException ex = assertThrows(NullPointerException.class, () ->
+                client.call(c -> {
+                    if (c == p1) throw new RuntimeException("429 Too Many Requests");
+                    throw new NullPointerException("NPE on last provider");
+                })
+        );
+        assertEquals("NPE on last provider", ex.getMessage());
     }
 
     @Test

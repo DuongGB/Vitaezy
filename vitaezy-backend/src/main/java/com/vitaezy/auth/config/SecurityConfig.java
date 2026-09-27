@@ -69,6 +69,7 @@ public class SecurityConfig {
                                 "/oauth2/**",
                                 "/login/oauth2/**",
                                 "/actuator/health",
+                                "/actuator/ai-providers",
                                 "/api/v1/templates/**",
                                 "/api/v1/p/**",
                                 "/api/v1/ai/rewrite",
