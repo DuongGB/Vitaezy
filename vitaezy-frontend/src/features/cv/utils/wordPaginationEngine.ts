@@ -91,26 +91,27 @@ const estimateItemHeight = (
       
       const compLines = isSidebar ? countTextLines(item.company || '', charsPerLine) : 1;
       const companyHeight = Math.round(18 * fontScale) * compLines;
-      const baseHeight = headerRowHeight + companyHeight + 4;
+      const baseHeight = headerRowHeight + companyHeight + 6;
 
       const desc = item.description || '';
       const descLines = countTextLines(desc, charsPerLine);
-      const descLineHeight = Math.round(20 * lineHeightScale * fontScale);
-      const descHeight = descLines * descLineHeight;
+      const descLineHeight = Math.round(23 * lineHeightScale * fontScale);
+      const descHeight = descLines > 0 ? (descLines * descLineHeight + 6) : 0;
 
       return baseHeight + descHeight + itemGap;
     }
     case 'PROJECT': {
-      // Title row (~22-24px) + Role/Link row (~18-20px) + desc + itemGap
+      // In single column: Title & Role/Link share same flex row (~24px)
+      // In sidebar: They stack vertically
       const titleLines = countTextLines(item.title || '', charsPerLine);
       const titleRowHeight = Math.round(22 * fontScale) * titleLines;
       const roleLines = isSidebar ? countTextLines(item.role || '', charsPerLine) : 1;
-      const roleRowHeight = Math.round(18 * fontScale) * roleLines;
-      const baseHeight = titleRowHeight + (isSidebar ? roleRowHeight + 4 : 4);
+      const roleRowHeight = isSidebar ? Math.round(18 * fontScale) * roleLines : 0;
+      const baseHeight = isSidebar ? (titleRowHeight + roleRowHeight + 4) : Math.round(24 * fontScale) + 4;
       const desc = item.description || '';
       const descLines = countTextLines(desc, charsPerLine);
-      const descLineHeight = Math.round(20 * lineHeightScale * fontScale);
-      const descHeight = descLines * descLineHeight;
+      const descLineHeight = Math.round(23 * lineHeightScale * fontScale);
+      const descHeight = descLines > 0 ? (descLines * descLineHeight + 6) : 0;
 
       return baseHeight + descHeight + itemGap;
     }
@@ -129,7 +130,7 @@ const estimateItemHeight = (
       // Degree & Year (Row 1) + Institution & Score (Row 2)
       const row1 = isSidebar ? (degreeHeight + yearHeight + 2) : Math.max(degreeHeight, yearHeight);
       const row2 = isSidebar ? (instHeight + (hasScore ? scoreHeight + 2 : 0)) : Math.max(instHeight, scoreHeight);
-      return row1 + row2 + 4 + itemGap;
+      return row1 + row2 + 6 + itemGap;
     }
     case 'SKILL': {
       // Category + ": " + cleanDesc
@@ -180,16 +181,16 @@ export const computeWordPages = (
   const sideMargin = options?.docMargins === 'narrow' ? 48 : options?.docMargins === 'wide' ? 96 : 72;
 
   // Real usable height inside A4 sheet padding (A4 = 1123px)
-  // Reserves an exact 28px safety gap (guaranteeing content fills naturally without touching or crossing crop marks or bottom margin)
-  const SAFETY_MARGIN_GAP = 28;
+  // Reserves an exact 16px safety gap (guaranteeing content fills naturally without touching or crossing crop marks or bottom margin)
+  const SAFETY_MARGIN_GAP = 16;
   const USABLE_PAGE_HEIGHT = Math.max(500, A4_PAGE_HEIGHT_PX - topMargin - bottomMargin - SAFETY_MARGIN_GAP);
 
   // Usable content width (A4 = 794px)
   const usableWidth = Math.max(400, A4_PAGE_WIDTH_PX - (2 * sideMargin));
 
   // Compute realistic characters per line based on width and font scale
-  // Single column: ~650px width holds ~105 - 110 chars per line at 11pt Plus Jakarta Sans (~6.0px/char)
-  const singleColCharsPerLine = Math.round(usableWidth / (6.0 * fontScale));
+  // Single column: ~650px width holds ~90-95 chars per line at 11pt Plus Jakarta Sans (~7.0px/char)
+  const singleColCharsPerLine = Math.round(usableWidth / (7.0 * fontScale));
 
   // Dynamic width distribution for two-column layout
   const colRatio = options?.docColumnRatio || '35-65';
@@ -198,12 +199,12 @@ export const computeWordPages = (
 
   // Two column main & sidebar: dynamically scaled based on layout ratio and real DOM padding
   const mainEffectiveWidth = (usableWidth * mainWidthPct) - 24;
-  const twoColMainCharsPerLine = Math.max(35, Math.round(mainEffectiveWidth / (6.0 * fontScale)));
+  const twoColMainCharsPerLine = Math.max(35, Math.round(mainEffectiveWidth / (6.8 * fontScale)));
 
   const sidebarEffectiveWidth = Math.max(150, (usableWidth * sidebarWidthPct) - 16);
-  const twoColSidebarCharsPerLine = Math.max(22, Math.round(sidebarEffectiveWidth / (7.5 * fontScale)));
+  const twoColSidebarCharsPerLine = Math.max(22, Math.round(sidebarEffectiveWidth / (7.8 * fontScale)));
 
-  // Realistic Header height calibrated directly against DOM (rendered header is ~285 - 310px with avatar)
+  // Realistic Header height calibrated directly against DOM
   const hasAvatar = Boolean(personalInfo.avatarUrl);
   let rightColumnHeight = 26 + 18;
   const contactLinesCount = [
@@ -213,7 +214,7 @@ export const computeWordPages = (
     personalInfo.github ? 1 : 0,
     personalInfo.location ? 1 : 0,
   ].reduce((a, b) => a + b, 0) || 1;
-  rightColumnHeight += contactLinesCount * 17;
+  rightColumnHeight += contactLinesCount * 18;
 
   const topHeaderHeight = Math.max(hasAvatar ? 154 : 0, rightColumnHeight) * fontScale;
 
@@ -223,17 +224,16 @@ export const computeWordPages = (
   let headerHeight = Math.round(topHeaderHeight + dividerHeight);
 
   // SUMMARY Section: Heading "SUMMARY" (~18px) + summary text lines + divider 2
-  if (personalInfo.summary) {
+  const hasSummary = Boolean(personalInfo.summary?.trim());
+  if (hasSummary) {
     const summaryChars = singleColCharsPerLine;
     const summaryLines = countTextLines(personalInfo.summary, summaryChars);
-    const summaryHeight = Math.round((18 + summaryLines * 20 * lineHeightScale) * fontScale);
+    const summaryHeight = Math.round((20 + summaryLines * 23 * lineHeightScale) * fontScale + 8);
     headerHeight += summaryHeight + dividerHeight;
-  } else {
-    headerHeight += (dividerHeight / 2);
   }
 
   // Header bottom padding & margin (pb-2 = 8px + mb-3 = 12px -> 20px total)
-  headerHeight += Math.round(20 * fontScale);
+  headerHeight += Math.round(16 * fontScale);
 
   // Section title & container metrics
   const TITLE_HEIGHT = Math.round(34 * fontScale); // Title input + icon + border-b + margins

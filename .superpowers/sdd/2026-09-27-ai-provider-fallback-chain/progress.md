@@ -21,3 +21,11 @@ Final review: self-review (no subagent tool)
 - Review Focus 5 (Spring AI 1.0.0-M2 compatibility): Verified by AiContextLoadTest and full test suite
 - Coding Standards: AGENTS.md strictly followed (Java 21 records, constructor injection, Javadoc, English comments)
 - All 5 tasks complete, 100% green test suite.
+
+Review Fix Pass (commit 84d6fd7):
+- Fixed: FallbackChatClient rethrows non-provider errors on last provider (test: FallbackChatClientTest.singleProviderFailsWithNonProviderError, lastProviderFailsWithNonProviderError)
+- Fixed: AiErrorClassifier status code pattern + RestClientResponseException check (test: AiErrorClassifierTest.illegalArgumentWithNumber500IsNotProviderError)
+- Optimized: ChatClientFactory pools ChatClient instances per provider (test: ChatClientFactoryTest.cachesChatClientPerProvider)
+- Fixed: GlobalExceptionHandler unwraps AiProviderExhaustedException from CvParsingException
+- Fixed: SecurityConfig permits /actuator/ai-providers
+- Full suite test: ./gradlew test -> 100% pass.

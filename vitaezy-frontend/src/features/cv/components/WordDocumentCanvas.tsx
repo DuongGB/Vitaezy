@@ -1166,15 +1166,17 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <div className="pt-1.5 no-print">
-                <button
-                  type="button"
-                  onClick={() => handleAddItem(idx)}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>{t('canvas.addExperienceItem', 'Thêm kinh nghiệm làm việc')}</span>
-                </button>
+              <div className="h-0 relative no-print overflow-visible">
+                <div className="absolute top-1 left-0 z-20 opacity-0 group-hover/section:opacity-100 transition-opacity">
+                  <button
+                    type="button"
+                    onClick={() => handleAddItem(idx)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>{t('canvas.addExperienceItem', 'Thêm kinh nghiệm làm việc')}</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -1239,15 +1241,17 @@ export const WordDocumentCanvas: React.FC = () => {
             </ul>
 
             {isLastChunk && (
-              <div className="pt-1.5 no-print">
-                <button
-                  type="button"
-                  onClick={() => handleAddItem(idx)}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>{t('canvas.addSkillItem', 'Thêm nhóm kỹ năng')}</span>
-                </button>
+              <div className="h-0 relative no-print overflow-visible">
+                <div className="absolute top-1 left-0 z-20 opacity-0 group-hover/section:opacity-100 transition-opacity">
+                  <button
+                    type="button"
+                    onClick={() => handleAddItem(idx)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>{t('canvas.addSkillItem', 'Thêm nhóm kỹ năng')}</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -1292,15 +1296,17 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <div className="pt-1.5 no-print">
-                <button
-                  type="button"
-                  onClick={() => handleAddItem(idx)}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>{t('canvas.addEducationItem', 'Thêm học vấn')}</span>
-                </button>
+              <div className="h-0 relative no-print overflow-visible">
+                <div className="absolute top-1 left-0 z-20 opacity-0 group-hover/section:opacity-100 transition-opacity">
+                  <button
+                    type="button"
+                    onClick={() => handleAddItem(idx)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>{t('canvas.addEducationItem', 'Thêm học vấn')}</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -1340,15 +1346,17 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <div className="pt-1.5 no-print">
-                <button
-                  type="button"
-                  onClick={() => handleAddItem(idx)}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>{t('canvas.addProjectItem', 'Thêm dự án')}</span>
-                </button>
+              <div className="h-0 relative no-print overflow-visible">
+                <div className="absolute top-1 left-0 z-20 opacity-0 group-hover/section:opacity-100 transition-opacity">
+                  <button
+                    type="button"
+                    onClick={() => handleAddItem(idx)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>{t('canvas.addProjectItem', 'Thêm dự án')}</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -1385,15 +1393,17 @@ export const WordDocumentCanvas: React.FC = () => {
               </div>
             ))}
             {isLastChunk && (
-              <div className="pt-1.5 no-print">
-                <button
-                  type="button"
-                  onClick={() => handleAddItem(idx)}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 opacity-0 group-hover/section:opacity-100 transition-all z-20 cursor-pointer"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>{t('canvas.addCustomItem', 'Thêm mục mới')}</span>
-                </button>
+              <div className="h-0 relative no-print overflow-visible">
+                <div className="absolute top-1 left-0 z-20 opacity-0 group-hover/section:opacity-100 transition-opacity">
+                  <button
+                    type="button"
+                    onClick={() => handleAddItem(idx)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 bg-white/95 border border-blue-200/80 rounded-full px-2.5 py-0.5 shadow-2xs hover:bg-blue-50 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>{t('canvas.addCustomItem', 'Thêm mục mới')}</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -1713,7 +1723,7 @@ export const WordDocumentCanvas: React.FC = () => {
             <div 
               key={`word-page-${page.pageNumber}`}
               id={isFirstPage ? 'word-a4-sheet' : undefined}
-              className={`word-page-sheet doc-size-${docFontSize || '11pt'} bg-white text-[#111111] shadow-[0_4px_24px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)] rounded-xs transition-all relative ${fontClass} ${alignClass} mb-8 last:mb-0 print:mb-0 print:shadow-none print:border-none print:m-0 flex flex-col overflow-visible print:overflow-hidden`}
+              className={`word-page-sheet doc-size-${docFontSize || '11pt'} bg-white text-[#111111] shadow-[0_4px_24px_rgba(0,0,0,0.08),0_1px_4px_rgba(0,0,0,0.04)] rounded-xs transition-all relative ${fontClass} ${alignClass} mb-8 last:mb-0 print:mb-0 print:shadow-none print:border-none print:m-0 flex flex-col overflow-hidden`}
               style={{
                 width: '794px', // Standard 210mm at 96 DPI
                 minHeight: `${A4_PAGE_HEIGHT_PX}px`,
@@ -1888,7 +1898,7 @@ export const WordDocumentCanvas: React.FC = () => {
                     />
 
                     {/* SUMMARY Section */}
-                    <div className="space-y-1">
+                    <div className={`space-y-1 ${!personalInfo.summary?.trim() ? 'print:hidden' : ''}`}>
                       <div 
                         className="font-extrabold text-xs sm:text-sm tracking-wider uppercase"
                         style={{ color: headerBorderColor || '#111111' }}
@@ -1906,11 +1916,13 @@ export const WordDocumentCanvas: React.FC = () => {
                       />
                     </div>
 
-                    {/* Divider 2: Separates SUMMARY from Next Sections */}
-                    <div 
-                      className={`border-b ${headerDividerClass} transition-colors`}
-                      style={headerBorderCustomStyle}
-                    />
+                    {/* Divider 2: Separates SUMMARY from Next Sections (only shown when summary is present) */}
+                    {Boolean(personalInfo.summary?.trim()) && (
+                      <div 
+                        className={`border-b ${headerDividerClass} transition-colors`}
+                        style={headerBorderCustomStyle}
+                      />
+                    )}
                   </div>
                 )}
 
