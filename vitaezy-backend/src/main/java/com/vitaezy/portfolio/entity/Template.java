@@ -32,6 +32,12 @@ public class Template {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "name_vi", length = 100)
+    private String nameVi;
+
+    @Column(name = "description_vi", columnDefinition = "TEXT")
+    private String descriptionVi;
+
     @Column(name = "thumbnail_url", length = 512)
     private String thumbnailUrl;
 

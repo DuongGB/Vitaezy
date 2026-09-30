@@ -9,8 +9,10 @@ import java.util.UUID;
 public record TemplateDto(
         UUID id,
         String name,
+        String nameVi,
         TemplateCategory category,
         String description,
+        String descriptionVi,
         String thumbnailUrl,
         Map<String, Object> layoutConfig,
         boolean isDefault
@@ -20,8 +22,10 @@ public record TemplateDto(
         return new TemplateDto(
                 template.getId(),
                 template.getName(),
+                template.getNameVi(),
                 template.getCategory(),
                 template.getDescription(),
+                template.getDescriptionVi(),
                 template.getThumbnailUrl(),
                 template.getLayoutConfig(),
                 template.isDefault()
