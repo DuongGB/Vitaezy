@@ -25,6 +25,7 @@ interface PortfolioLivePreviewProps {
   targetPosition?: string;
   slug?: string;
   onOpenLiveTab?: () => void;
+  onThemeChange?: (updatedTheme: Partial<ThemeConfig>) => void;
 }
 
 const PortfolioLivePreviewComponent: React.FC<PortfolioLivePreviewProps> = ({
@@ -37,10 +38,22 @@ const PortfolioLivePreviewComponent: React.FC<PortfolioLivePreviewProps> = ({
   targetPosition,
   slug,
   onOpenLiveTab,
+  onThemeChange,
 }) => {
   const { t } = useTranslation();
   const [deviceMode, setDeviceMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [zoomLevel, setZoomLevel] = useState<number>(100);
+
+  const handleUpdateCustomText = (key: string, value: string) => {
+    if (onThemeChange) {
+      onThemeChange({
+        customTexts: {
+          ...(themeConfig.customTexts || {}),
+          [key]: value,
+        },
+      });
+    }
+  };
 
   const displayUrl = slug ? `vitaezy.com/p/${slug}` : 'vitaezy.com/p/preview';
 
@@ -221,6 +234,8 @@ const PortfolioLivePreviewComponent: React.FC<PortfolioLivePreviewProps> = ({
                     cvTitle={cvTitle}
                     targetPosition={targetPosition}
                     deviceMode="desktop"
+                    isEditable={true}
+                    onUpdateCustomText={handleUpdateCustomText}
                   />
                 </IFramePreview>
               </div>
@@ -258,6 +273,8 @@ const PortfolioLivePreviewComponent: React.FC<PortfolioLivePreviewProps> = ({
                       cvTitle={cvTitle}
                       targetPosition={targetPosition}
                       deviceMode="tablet"
+                      isEditable={true}
+                      onUpdateCustomText={handleUpdateCustomText}
                     />
                   </IFramePreview>
                 </div>
@@ -299,6 +316,8 @@ const PortfolioLivePreviewComponent: React.FC<PortfolioLivePreviewProps> = ({
                       cvTitle={cvTitle}
                       targetPosition={targetPosition}
                       deviceMode="mobile"
+                      isEditable={true}
+                      onUpdateCustomText={handleUpdateCustomText}
                     />
                   </IFramePreview>
                 </div>

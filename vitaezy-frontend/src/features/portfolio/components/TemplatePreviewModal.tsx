@@ -23,7 +23,7 @@ interface TemplatePreviewModalProps {
   isOpen: boolean;
   template: Template | null;
   onClose: () => void;
-  onUseTemplate: (templateId: string, template?: Template) => void;
+  onUseTemplate: (templateId: string, template?: Template, lang?: 'vi' | 'en') => void;
 }
 
 export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
@@ -32,10 +32,21 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
   onClose,
   onUseTemplate,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { isAuthenticated } = useAuth();
+  const initialLang = (i18n.language?.startsWith('en') ? 'en' : 'vi') as 'vi' | 'en';
+  const [sampleLang, setSampleLang] = useState<'vi' | 'en'>(initialLang);
   const [deviceMode, setDeviceMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [selectedUserCvId, setSelectedUserCvId] = useState<string>(''); // '' means using sample data
+
+  // Sync initial language when global language changes
+  useEffect(() => {
+    if (i18n.language?.startsWith('en')) {
+      setSampleLang('en');
+    } else {
+      setSampleLang('vi');
+    }
+  }, [i18n.language]);
 
   // Fetch list of user's CVs if authenticated
   const { cvs } = useCvList();
@@ -71,14 +82,14 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
 
   if (!isOpen || !template) return null;
 
-  const sampleData = getTemplateSampleData(template);
+  const sampleData = getTemplateSampleData(template, sampleLang);
 
   // Compute actual sections and metadata to render
   let renderSections: Section[] = sampleData.sections;
   let renderUserName: string = sampleData.userName;
   let renderUserAvatar: string | null = sampleData.userAvatar;
   let renderCvTitle: string = sampleData.cvTitle;
-  let renderTargetPosition: string = sampleData.cvTitle;
+  let renderTargetPosition: string = sampleData.targetPosition;
 
   if (selectedUserCvId && userCvDetail?.data) {
     const cvData = userCvDetail.data;
@@ -126,6 +137,9 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
   const isDarkMode = Boolean(template.layoutConfig?.darkMode);
   const layoutType = (template.layoutConfig?.layout as string) || (template.layoutConfig?.type as string) || 'single-column';
 
+  const displayedName = sampleLang === 'vi' ? (template.nameVi || template.name) : template.name;
+  const displayedDesc = sampleLang === 'vi' ? (template.descriptionVi || template.description) : template.description;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-0 md:p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
       <div className="bg-[#F8F9FA] w-full h-full md:rounded-2xl md:border md:border-[#EAEAEA] shadow-2xl flex flex-col overflow-hidden max-w-7xl max-h-[100dvh] md:max-h-[95vh]">
@@ -138,7 +152,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-serif font-bold text-base sm:text-lg text-[#111111] tracking-tight">
-                  {template.name}
+                  {displayedName}
                 </h2>
                 <span className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border ${getCategoryBadgeClass(template.category)}`}>
                   {template.category}
@@ -153,54 +167,89 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
                 </span>
               </div>
               <p className="text-xs text-[#787774] line-clamp-1 mt-0.5 max-w-md hidden sm:block">
-                {template.description}
+                {displayedDesc}
               </p>
             </div>
           </div>
 
-          {/* Center: Device Switcher */}
-          <div className="flex items-center gap-1 bg-[#F7F6F3] p-1 rounded-xl border border-[#EAEAEA]">
-            <button
-              type="button"
-              onClick={() => setDeviceMode('desktop')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                deviceMode === 'desktop'
-                  ? 'bg-white text-[#111111] shadow-xs font-semibold'
-                  : 'text-[#787774] hover:text-[#111111]'
-              }`}
-              title={t('portfolio.editor.deviceDesktop', 'Desktop')}
-            >
-              <Monitor size={14} />
-              <span className="hidden sm:inline">{t('portfolio.editor.deviceDesktop', 'Desktop')}</span>
-            </button>
+          {/* Center: Language Switcher & Device Switcher */}
+          <div className="flex items-center gap-2">
+            {/* Language Switcher for Sample Data */}
+            <div className="flex items-center gap-1 bg-[#F7F6F3] p-1 rounded-xl border border-[#EAEAEA]">
+              <button
+                type="button"
+                onClick={() => setSampleLang('vi')}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono transition-all ${
+                  sampleLang === 'vi'
+                    ? 'bg-white text-[#111111] shadow-xs font-bold'
+                    : 'text-[#787774] hover:text-[#111111]'
+                }`}
+                title="Bản mẫu Tiếng Việt"
+              >
+                <span>🇻🇳</span>
+                <span className="hidden sm:inline">Tiếng Việt</span>
+                <span className="sm:hidden">VI</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSampleLang('en')}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono transition-all ${
+                  sampleLang === 'en'
+                    ? 'bg-white text-[#111111] shadow-xs font-bold'
+                    : 'text-[#787774] hover:text-[#111111]'
+                }`}
+                title="English Sample Version"
+              >
+                <span>🇬🇧</span>
+                <span className="hidden sm:inline">English</span>
+                <span className="sm:hidden">EN</span>
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setDeviceMode('tablet')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                deviceMode === 'tablet'
-                  ? 'bg-white text-[#111111] shadow-xs font-semibold'
-                  : 'text-[#787774] hover:text-[#111111]'
-              }`}
-              title={t('portfolio.editor.deviceTablet', 'Tablet (768px)')}
-            >
-              <Tablet size={14} />
-              <span className="hidden sm:inline">{t('portfolio.editor.deviceTablet', 'Tablet')}</span>
-            </button>
+            {/* Device Switcher */}
+            <div className="flex items-center gap-1 bg-[#F7F6F3] p-1 rounded-xl border border-[#EAEAEA]">
+              <button
+                type="button"
+                onClick={() => setDeviceMode('desktop')}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+                  deviceMode === 'desktop'
+                    ? 'bg-white text-[#111111] shadow-xs font-semibold'
+                    : 'text-[#787774] hover:text-[#111111]'
+                }`}
+                title={t('portfolio.editor.deviceDesktop', 'Desktop')}
+              >
+                <Monitor size={14} />
+                <span className="hidden md:inline">{t('portfolio.editor.deviceDesktop', 'Desktop')}</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setDeviceMode('mobile')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                deviceMode === 'mobile'
-                  ? 'bg-white text-[#111111] shadow-xs font-semibold'
-                  : 'text-[#787774] hover:text-[#111111]'
-              }`}
-              title={t('portfolio.editor.deviceMobile', 'Mobile (375px)')}
-            >
-              <Smartphone size={14} />
-              <span className="hidden sm:inline">{t('portfolio.editor.deviceMobile', 'Mobile')}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setDeviceMode('tablet')}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+                  deviceMode === 'tablet'
+                    ? 'bg-white text-[#111111] shadow-xs font-semibold'
+                    : 'text-[#787774] hover:text-[#111111]'
+                }`}
+                title={t('portfolio.editor.deviceTablet', 'Tablet (768px)')}
+              >
+                <Tablet size={14} />
+                <span className="hidden md:inline">{t('portfolio.editor.deviceTablet', 'Tablet')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDeviceMode('mobile')}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+                  deviceMode === 'mobile'
+                    ? 'bg-white text-[#111111] shadow-xs font-semibold'
+                    : 'text-[#787774] hover:text-[#111111]'
+                }`}
+                title={t('portfolio.editor.deviceMobile', 'Mobile (375px)')}
+              >
+                <Smartphone size={14} />
+                <span className="hidden md:inline">{t('portfolio.editor.deviceMobile', 'Mobile')}</span>
+              </button>
+            </div>
           </div>
 
           {/* Right: Data Switcher & Actions */}
@@ -228,7 +277,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                onUseTemplate(template.id, template);
+                onUseTemplate(template.id, template, sampleLang);
                 onClose();
               }}
               className="px-4 py-2 rounded-full bg-[#111111] text-white hover:bg-[#2C2C2C] active:scale-[0.98] transition-all text-xs font-medium flex items-center gap-2 shadow-xs"
@@ -264,7 +313,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
                 <TemplateRenderer
                   sections={renderSections}
                   template={template}
-                  themeConfig={sampleData.themeConfig}
+                  themeConfig={{ ...sampleData.themeConfig, templateLang: sampleLang }}
                   userName={renderUserName}
                   userAvatar={renderUserAvatar}
                   cvTitle={renderCvTitle}
@@ -281,10 +330,16 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
           <div className="flex items-center gap-2 font-mono text-[11px]">
             <Sparkles size={12} className="text-blue-600" />
             <span>
-              {t('portfolio.editor.previewTag', 'Mẫu thiết kế độc quyền Vitaezy Studio • Tối ưu chuẩn in ấn & chia sẻ liên kết web đa nền tảng')}
+              {sampleLang === 'vi'
+                ? 'Đang xem bản mẫu Tiếng Việt • Hỗ trợ Song ngữ VI • EN tự động chuẩn ATS'
+                : 'Viewing English Sample Version • Native Dual-Language Support (VI • EN)'}
             </span>
           </div>
           <div className="hidden sm:flex items-center gap-3 font-mono text-[11px]">
+            <span className="px-2 py-0.5 rounded bg-[#F7F6F3] border border-[#EAEAEA] font-semibold text-[#111111]">
+              {sampleLang === 'vi' ? '🇻🇳 BẢN TIẾNG VIỆT' : '🇬🇧 ENGLISH VERSION'}
+            </span>
+            <span>•</span>
             <span>{t('portfolio.editor.viewMode', 'Khung xem')}: {deviceMode.toUpperCase()}</span>
             <span>•</span>
             <span>{t('portfolio.editor.escToClose', 'Nhấn ESC để đóng')}</span>

@@ -6,11 +6,12 @@ import {
   Check, 
   Globe, 
   ArrowUp, 
-  Sparkles,
   Heart
 } from 'lucide-react';
 import { GithubIcon, LinkedinIcon } from './SocialIcons';
 import { sanitizeUrl } from '../../utils/themeUtils';
+import { PortfolioEditableText } from './PortfolioEditableText';
+import { usePortfolioEditor } from '../../context/PortfolioEditorContext';
 
 export interface PortfolioFooterProps {
   candidateName: string;
@@ -34,15 +35,30 @@ export const PortfolioFooter: React.FC<PortfolioFooterProps> = ({
   isDarkMode = false,
 }) => {
   const { t } = useTranslation();
+  const { customTexts } = usePortfolioEditor();
   const [copied, setCopied] = useState(false);
+  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+    };
+  }, []);
+
+  const effectiveEmail = customTexts['contact_email'] || candidateEmail || 'contact@vitaezy.io';
+
+  const triggerCopySuccess = () => {
+    setCopied(true);
+    if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+    copyTimeoutRef.current = setTimeout(() => setCopied(false), 2500);
+  };
 
   const handleCopyEmail = () => {
-    if (!candidateEmail) return;
+    if (!effectiveEmail) return;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(candidateEmail).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2500);
+        navigator.clipboard.writeText(effectiveEmail).then(() => {
+          triggerCopySuccess();
         }).catch(() => {
           fallbackCopy();
         });
@@ -56,7 +72,7 @@ export const PortfolioFooter: React.FC<PortfolioFooterProps> = ({
 
   const fallbackCopy = () => {
     const textArea = document.createElement('textarea');
-    textArea.value = candidateEmail;
+    textArea.value = effectiveEmail;
     textArea.style.position = 'fixed';
     textArea.style.opacity = '0';
     document.body.appendChild(textArea);
@@ -64,8 +80,7 @@ export const PortfolioFooter: React.FC<PortfolioFooterProps> = ({
     textArea.select();
     try {
       document.execCommand('copy');
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      triggerCopySuccess();
     } catch (err) {
       console.error('Failed to copy', err);
     }
@@ -95,27 +110,38 @@ export const PortfolioFooter: React.FC<PortfolioFooterProps> = ({
             style={{ backgroundColor: primaryColor }}
           />
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider text-primary bg-primary/10 mb-6 font-mono">
-            <Sparkles size={12} />
-            <span>{t('portfolio.web.footerBadge', 'Cơ hội Hợp tác & Kết nối')}</span>
-          </div>
-
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4 font-heading">
-            {t('portfolio.web.footerHeading', 'Hãy cùng nhau kiến tạo những sản phẩm tuyệt vời')}
+            <PortfolioEditableText
+              textKey="footer_heading"
+              defaultVi="Hãy cùng nhau kiến tạo những sản phẩm tuyệt vời"
+              defaultEn="Let's build extraordinary products together"
+            />
           </h2>
 
-          <p className="text-base sm:text-lg opacity-80 max-w-xl mx-auto mb-8 font-sans">
-            {t('portfolio.web.footerDesc', 'Tôi luôn sẵn sàng thảo luận về các kiến trúc hệ thống mới, cơ hội cố vấn kỹ thuật hoặc gia nhập đội ngũ dẫn dắt.')}
-          </p>
+          <div className="text-base sm:text-lg opacity-80 max-w-xl mx-auto mb-8 font-sans">
+            <PortfolioEditableText
+              textKey="footer_desc"
+              defaultVi="Tôi luôn sẵn sàng thảo luận về các kiến trúc hệ thống mới, cơ hội cố vấn kỹ thuật hoặc gia nhập đội ngũ dẫn dắt."
+              defaultEn="Always open to discussing system architectures, technical advisory, or joining impactful teams."
+              as="p"
+              multiline
+            />
+          </div>
 
           {/* Action Row: Email copy & Send */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
             <div className={`w-full sm:w-auto flex-1 flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-sm font-mono ${
               isDarkMode ? 'bg-slate-950 border-slate-800 text-slate-200' : 'bg-white border-slate-200 text-slate-800'
             }`}>
-              <div className="flex items-center gap-2 truncate">
+              <div className="flex items-center gap-2 flex-1 min-w-0">
                 <Mail size={15} className="text-primary shrink-0" style={{ color: primaryColor }} />
-                <span className="truncate">{candidateEmail}</span>
+                <PortfolioEditableText
+                  textKey="contact_email"
+                  defaultVi={candidateEmail || "contact@vitaezy.io"}
+                  defaultEn={candidateEmail || "contact@vitaezy.io"}
+                  className="font-mono text-xs sm:text-sm truncate select-text"
+                  title="Nhấp để chỉnh sửa địa chỉ Email liên hệ"
+                />
               </div>
               <button
                 type="button"
@@ -129,11 +155,15 @@ export const PortfolioFooter: React.FC<PortfolioFooterProps> = ({
             </div>
 
             <a
-              href={`mailto:${candidateEmail}`}
+              href={`mailto:${effectiveEmail}`}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm text-white shadow-md transition-all hover:scale-105 active:scale-95 cursor-pointer"
               style={{ backgroundColor: primaryColor }}
             >
-              <span>{t('portfolio.web.sendEmail', 'Gửi Email')}</span>
+              <PortfolioEditableText
+                textKey="footer_btn_email"
+                defaultVi="Gửi Email"
+                defaultEn="Send Email"
+              />
             </a>
           </div>
 
@@ -198,7 +228,11 @@ export const PortfolioFooter: React.FC<PortfolioFooterProps> = ({
             onClick={scrollToTop}
             className="flex items-center gap-1.5 hover:opacity-100 hover:text-primary transition-colors cursor-pointer"
           >
-            <span>{t('portfolio.web.backToTop', 'Về đầu trang')}</span>
+            <PortfolioEditableText
+              textKey="footer_back_to_top"
+              defaultVi="Về đầu trang"
+              defaultEn="Back to top"
+            />
             <ArrowUp size={13} />
           </button>
         </div>

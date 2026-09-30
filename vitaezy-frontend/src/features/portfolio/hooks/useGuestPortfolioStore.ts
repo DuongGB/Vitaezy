@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { Section, Template, ThemeConfig } from '@/types';
+import { getTemplateSampleData } from '../utils/templateSampleData';
 
 export const defaultGuestThemeConfig: ThemeConfig = {
   primaryColor: '#2563eb',
@@ -15,6 +16,8 @@ export const defaultGuestThemeConfig: ThemeConfig = {
   customBio: '',
   customAvatarUrl: null,
   sourceType: 'SCRATCH',
+  templateLang: 'vi',
+  customTexts: {},
   customSections: [],
   sectionOrder: [],
   sectionVisibility: {},
@@ -30,7 +33,7 @@ export interface GuestPortfolioState {
   isDirty: boolean;
 
   // Actions
-  initFromTemplate: (template: Template) => void;
+  initFromTemplate: (template: Template, lang?: 'vi' | 'en') => void;
   initFromParsedCv: (parsedSections: Section[], personalInfo: any, template?: Template) => void;
   initBlankDraft: (template?: Template) => void;
   updateThemeConfig: (config: Partial<ThemeConfig>) => void;
@@ -55,15 +58,22 @@ export const useGuestPortfolioStore = create<GuestPortfolioState>()(
       isPublic: true,
       isDirty: false,
 
-      initFromTemplate: (template: Template) => {
+      initFromTemplate: (template: Template, lang: 'vi' | 'en' = 'vi') => {
+        const sampleData = getTemplateSampleData(template, lang);
         set({
           hasDraft: true,
           templateId: template.id,
           template,
           themeConfig: {
             ...defaultGuestThemeConfig,
+            ...sampleData.themeConfig,
+            templateLang: lang,
             sourceType: 'SCRATCH',
-            customSections: [],
+            customName: sampleData.userName,
+            customPosition: sampleData.targetPosition,
+            customAvatarUrl: sampleData.userAvatar,
+            customSections: sampleData.sections,
+            sectionOrder: sampleData.sections.map((s) => s.id),
           },
           isDirty: true,
         });

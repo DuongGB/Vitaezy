@@ -1,18 +1,15 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { Section } from '@/types';
 import { 
   FolderGit2, 
   ExternalLink, 
-  Sparkles, 
-  Layers, 
-  Terminal,
   ArrowUpRight
 } from 'lucide-react';
 import { GithubIcon } from './SocialIcons';
 import { FormattedDescription } from '../FormattedDescription';
 import { PortfolioArchetype } from './PortfolioHero';
 import { sanitizeUrl } from '../../utils/themeUtils';
+import { PortfolioEditableText } from './PortfolioEditableText';
 
 export interface PortfolioProjectsProps {
   section?: Section;
@@ -32,8 +29,6 @@ export const PortfolioProjects: React.FC<PortfolioProjectsProps> = ({
   isDarkMode = false,
   deviceMode = 'desktop',
 }) => {
-  const { t } = useTranslation();
-
   const rawItems = (section?.content?.items as any[]) || fallbackItems || [];
   if (rawItems.length === 0) return null;
 
@@ -71,24 +66,24 @@ export const PortfolioProjects: React.FC<PortfolioProjectsProps> = ({
     <section id="projects" className="py-16 sm:py-24 border-b border-inherit">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="mb-12 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider font-mono"
-            style={{
-              backgroundColor: isDarkMode ? 'rgba(56, 189, 248, 0.1)' : 'rgba(37, 99, 235, 0.08)',
-              color: primaryColor,
-            }}
-          >
-            {isTerminal ? <Terminal size={12} /> : isCreative ? <Sparkles size={12} /> : <Layers size={12} />}
-            <span>{section?.title || t('portfolio.web.featuredProjects', 'Dự án tiêu biểu')}</span>
-          </div>
-
+        <div className="mb-10 space-y-2">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-heading">
-            {t('portfolio.web.projectsHeading', 'Sản phẩm & Kiến trúc Thực chiến')}
+            <PortfolioEditableText
+              textKey="sec_projects_heading"
+              defaultVi={section?.title || "Dự án tiêu biểu"}
+              defaultEn={(!section?.title || /dự án|tiêu biểu|project/i.test(section.title)) ? "Featured Projects" : section.title}
+            />
           </h2>
 
-          <p className="text-base sm:text-lg opacity-75 max-w-2xl">
-            {t('portfolio.web.projectsSubheading', 'Tổng hợp các giải pháp công nghệ, hệ thống phân tán và ứng dụng tiêu biểu đã triển khai thành công.')}
-          </p>
+          <div className="text-base sm:text-lg opacity-75 max-w-2xl">
+            <PortfolioEditableText
+              textKey="sec_projects_subheading"
+              defaultVi="Tổng hợp các giải pháp công nghệ, hệ thống phân tán và ứng dụng tiêu biểu đã triển khai thành công."
+              defaultEn="A curated showcase of distributed systems, scalable applications, and engineering projects delivered with excellence."
+              as="p"
+              multiline
+            />
+          </div>
         </div>
 
         {/* Projects Grid */}

@@ -19,7 +19,8 @@ import {
 } from 'lucide-react';
 
 export const TemplateGalleryPage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isVi = !i18n.language || i18n.language.startsWith('vi');
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [selectedCategory, setSelectedCategory] = useState<TemplateCategory | ''>('');
@@ -96,7 +97,7 @@ export const TemplateGalleryPage: React.FC = () => {
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-24 gap-3">
             <LoadingSpinner size="lg" className="text-[#111111]" />
-            <p className="text-xs font-mono text-[#787774]">Đang tải danh sách mẫu thiết kế...</p>
+            <p className="text-xs font-mono text-[#787774]">{t('templates.loadingTemplates', 'Đang tải danh sách mẫu thiết kế...')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -132,9 +133,12 @@ export const TemplateGalleryPage: React.FC = () => {
                     </div>
 
                     {/* Category pill top left */}
-                    <div className="absolute top-3 left-3 z-10">
+                    <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
                       <span className={`text-[10px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-2xs ${getCategoryBadgeClass(template.category)}`}>
                         {template.category}
+                      </span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/95 text-indigo-700 border border-indigo-200 shadow-2xs font-semibold">
+                        VI • EN
                       </span>
                     </div>
 
@@ -157,15 +161,15 @@ export const TemplateGalleryPage: React.FC = () => {
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="font-serif font-bold text-xl text-[#111111] group-hover:text-blue-600 transition-colors">
-                          {template.name}
+                          {isVi ? (template.nameVi || template.name) : template.name}
                         </h3>
                         <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#F7F6F3] text-[#787774] border border-[#EAEAEA] shrink-0">
-                          {layoutType === 'two-column' ? '2 Cột' : layoutType === 'masonry' ? 'Bento' : '1 Cột'}
+                          {layoutType === 'two-column' ? t('editor.layoutTwoColumn', '2 Cột') : layoutType === 'masonry' ? 'Bento' : t('editor.layoutSingle', '1 Cột')}
                         </span>
                       </div>
 
                       <p className="text-xs text-[#787774] leading-relaxed line-clamp-2">
-                        {template.description}
+                        {isVi ? (template.descriptionVi || template.description) : template.description}
                       </p>
                     </div>
 
@@ -185,8 +189,9 @@ export const TemplateGalleryPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => {
+                          const lang = i18n.language.startsWith('en') ? 'en' : 'vi';
                           if (!isAuthenticated) {
-                            useGuestPortfolioStore.getState().initFromTemplate(template);
+                            useGuestPortfolioStore.getState().initFromTemplate(template, lang);
                             navigate('/portfolios/studio');
                             return;
                           }
@@ -194,7 +199,7 @@ export const TemplateGalleryPage: React.FC = () => {
                         }}
                         className="w-full py-2 px-3 rounded-xl bg-[#111111] text-white hover:bg-[#2C2C2C] active:scale-[0.98] transition-all text-xs font-medium flex items-center justify-center gap-1.5 shadow-xs"
                       >
-                        <span>Dùng mẫu này</span>
+                        <span>{t('templates.btnUseTemplate', 'Dùng mẫu này')}</span>
                         <ArrowUpRight size={13} />
                       </button>
                     </div>
@@ -212,7 +217,7 @@ export const TemplateGalleryPage: React.FC = () => {
                   {t('templates.empty', 'Không tìm thấy mẫu nào trong danh mục này.')}
                 </h3>
                 <p className="text-xs text-[#787774]">
-                  Vui lòng chọn danh mục khác hoặc bấm "Tất cả" để xem toàn bộ danh mục mẫu.
+                  {t('templates.emptyHint', 'Vui lòng chọn danh mục khác hoặc bấm "Tất cả" để xem toàn bộ danh mục mẫu.')}
                 </p>
               </div>
             )}
@@ -225,11 +230,12 @@ export const TemplateGalleryPage: React.FC = () => {
         isOpen={!!previewingTemplate}
         template={previewingTemplate}
         onClose={() => setPreviewingTemplate(null)}
-        onUseTemplate={(templateId, selectedTemplate) => {
+        onUseTemplate={(templateId, selectedTemplate, lang) => {
           const tpl = selectedTemplate || templates?.find((t) => t.id === templateId) || previewingTemplate;
+          const chosenLang = lang || (i18n.language.startsWith('en') ? 'en' : 'vi');
           if (!isAuthenticated) {
             if (tpl) {
-              useGuestPortfolioStore.getState().initFromTemplate(tpl);
+              useGuestPortfolioStore.getState().initFromTemplate(tpl, chosenLang);
             }
             navigate('/portfolios/studio');
             return;

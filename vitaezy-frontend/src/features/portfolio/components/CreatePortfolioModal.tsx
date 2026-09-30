@@ -12,6 +12,7 @@ import { TemplatePreviewModal } from './TemplatePreviewModal';
 import { ImportCvDropzone } from './ImportCvDropzone';
 import { useGuestPortfolioStore } from '../hooks/useGuestPortfolioStore';
 import { ParseResult } from '../hooks/usePortfolioImport';
+import { getTemplateSampleData } from '../utils/templateSampleData';
 import { 
   Eye, 
   Globe, 
@@ -22,7 +23,8 @@ import {
   RefreshCw, 
   FileText,
   UploadCloud,
-  Layers
+  Layers,
+  Languages
 } from 'lucide-react';
 import { notify } from '@/shared/lib/notify';
 
@@ -52,7 +54,7 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
   defaultCvId = '',
   defaultTemplateId = ''
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const currentUser = useAuthStore((state) => state.user);
 
@@ -64,6 +66,9 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
   const [slug, setSlug] = useState<string>('');
   const [isPublic, setIsPublic] = useState<boolean>(true);
   const [selectedCategory, setSelectedCategory] = useState<TemplateCategory | ''>('');
+  const [selectedTemplateLang, setSelectedTemplateLang] = useState<'vi' | 'en'>(() => {
+    return i18n.language.startsWith('en') ? 'en' : 'vi';
+  });
   const [previewTemplate, setPreviewTemplate] = useState<Template | null>(null);
 
   // Imported CV Data from File
@@ -184,20 +189,74 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
     }
 
     // Build themeConfig payload
-    let themeConfigPayload: any = {};
-    if (creationMode === 'import_file' && importedData) {
+    const chosenLang = selectedTemplateLang || (i18n.language.startsWith('en') ? 'en' : 'vi');
+    let themeConfigPayload: any = {
+      templateLang: chosenLang,
+    };
+
+    if (creationMode === 'existing_cv' && selectedCv) {
+      if (chosenLang === 'en') {
+        const rawSections = (selectedCv as any).sections || [];
+        const customSectionsOverride = rawSections.map((s: any) => {
+          const lower = (s.title || '').toLowerCase().trim();
+          let enTitle = s.title;
+          if (lower.includes('dự án') || lower.includes('project')) enTitle = 'Featured Projects';
+          else if (lower.includes('kinh nghiệm') || lower.includes('experience')) enTitle = 'Work Experience';
+          else if (lower.includes('kỹ năng') || lower.includes('skill')) enTitle = 'Core Capabilities';
+          else if (lower.includes('học vấn') || lower.includes('education') || lower.includes('bằng cấp')) enTitle = 'Education & Credentials';
+          return {
+            ...s,
+            title: enTitle,
+          };
+        });
+        if (customSectionsOverride.length > 0) {
+          themeConfigPayload.customSections = customSectionsOverride;
+        }
+      }
+    } else if (creationMode === 'import_file' && importedData) {
+      const finalSections = chosenLang === 'en'
+        ? importedData.sections.map((s) => {
+            const lower = (s.title || '').toLowerCase().trim();
+            let enTitle = s.title;
+            if (lower.includes('dự án') || lower.includes('project')) enTitle = 'Featured Projects';
+            else if (lower.includes('kinh nghiệm') || lower.includes('experience')) enTitle = 'Work Experience';
+            else if (lower.includes('kỹ năng') || lower.includes('skill')) enTitle = 'Core Capabilities';
+            else if (lower.includes('học vấn') || lower.includes('education') || lower.includes('bằng cấp')) enTitle = 'Education & Credentials';
+            return {
+              ...s,
+              title: enTitle,
+            };
+          })
+        : importedData.sections;
+
       themeConfigPayload = {
+        templateLang: chosenLang,
         customName: importedData.personalInfo.fullName,
         customPosition: importedData.personalInfo.targetPosition,
         customBio: importedData.personalInfo.summary,
         customAvatarUrl: importedData.personalInfo.avatarUrl,
-        customSections: importedData.sections,
+        customSections: finalSections,
         sourceType: 'CV_IMPORTED',
       };
     } else if (creationMode === 'scratch') {
-      themeConfigPayload = {
-        sourceType: 'SCRATCH',
-      };
+      if (selectedTemplate) {
+        const sample = getTemplateSampleData(selectedTemplate, chosenLang);
+        themeConfigPayload = {
+          ...sample.themeConfig,
+          templateLang: chosenLang,
+          sourceType: 'SCRATCH',
+          customName: sample.userName,
+          customPosition: sample.targetPosition,
+          customAvatarUrl: sample.userAvatar,
+          customSections: sample.sections,
+          sectionOrder: sample.sections.map((s) => s.id),
+        };
+      } else {
+        themeConfigPayload = {
+          sourceType: 'SCRATCH',
+          templateLang: chosenLang,
+        };
+      }
     }
 
     // Guest Mode fallback (if modal opened while unauthenticated)
@@ -205,7 +264,7 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
       if (creationMode === 'import_file' && importedData) {
         useGuestPortfolioStore.getState().initFromParsedCv(importedData.sections, importedData.personalInfo, selectedTemplate);
       } else if (selectedTemplate) {
-        useGuestPortfolioStore.getState().initFromTemplate(selectedTemplate);
+        useGuestPortfolioStore.getState().initFromTemplate(selectedTemplate, chosenLang);
       } else {
         useGuestPortfolioStore.getState().initBlankDraft(templates[0]);
       }
@@ -612,6 +671,54 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
                 </div>
               </div>
 
+              {/* Template Language Selector Banner */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-blue-50/70 border border-blue-200/80 shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                    <Languages size={17} />
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold text-gray-900 block">
+                      Ngôn ngữ bản mẫu áp dụng (Template Language)
+                    </span>
+                    <span className="text-[11px] text-gray-600 block">
+                      {selectedTemplateLang === 'en'
+                        ? 'Đang chọn: 🇬🇧 Bản Tiếng Anh (English) — Tiêu đề và giao diện mẫu sẽ hiển thị tiếng Anh'
+                        : 'Đang chọn: 🇻🇳 Bản Tiếng Việt — Tiêu đề và giao diện mẫu sẽ hiển thị tiếng Việt'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-blue-200 shadow-2xs self-start sm:self-auto shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTemplateLang('vi')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                      selectedTemplateLang === 'vi'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                    }`}
+                  >
+                    <span>🇻🇳</span>
+                    <span>Tiếng Việt</span>
+                    {selectedTemplateLang === 'vi' && <Check size={12} strokeWidth={3} />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTemplateLang('en')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                      selectedTemplateLang === 'en'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                    }`}
+                  >
+                    <span>🇬🇧</span>
+                    <span>English</span>
+                    {selectedTemplateLang === 'en' && <Check size={12} strokeWidth={3} />}
+                  </button>
+                </div>
+              </div>
+
               {templatesLoading ? (
                 <div className="flex-1 flex flex-col items-center justify-center py-12 text-center text-gray-400 space-y-2 min-h-[300px]">
                   <RefreshCw className="animate-spin w-6 h-6 mx-auto text-blue-600" />
@@ -661,11 +768,43 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
 
                         {/* Title & Info */}
                         <div className="p-3">
-                          <h4 className="font-bold text-xs text-gray-900 group-hover:text-blue-600 transition-colors">
-                            {tpl.name}
-                          </h4>
+                          <div className="flex items-center justify-between gap-1">
+                            <h4 className="font-bold text-xs text-gray-900 group-hover:text-blue-600 transition-colors truncate">
+                              {selectedTemplateLang === 'en' ? tpl.name : (tpl.nameVi || tpl.name)}
+                            </h4>
+                            {/* Interactive Mini Language Toggle on Card */}
+                            <div 
+                              className="flex items-center gap-0.5 bg-gray-100 p-0.5 rounded-md border border-gray-200 shrink-0"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => setSelectedTemplateLang('vi')}
+                                className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold transition-all ${
+                                  selectedTemplateLang === 'vi'
+                                    ? 'bg-blue-600 text-white shadow-2xs'
+                                    : 'text-gray-500 hover:text-gray-900'
+                                }`}
+                                title="Áp dụng bản Tiếng Việt"
+                              >
+                                VI
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedTemplateLang('en')}
+                                className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold transition-all ${
+                                  selectedTemplateLang === 'en'
+                                    ? 'bg-blue-600 text-white shadow-2xs'
+                                    : 'text-gray-500 hover:text-gray-900'
+                                }`}
+                                title="Áp dụng bản Tiếng Anh (English)"
+                              >
+                                EN
+                              </button>
+                            </div>
+                          </div>
                           <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">
-                            {tpl.description}
+                            {selectedTemplateLang === 'en' ? tpl.description : (tpl.descriptionVi || tpl.description)}
                           </p>
                         </div>
                       </div>
@@ -838,8 +977,11 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
         isOpen={!!previewTemplate}
         template={previewTemplate}
         onClose={() => setPreviewTemplate(null)}
-        onUseTemplate={(tplId) => {
+        onUseTemplate={(tplId, _tpl, lang) => {
           setSelectedTemplateId(tplId);
+          if (lang) {
+            setSelectedTemplateLang(lang);
+          }
           setPreviewTemplate(null);
         }}
       />

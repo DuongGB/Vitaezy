@@ -592,15 +592,15 @@ export const WordDocumentCanvas: React.FC = () => {
         id: `exp-${Date.now()}`,
         role: t('canvas.rolePlaceholder', 'Chức danh mới...'),
         company: t('canvas.companyPlaceholder', 'Tên công ty / Doanh nghiệp...'),
-        duration: '2023 - Hiện tại',
-        description: '• Đảm nhận vai trò then chốt và hoàn thành xuất sắc các mục tiêu.\n• Áp dụng kỹ thuật tối ưu hóa giúp nâng cao năng suất 25%.',
+        duration: t('canvas.durationDefault', '2023 - Hiện tại'),
+        description: t('canvas.experienceDescDefault', '• Đảm nhận vai trò then chốt và hoàn thành xuất sắc các mục tiêu.\n• Áp dụng kỹ thuật tối ưu hóa giúp nâng cao năng suất 25%.'),
       });
     } else if (sec.type === 'SKILL') {
       items.push({
         id: `sk-${Date.now()}`,
         name: t('canvas.newSkillCategory', 'Kỹ năng mới'),
         category: t('canvas.newSkillCategory', 'Kỹ năng mới'),
-        description: 'Chi tiết kỹ năng, công nghệ...',
+        description: t('canvas.skillDescDefault', 'Chi tiết kỹ năng, công nghệ...'),
         level: 'Advanced',
       });
     } else if (sec.type === 'EDUCATION') {
@@ -617,7 +617,7 @@ export const WordDocumentCanvas: React.FC = () => {
         title: t('canvas.projectTitlePlaceholder', 'Tên dự án tiêu biểu...'),
         role: t('canvas.projectRolePlaceholder', 'Trưởng nhóm / Thành viên chính'),
         link: 'https://github.com',
-        description: 'Phát triển kiến trúc hệ thống, tích hợp các module tự động hóa và tối ưu trải nghiệm người dùng.',
+        description: t('canvas.projectDescDefault', 'Phát triển kiến trúc hệ thống, tích hợp các module tự động hóa và tối ưu trải nghiệm người dùng.'),
       });
     } else if (sec.type === 'CERTIFICATION') {
       items.push({ id: `cert-${Date.now()}`, name: t('canvas.newCertName', 'Chứng chỉ / Giải thưởng đạt được'), year: '2024' });
@@ -626,7 +626,7 @@ export const WordDocumentCanvas: React.FC = () => {
     }
 
     updateSection(sectionIdx, { content: { items } });
-    showToast('Đã thêm một mục mới vào khối!');
+    showToast(t('canvas.itemAdded', 'Đã thêm một mục mới vào khối!'));
   };
 
   const handleRemoveItem = (sectionIdx: number, itemIdx: number) => {

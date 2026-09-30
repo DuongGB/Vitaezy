@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Section } from '@/types';
 import { GraduationCap, Award, Calendar } from 'lucide-react';
 import { FormattedDescription } from '../FormattedDescription';
+import { PortfolioEditableText } from './PortfolioEditableText';
 
 export interface PortfolioEducationProps {
   educationSection?: Section;
@@ -30,20 +31,13 @@ export const PortfolioEducation: React.FC<PortfolioEducationProps> = ({
     <section id="education" className="py-16 sm:py-24 border-b border-inherit">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="mb-12 space-y-3">
-          <div
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider font-mono"
-            style={{
-              backgroundColor: isDarkMode ? 'rgba(56, 189, 248, 0.1)' : 'rgba(37, 99, 235, 0.08)',
-              color: primaryColor,
-            }}
-          >
-            <GraduationCap size={14} />
-            <span>{educationSection?.title || t('portfolio.web.education', 'Học vấn & Bằng cấp')}</span>
-          </div>
-
+        <div className="mb-10 space-y-2">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-heading">
-            {t('portfolio.web.educationHeading', 'Nền tảng Học vấn & Chứng chỉ')}
+            <PortfolioEditableText
+              textKey="sec_edu_heading"
+              defaultVi={educationSection?.title || "Học vấn & Bằng cấp"}
+              defaultEn={(!educationSection?.title || /học vấn|bằng cấp|education/i.test(educationSection.title)) ? "Education & Credentials" : educationSection.title}
+            />
           </h2>
         </div>
 

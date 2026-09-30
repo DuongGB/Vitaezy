@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { Section, Template, ThemeConfig } from '@/types';
 import { SectionRenderer } from './SectionRenderer';
 import { isColorDark } from '../utils/themeUtils';
@@ -10,6 +9,7 @@ import { PortfolioExperience } from './web/PortfolioExperience';
 import { PortfolioSkills } from './web/PortfolioSkills';
 import { PortfolioEducation } from './web/PortfolioEducation';
 import { PortfolioFooter } from './web/PortfolioFooter';
+import { PortfolioEditorProvider } from '../context/PortfolioEditorContext';
 
 interface TemplateRendererProps {
   sections: Section[];
@@ -20,6 +20,8 @@ interface TemplateRendererProps {
   cvTitle?: string;
   targetPosition?: string;
   deviceMode?: 'desktop' | 'tablet' | 'mobile';
+  isEditable?: boolean;
+  onUpdateCustomText?: (key: string, value: string) => void;
 }
 
 const TemplateRendererComponent: React.FC<TemplateRendererProps> = ({
@@ -31,9 +33,9 @@ const TemplateRendererComponent: React.FC<TemplateRendererProps> = ({
   cvTitle,
   targetPosition,
   deviceMode = 'desktop',
+  isEditable = false,
+  onUpdateCustomText,
 }) => {
-  const { t } = useTranslation();
-
   // 1. Strict Avatar Validation:
   const templateAllowsPhoto = template.layoutConfig?.showPhoto !== false;
   const hasPhoto = Boolean(userAvatar && typeof userAvatar === 'string' && userAvatar.trim() !== '');
@@ -66,13 +68,17 @@ const TemplateRendererComponent: React.FC<TemplateRendererProps> = ({
     : 'minimalist-pro';
 
   // 3. Effective Candidate Identity
+  const isEn = themeConfig.templateLang === 'en';
+  const defaultName = isEn ? 'Vitaezy Candidate' : 'Ứng viên Vitaezy';
+  const defaultPosition = isEn ? 'Professional Specialist' : 'Chuyên gia chuyên môn';
+
   const candidateName = (themeConfig.customName && themeConfig.customName.trim() !== '')
     ? themeConfig.customName
-    : (userName && userName.trim() !== '' ? userName : t('portfolio.editor.defaultCandidateName', 'Ứng viên Vitaezy'));
+    : (userName && userName.trim() !== '' ? userName : defaultName);
 
   const candidatePosition = (themeConfig.customPosition && themeConfig.customPosition.trim() !== '')
     ? themeConfig.customPosition
-    : (targetPosition || cvTitle || t('portfolio.editor.defaultCandidatePosition', 'Chuyên gia chuyên môn'));
+    : (targetPosition || cvTitle || defaultPosition);
 
   const candidateBio = themeConfig.customBio;
 
@@ -160,15 +166,22 @@ const TemplateRendererComponent: React.FC<TemplateRendererProps> = ({
     : '';
 
   return (
-    <div 
-      className={`portfolio-root min-h-screen transition-colors scroll-smooth ${fontSizeModifier} ${responsivePreviewClass}`}
-      style={{
-        ...cssVariables,
-        backgroundColor: effectiveBg,
-        color: effectiveText,
-        fontFamily: effectiveFontFamily,
-      }}
+    <PortfolioEditorProvider
+      lang={themeConfig.templateLang || 'vi'}
+      isEditable={isEditable}
+      isDarkMode={isDarkTheme}
+      customTexts={themeConfig.customTexts || {}}
+      onUpdateCustomText={onUpdateCustomText}
     >
+      <div 
+        className={`portfolio-root min-h-screen transition-colors scroll-smooth ${fontSizeModifier} ${responsivePreviewClass}`}
+        style={{
+          ...cssVariables,
+          backgroundColor: effectiveBg,
+          color: effectiveText,
+          fontFamily: effectiveFontFamily,
+        }}
+      >
       <style>{`
         .portfolio-root {
           background-color: var(--theme-bg);
@@ -323,10 +336,12 @@ const TemplateRendererComponent: React.FC<TemplateRendererProps> = ({
       {/* 7. HIGH-IMPACT WEB FOOTER */}
       <PortfolioFooter
         candidateName={candidateName}
+        candidateEmail={themeConfig.customEmail || themeConfig.customTexts?.['contact_email']}
         primaryColor={primaryColor}
         isDarkMode={isDarkTheme}
       />
     </div>
+    </PortfolioEditorProvider>
   );
 };
 

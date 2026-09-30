@@ -95,8 +95,10 @@ export type TemplateCategory = 'TECH' | 'CREATIVE' | 'BUSINESS' | 'ACADEMIC';
 export interface Template {
   id: string;
   name: string;
+  nameVi?: string;
   category: TemplateCategory;
   description: string;
+  descriptionVi?: string;
   thumbnailUrl: string | null;
   layoutConfig: Record<string, unknown>;
   isDefault: boolean;
@@ -139,8 +141,11 @@ export interface ThemeConfig {
   customName?: string;
   customPosition?: string;
   customBio?: string;
+  customEmail?: string;
   customAvatarUrl?: string | null;
   sourceType?: 'SCRATCH' | 'CV_IMPORTED' | 'CV_LINKED';
+  templateLang?: 'vi' | 'en';
+  customTexts?: Record<string, string>;
 }
 
 export interface PublicPortfolio {

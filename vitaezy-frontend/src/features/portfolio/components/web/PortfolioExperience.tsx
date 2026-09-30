@@ -1,9 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Section } from '@/types';
-import { Briefcase, Building2, Calendar, GitCommit } from 'lucide-react';
+import { Building2, Calendar } from 'lucide-react';
 import { FormattedDescription } from '../FormattedDescription';
 import { PortfolioArchetype } from './PortfolioHero';
+import { PortfolioEditableText } from './PortfolioEditableText';
 
 export interface PortfolioExperienceProps {
   section?: Section;
@@ -29,25 +30,24 @@ export const PortfolioExperience: React.FC<PortfolioExperienceProps> = ({
     <section id="experience" className="py-16 sm:py-24 border-b border-inherit">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="mb-12 space-y-3">
-          <div
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider font-mono"
-            style={{
-              backgroundColor: isDarkMode ? 'rgba(56, 189, 248, 0.1)' : 'rgba(37, 99, 235, 0.08)',
-              color: primaryColor,
-            }}
-          >
-            {isTerminal ? <GitCommit size={13} /> : <Briefcase size={13} />}
-            <span>{section?.title || t('portfolio.web.experience', 'Kinh nghiệm làm việc')}</span>
-          </div>
-
+        <div className="mb-10 space-y-2">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-heading">
-            {t('portfolio.web.experienceHeading', 'Hành trình Sự nghiệp & Tác động')}
+            <PortfolioEditableText
+              textKey="sec_exp_heading"
+              defaultVi={section?.title || "Kinh nghiệm làm việc"}
+              defaultEn={(!section?.title || /kinh nghiệm|làm việc|experience/i.test(section.title)) ? "Work Experience" : section.title}
+            />
           </h2>
 
-          <p className="text-base sm:text-lg opacity-75 max-w-2xl">
-            {t('portfolio.web.experienceSubheading', 'Các vị trí kỹ thuật và lãnh đạo kiến trúc đã đảm nhiệm qua từng giai đoạn phát triển.')}
-          </p>
+          <div className="text-base sm:text-lg opacity-75 max-w-2xl">
+            <PortfolioEditableText
+              textKey="sec_exp_subheading"
+              defaultVi="Các vị trí kỹ thuật và lãnh đạo kiến trúc đã đảm nhiệm qua từng giai đoạn phát triển."
+              defaultEn="Leadership positions, technical architecture contributions, and milestones achieved across professional journey."
+              as="p"
+              multiline
+            />
+          </div>
         </div>
 
         {/* Timeline Container */}

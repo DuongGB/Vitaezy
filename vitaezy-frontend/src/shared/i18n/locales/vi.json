@@ -567,7 +567,11 @@
     "empty": "Không tìm thấy mẫu nào trong danh mục này.",
     "yourDataPrefix": "Dữ liệu của bạn: ",
     "loadingUserData": "Đang tải dữ liệu CV của bạn vào mẫu giao diện...",
-    "sampleDataBadge": "Dữ liệu mẫu chuẩn ngành"
+    "sampleDataBadge": "Dữ liệu mẫu chuẩn ngành",
+    "dualLanguage": "Hỗ trợ 2 bản Tiếng Việt & Tiếng Anh",
+    "bilingualBadge": "Song ngữ VI • EN",
+    "loadingTemplates": "Đang tải danh sách mẫu thiết kế...",
+    "emptyHint": "Vui lòng chọn danh mục khác hoặc bấm \"Tất cả\" để xem toàn bộ danh mục mẫu."
   },
   "portfolio": {
     "title": "Portfolio của tôi",
@@ -996,5 +1000,22 @@
     "next": "Trang sau",
     "cannotDisableSelf": "Bạn không thể tự khoá tài khoản quản trị của chính mình.",
     "cannotDemoteSelf": "Bạn không thể tự giáng chức quản trị của chính mình."
+  },
+  "canvas": {
+    "rolePlaceholder": "Chức danh mới...",
+    "companyPlaceholder": "Tên công ty / Doanh nghiệp...",
+    "durationDefault": "2023 - Hiện tại",
+    "experienceDescDefault": "• Đảm nhận vai trò then chốt và hoàn thành xuất sắc các mục tiêu.\n• Áp dụng kỹ thuật tối ưu hóa giúp nâng cao năng suất 25%.",
+    "newSkillCategory": "Kỹ năng mới",
+    "skillDescDefault": "Chi tiết kỹ năng, công nghệ...",
+    "degreePlaceholder": "Bằng cấp / Ngành học...",
+    "institutionPlaceholder": "Tên trường / Học viện...",
+    "scorePlaceholder": "Xếp loại: Giỏi / GPA 3.6",
+    "projectTitlePlaceholder": "Tên dự án tiêu biểu...",
+    "projectRolePlaceholder": "Trưởng nhóm / Thành viên chính",
+    "projectDescDefault": "Phát triển kiến trúc hệ thống, tích hợp các module tự động hóa và tối ưu trải nghiệm người dùng.",
+    "newCertName": "Chứng chỉ / Giải thưởng đạt được",
+    "newCustomItemTitle": "Mục tùy chỉnh mới",
+    "itemAdded": "Đã thêm một mục mới vào khối!"
   }
 }

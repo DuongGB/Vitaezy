@@ -17,7 +17,7 @@ export interface ProfessionMeta {
   };
 }
 
-export const PROFESSIONS: Record<ProfessionType, ProfessionMeta> = {
+export const PROFESSIONS_VI: Record<ProfessionType, ProfessionMeta> = {
   TECH: {
     id: 'TECH',
     title: 'Công nghệ & Kỹ thuật',
@@ -76,6 +76,48 @@ export const PROFESSIONS: Record<ProfessionType, ProfessionMeta> = {
   },
 };
 
+export const PROFESSIONS_EN: Record<ProfessionType, ProfessionMeta> = {
+  TECH: {
+    id: 'TECH',
+    title: 'Technology & Engineering',
+    subtitle: 'Full-Stack Developers, Cloud Architects, AI Engineers & Data Scientists',
+    description: 'Focus on Tech Stack, GitHub Projects, System Architecture, and Complex Problem Solving.',
+    badge: 'Code & Architecture Focus',
+    colorScheme: PROFESSIONS_VI.TECH.colorScheme,
+  },
+  CREATIVE: {
+    id: 'CREATIVE',
+    title: 'Design & Creative Arts',
+    subtitle: 'UI/UX Designers, Product Designers, Art Directors & Visual Creators',
+    description: 'Aesthetic, visual-heavy presentation highlighting design portfolios, case studies, and design philosophy.',
+    badge: 'Visual Showcase & Typography',
+    colorScheme: PROFESSIONS_VI.CREATIVE.colorScheme,
+  },
+  BUSINESS: {
+    id: 'BUSINESS',
+    title: 'Business & Management',
+    subtitle: 'Product Managers, Strategy Leads, Financial Analysts & Operations',
+    description: 'Corporate ATS-friendly structure highlighting quantitative growth metrics (STAR), KPIs, and business impact.',
+    badge: 'ATS-Friendly & Impact Metrics',
+    colorScheme: PROFESSIONS_VI.BUSINESS.colorScheme,
+  },
+  ACADEMIC: {
+    id: 'ACADEMIC',
+    title: 'Academic & Research',
+    subtitle: 'Professors, Postdoc Researchers, Lecturers & Scientific Scholars',
+    description: 'Formal academic hierarchy highlighting peer-reviewed publications, grants, citations, and teaching appointments.',
+    badge: 'Research & Publications',
+    colorScheme: PROFESSIONS_VI.ACADEMIC.colorScheme,
+  },
+};
+
+// Backward-compatible default
+export const PROFESSIONS = PROFESSIONS_VI;
+
+export const getProfessions = (lang: 'vi' | 'en' = 'vi'): Record<ProfessionType, ProfessionMeta> => {
+  return lang === 'en' ? PROFESSIONS_EN : PROFESSIONS_VI;
+};
+
 export interface PresetSection {
   id?: string;
   type: SectionType;
@@ -102,7 +144,10 @@ export interface IndustryPresetData {
   sections: PresetSection[];
 }
 
-export const INDUSTRY_PRESETS: Record<ProfessionType, IndustryPresetData> = {
+// ==========================================
+// 1. VIETNAMESE INDUSTRY PRESETS
+// ==========================================
+export const INDUSTRY_PRESETS_VI: Record<ProfessionType, IndustryPresetData> = {
   TECH: {
     title: 'Senior Full-Stack Engineer CV',
     targetPosition: 'Senior Full-Stack Engineer / Technical Lead',
@@ -150,49 +195,42 @@ export const INDUSTRY_PRESETS: Record<ProfessionType, IndustryPresetData> = {
               id: 'sk-1',
               name: 'Backend',
               category: 'Backend',
-              description: 'Java, Spring Boot, Spring MVC, Spring Data JPA, Spring Security, RESTful APIs, OAuth2',
+              description: 'Java 21, Spring Boot 3, Spring Data JPA, Spring Security, RESTful APIs, OAuth2',
               level: 'Expert',
             },
             {
               id: 'sk-2',
               name: 'Frontend',
               category: 'Frontend',
-              description: 'ReactJS, JavaScript, HTML, CSS, i18n, Chart.js',
+              description: 'ReactJS, TypeScript, TailwindCSS, Vite, Next.js, Chart.js',
               level: 'Advanced',
             },
             {
               id: 'sk-3',
               name: 'AI & Machine Learning',
               category: 'AI & Machine Learning',
-              description: 'AI API Integration, Gemini AI, AI-powered Analysis, Recommendation Systems',
+              description: 'Spring AI, Gemini AI, Vector Embeddings, RAG Architectures',
               level: 'Advanced',
             },
             {
               id: 'sk-4',
-              name: 'Database',
-              category: 'Database',
-              description: 'MySQL/MariaDB, PostgreSQL, MongoDB, SQL Server',
+              name: 'Database & Cache',
+              category: 'Database & Cache',
+              description: 'PostgreSQL, JSONB, MySQL, MongoDB, Redis Caching',
               level: 'Expert',
             },
             {
               id: 'sk-5',
               name: 'System & Integration',
               category: 'System & Integration',
-              description: 'Redis, WebSocket, RabbitMQ, Apache Kafka',
+              description: 'Apache Kafka, RabbitMQ, WebSockets, Distributed Token Bucket',
               level: 'Advanced',
             },
             {
               id: 'sk-6',
               name: 'Cloud & DevOps',
               category: 'Cloud & DevOps',
-              description: 'AWS S3, EC2, AWS CloudWatch, Docker, Git, GitHub/GitLab',
-              level: 'Advanced',
-            },
-            {
-              id: 'sk-7',
-              name: 'Monitoring & Tools',
-              category: 'Monitoring & Tools',
-              description: 'Prometheus, Grafana, Postman, DBeaver, MySQL Workbench, MongoDB Compass, IntelliJ IDEA, Antigravity',
+              description: 'Docker, Kubernetes, AWS (EC2, S3), GitHub Actions CI/CD',
               level: 'Advanced',
             },
           ],
@@ -230,10 +268,21 @@ export const INDUSTRY_PRESETS: Record<ProfessionType, IndustryPresetData> = {
             {
               id: 'edu-tech-1',
               degree: 'Cử nhân Khoa học Máy tính',
-              institution: 'Đại học Bách Khoa Hà Nội',
+              institution: 'Đại học Bách Khoa Hà Nội (HUST)',
               year: '2015 - 2019',
-              score: 'GPA: 3.6/4.0 - Tốt nghiệp Loại Giỏi',
+              score: 'GPA: 3.65/4.0 - Tốt nghiệp Loại Giỏi',
             },
+          ],
+        },
+      },
+      {
+        type: 'CERTIFICATION',
+        title: 'Chứng chỉ chuyên môn',
+        orderIndex: 4,
+        content: {
+          items: [
+            { id: 'cert-tech-1', name: 'AWS Certified Solutions Architect - Associate', year: '2023' },
+            { id: 'cert-tech-2', name: 'Oracle Certified Professional: Java SE 17 Developer', year: '2022' },
           ],
         },
       },
@@ -331,7 +380,7 @@ export const INDUSTRY_PRESETS: Record<ProfessionType, IndustryPresetData> = {
       },
       {
         type: 'EDUCATION',
-        title: 'Học vấn & Chứng chỉ',
+        title: 'Học vấn & Bằng cấp',
         orderIndex: 3,
         content: {
           items: [
@@ -544,4 +593,466 @@ export const INDUSTRY_PRESETS: Record<ProfessionType, IndustryPresetData> = {
       },
     ],
   },
+};
+
+// ==========================================
+// 2. ENGLISH INDUSTRY PRESETS (ATS-OPTIMIZED)
+// ==========================================
+export const INDUSTRY_PRESETS_EN: Record<ProfessionType, IndustryPresetData> = {
+  TECH: {
+    title: 'Senior Full-Stack Engineer Resume',
+    targetPosition: 'Senior Full-Stack Engineer / Technical Lead',
+    personalInfo: {
+      fullName: 'Alex Morgan',
+      email: 'alex.morgan.dev@vitaezy.io',
+      phone: '+1 (415) 890-4321',
+      location: 'San Francisco, CA (Open to Remote)',
+      summary: 'Senior Software Engineer with 6+ years of experience architecting large-scale Modular Monoliths and high-throughput microservices. Proficient in Java 21, Spring Boot 3, React TypeScript, PostgreSQL JSONB, optimizing distributed performance for 50,000+ RPS.',
+      website: 'https://alexmorgan.dev',
+      github: 'https://github.com/alexmorgan-dev',
+      linkedin: 'https://linkedin.com/in/alex-morgan-se',
+    },
+    sections: [
+      {
+        type: 'EXPERIENCE',
+        title: 'Work Experience',
+        orderIndex: 0,
+        content: {
+          items: [
+            {
+              id: 'exp-en-tech-1',
+              role: 'Lead Backend Engineer',
+              company: 'Stripe Financial Infrastructure',
+              duration: '2022 - Present',
+              description: 'Architected and scaled core transactional gateway handling over 5 million payments daily.\n• Refactored legacy monolith into an asynchronous event-driven system with Kafka, reducing p99 latency by 45%.\n• Built automated zero-downtime CI/CD deployment pipelines using Kubernetes and Docker, accelerating release velocity by 3x.',
+            },
+            {
+              id: 'exp-en-tech-2',
+              role: 'Senior Software Engineer',
+              company: 'Atlassian Cloud Platform',
+              duration: '2019 - 2022',
+              description: 'Engineered high-scale SaaS enterprise collaboration suites serving North American and European markets.\n• Optimized PostgreSQL multi-join queries and multi-tier Redis caching, improving API response times by 60%.\n• Mentored 8 junior and mid-level software engineers adhering to Clean Architecture and strict TDD practices.',
+            },
+          ],
+        },
+      },
+      {
+        type: 'SKILL',
+        title: 'Technical Skills',
+        orderIndex: 1,
+        content: {
+          items: [
+            {
+              id: 'sk-en-1',
+              name: 'Backend Architecture',
+              category: 'Backend Architecture',
+              description: 'Java 21, Spring Boot 3, Spring Data JPA, Spring Security, RESTful APIs, OAuth2, GraphQL',
+              level: 'Expert',
+            },
+            {
+              id: 'sk-en-2',
+              name: 'Frontend Engineering',
+              category: 'Frontend Engineering',
+              description: 'React 18, TypeScript, TailwindCSS, Vite, Next.js, WebSockets, State Management',
+              level: 'Advanced',
+            },
+            {
+              id: 'sk-en-3',
+              name: 'AI & Data Integration',
+              category: 'AI & Data Integration',
+              description: 'Spring AI, OpenAI / Gemini API, Vector Embeddings, RAG Pipelines, Automated Resume Parsing',
+              level: 'Advanced',
+            },
+            {
+              id: 'sk-en-4',
+              name: 'Database & Storage',
+              category: 'Database & Storage',
+              description: 'PostgreSQL, JSONB Column Store, Redis Caching, MySQL, MongoDB, S3/MinIO',
+              level: 'Expert',
+            },
+            {
+              id: 'sk-en-5',
+              name: 'Distributed Systems',
+              category: 'Distributed Systems',
+              description: 'Apache Kafka, RabbitMQ, Sliding Window Rate Limiting, High-Concurrency Locking',
+              level: 'Advanced',
+            },
+            {
+              id: 'sk-en-6',
+              name: 'DevOps & Observability',
+              category: 'DevOps & Observability',
+              description: 'Docker, Kubernetes, AWS (EC2, S3, CloudWatch), GitHub Actions CI/CD, Prometheus, Grafana',
+              level: 'Advanced',
+            },
+          ],
+        },
+      },
+      {
+        type: 'PROJECT',
+        title: 'Featured Projects',
+        orderIndex: 2,
+        content: {
+          items: [
+            {
+              id: 'proj-en-tech-1',
+              title: 'Vitaezy CV & Portfolio Engine',
+              role: 'Creator & Lead Architect',
+              link: 'https://github.com/vitaezy/core-engine',
+              description: 'Next-generation CV and Portfolio platform built with Spring Boot 3, Spring AI, and headless Playwright PDF export engine. Surpassed 1,200+ GitHub stars.',
+            },
+            {
+              id: 'proj-en-tech-2',
+              title: 'Distributed Sliding Window Rate Limiter',
+              role: 'Open-Source Contributor',
+              link: 'https://github.com/vitaezy/rate-limiter-redis',
+              description: 'Low-latency token bucket and sliding window rate limiting library built on Redis Lua scripts, zero race conditions.',
+            },
+          ],
+        },
+      },
+      {
+        type: 'EDUCATION',
+        title: 'Education',
+        orderIndex: 3,
+        content: {
+          items: [
+            {
+              id: 'edu-en-tech-1',
+              degree: 'B.S. in Computer Science',
+              institution: 'University of California, Berkeley',
+              year: '2015 - 2019',
+              score: 'GPA: 3.8/4.0 - Magna Cum Laude with Honors',
+            },
+          ],
+        },
+      },
+      {
+        type: 'CERTIFICATION',
+        title: 'Certifications & Honors',
+        orderIndex: 4,
+        content: {
+          items: [
+            { id: 'cert-en-1', name: 'AWS Certified Solutions Architect - Associate', year: '2023' },
+            { id: 'cert-en-2', name: 'Oracle Certified Professional: Java SE 17 Developer', year: '2022' },
+          ],
+        },
+      },
+    ],
+  },
+
+  CREATIVE: {
+    title: 'Lead UI/UX & Product Designer Portfolio Resume',
+    targetPosition: 'Senior UI/UX Designer / Product Design Lead',
+    personalInfo: {
+      fullName: 'Sophia Taylor',
+      email: 'sophia.taylor.design@vitaezy.io',
+      phone: '+1 (212) 555-7890',
+      location: 'New York, NY (Hybrid / Remote)',
+      summary: 'Product Designer with 5+ years of experience crafting intuitive digital experiences across FinTech, E-Commerce, and Web3 products reaching 10M+ active users. Passionate about unified Design Systems, fluid micro-interactions, and conversion rate optimization (CRO).',
+      website: 'https://sophiataylor.design',
+      linkedin: 'https://linkedin.com/in/sophia-taylor-design',
+    },
+    sections: [
+      {
+        type: 'EXPERIENCE',
+        title: 'Work Experience',
+        orderIndex: 0,
+        content: {
+          items: [
+            {
+              id: 'exp-en-cr-1',
+              role: 'Lead Product Designer',
+              company: 'Figma Platform Ecosystem',
+              duration: '2022 - Present',
+              description: 'Led end-to-end design for core payments, multi-currency wallets, and transactional flows with 10M+ monthly users.\n• Redesigned onboarding funnel, lifting user profile completion rates from 68% to 89%.\n• Architected a comprehensive 250+ component Design System in Figma, tokenized and synced with React codebases.',
+            },
+            {
+              id: 'exp-en-cr-2',
+              role: 'Senior UI/UX Designer',
+              company: 'Spotify Media Experience',
+              duration: '2020 - 2022',
+              description: 'Designed cross-platform media players, dynamic discovery feeds, and promotional experiences across mobile and web.\n• Executed rigorous A/B usability experiments that boosted 30-day user engagement by 22%.',
+            },
+          ],
+        },
+      },
+      {
+        type: 'PROJECT',
+        title: 'Portfolio & Case Studies',
+        orderIndex: 1,
+        content: {
+          items: [
+            {
+              id: 'proj-en-cr-1',
+              title: 'FinSavvy - Next-Gen Financial Health for Gen Z',
+              role: 'End-to-End Product Designer',
+              link: 'https://behance.net/sophiataylor/finsavvy',
+              description: 'User behavioral research, interactive wireframing, high-fidelity prototypes, and usability testing with 40 participants. Awarded Behance UI/UX Curated Gallery feature.',
+            },
+            {
+              id: 'proj-en-cr-2',
+              title: 'EcoMarket - Sustainable Living E-Commerce',
+              role: 'Brand & Visual Designer',
+              link: 'https://dribbble.com/shots/ecomarket',
+              description: 'Created complete brand identity guidelines, warm visual illustration systems, and mobile application honored with Red Dot Design Concept Award.',
+            },
+          ],
+        },
+      },
+      {
+        type: 'SKILL',
+        title: 'Design Skills & Tools',
+        orderIndex: 2,
+        content: {
+          items: [
+            {
+              id: 'sk-en-cr-1',
+              name: 'UI/UX Design & Design Systems',
+              category: 'UI/UX Design & Design Systems',
+              description: '• Figma, Tokens Studio, Component Libraries, Interactive Prototyping\n• Information Architecture, User Journey Mapping, Accessibility (WCAG 2.1 AAA)',
+              level: 'Expert',
+            },
+            {
+              id: 'sk-en-cr-2',
+              name: 'User Research & Validation',
+              category: 'User Research & Validation',
+              description: '• User Interviews, Usability Benchmarking, A/B Testing, Heuristic Evaluation\n• User Experience Metrics Analysis (SUS, CES, Task Completion Rates)',
+              level: 'Advanced',
+            },
+            {
+              id: 'sk-en-cr-3',
+              name: 'Visual & Motion Tools',
+              category: 'Visual & Motion Tools',
+              description: '• Adobe Illustrator, Photoshop, After Effects, Framer, Principle\n• Solid grounding in HTML5/CSS3 and TailwindCSS for seamless frontend handoff',
+              level: 'Advanced',
+            },
+          ],
+        },
+      },
+      {
+        type: 'EDUCATION',
+        title: 'Education',
+        orderIndex: 3,
+        content: {
+          items: [
+            {
+              id: 'edu-en-cr-1',
+              degree: 'B.A. in Graphic & Interactive Design',
+              institution: 'Rhode Island School of Design (RISD)',
+              year: '2016 - 2020',
+              score: 'Valedictorian - Departmental Honors in Interaction Design',
+            },
+          ],
+        },
+      },
+    ],
+  },
+
+  BUSINESS: {
+    title: 'Senior Product Manager & Business Strategist Resume',
+    targetPosition: 'Senior Product Manager / Head of Product',
+    personalInfo: {
+      fullName: 'Marcus Vance',
+      email: 'marcus.vance.pm@vitaezy.io',
+      phone: '+1 (312) 456-7890',
+      location: 'Chicago, IL (Open to Relocation)',
+      summary: 'Product Leader with 7+ years of experience driving growth across enterprise B2B SaaS and high-volume consumer fintech products. Proven track record aligning business objectives, customer delight, and technical excellence to deliver over $15M cumulative ARR.',
+      website: 'https://marcusproduct.substack.com',
+      linkedin: 'https://linkedin.com/in/marcus-vance-pm',
+    },
+    sections: [
+      {
+        type: 'EXPERIENCE',
+        title: 'Management Experience & Business Impact',
+        orderIndex: 0,
+        content: {
+          items: [
+            {
+              id: 'exp-en-bus-1',
+              role: 'Senior Product Manager',
+              company: 'Salesforce Enterprise Cloud',
+              duration: '2021 - Present',
+              description: 'Owned multi-product roadmap for automated workforce management and OKRs serving 8,000+ mid-market and enterprise organizations.\n• Boosted monthly user retention from 82% to 94% through AI-driven automated performance digest features.\n• Delivered 135% YoY ARR growth across 18 months via structured Product-Led Growth (PLG) strategies.',
+            },
+            {
+              id: 'exp-en-bus-2',
+              role: 'Growth Product Manager',
+              company: 'Shopify Merchant Solutions',
+              duration: '2018 - 2021',
+              description: 'Spearheaded checkout funnel optimization and personalized recommendation algorithms.\n• Cut checkout drop-off rates by 18.5%, generating an estimated $2.2M additional GMV in holiday quarter sales.',
+            },
+          ],
+        },
+      },
+      {
+        type: 'SKILL',
+        title: 'Core Competencies',
+        orderIndex: 1,
+        content: {
+          items: [
+            {
+              id: 'sk-en-b-1',
+              name: 'Product Strategy & Growth',
+              category: 'Product Strategy & Growth',
+              description: '• Product-Led Growth (PLG), Unit Economics, Go-To-Market (GTM) Strategy\n• Competitive Benchmarking, Strategic Value Proposition, Monetization & Pricing Models',
+              level: 'Expert',
+            },
+            {
+              id: 'sk-en-b-2',
+              name: 'Data Analytics & Insights',
+              category: 'Data Analytics & Insights',
+              description: '• Advanced SQL, Amplitude, Mixpanel, Google Analytics 4, Tableau Dashboards\n• Experimentation Frameworks, Multi-variant A/B Testing, Cohort Funnel Optimization',
+              level: 'Advanced',
+            },
+            {
+              id: 'sk-en-b-3',
+              name: 'Agile Leadership & Operations',
+              category: 'Agile Leadership & Operations',
+              description: '• Scrum/Agile Frameworks, Jira, Confluence, Cross-functional Roadmap Governance\n• Executive Communication across Engineering, Design, Marketing, and C-Suite',
+              level: 'Expert',
+            },
+          ],
+        },
+      },
+      {
+        type: 'EDUCATION',
+        title: 'Education',
+        orderIndex: 2,
+        content: {
+          items: [
+            {
+              id: 'edu-en-b-1',
+              degree: 'Master of Business Administration (MBA)',
+              institution: 'The Wharton School, University of Pennsylvania',
+              year: '2019 - 2021',
+              score: 'Director\'s List with Highest Honors',
+            },
+            {
+              id: 'edu-en-b-2',
+              degree: 'B.S. in Corporate Finance & Economics',
+              institution: 'NYU Stern School of Business',
+              year: '2014 - 2018',
+              score: 'GPA: 3.8/4.0 - Magna Cum Laude',
+            },
+          ],
+        },
+      },
+      {
+        type: 'CERTIFICATION',
+        title: 'Professional Certifications',
+        orderIndex: 3,
+        content: {
+          items: [
+            { id: 'cert-en-bus-1', name: 'Certified Scrum Product Owner (CSPO) - Scrum Alliance', year: '2022' },
+            { id: 'cert-en-bus-2', name: 'Reforge Advanced Product Strategy & Retention', year: '2023' },
+          ],
+        },
+      },
+    ],
+  },
+
+  ACADEMIC: {
+    title: 'Postdoctoral Research Fellow & Lecturer Curriculum Vitae',
+    targetPosition: 'Assistant Professor / Postdoctoral Research Fellow in Biomedical AI',
+    personalInfo: {
+      fullName: 'Dr. Julian Zhang',
+      email: 'julian.zhang@stanford.edu',
+      phone: '+1 (650) 723-2300',
+      location: 'Stanford, CA (Open to Worldwide Relocation)',
+      summary: 'Ph.D. in Computer Science specializing in Deep Graph Neural Networks and Large Language Models applied to Clinical Decision Support and Precision Oncology. Author of 15+ peer-reviewed papers in high-impact Q1 venues (Nature Digital Medicine, TPAMI, NeurIPS) with 680+ citations (h-index: 12). Experienced instructor and mentor for 10+ student research projects.',
+      website: 'https://scholar.google.com/citations?user=julianzhang',
+      linkedin: 'https://linkedin.com/in/dr-julian-zhang-ai',
+    },
+    sections: [
+      {
+        type: 'EDUCATION',
+        title: 'Academic Degrees & Appointments',
+        orderIndex: 0,
+        content: {
+          items: [
+            {
+              id: 'edu-en-ac-1',
+              degree: 'Ph.D. in Computer Science',
+              institution: 'National University of Singapore (NUS)',
+              year: '2017 - 2021',
+              score: 'Outstanding Dissertation: "Graph Neural Networks for Drug Discovery and Bio-molecular Representation"',
+            },
+            {
+              id: 'edu-en-ac-2',
+              degree: 'B.S. in Software Engineering (First Class Honours)',
+              institution: 'University of Washington',
+              year: '2013 - 2017',
+              score: 'Valedictorian - President\'s Medalist',
+            },
+          ],
+        },
+      },
+      {
+        type: 'CUSTOM',
+        title: 'Selected Publications & Peer-Reviewed Papers',
+        orderIndex: 1,
+        content: {
+          items: [
+            {
+              id: 'pub-en-1',
+              title: 'Julian Zhang, et al. "Self-Supervised Contrastive Learning on Molecular Graphs." IEEE Transactions on Pattern Analysis and Machine Intelligence (TPAMI, Q1, IF: 24.3), 2023.',
+            },
+            {
+              id: 'pub-en-2',
+              title: 'Julian Zhang, et al. "Large Language Models in Clinical Decision Support: A Comprehensive Benchmark." Nature Digital Medicine, 2022.',
+            },
+            {
+              id: 'pub-en-3',
+              title: 'Julian Zhang and T. Tanaka. "Attention-driven Multi-modal Fusion for Early Alzheimer Detection." NeurIPS 2021 Spotlight Presentation.',
+            },
+          ],
+        },
+      },
+      {
+        type: 'EXPERIENCE',
+        title: 'Teaching & Research Experience',
+        orderIndex: 2,
+        content: {
+          items: [
+            {
+              id: 'exp-en-ac-1',
+              role: 'Assistant Professor & AI Research Director',
+              company: 'Stanford Institute for Human-Centered AI',
+              duration: '2022 - Present',
+              description: 'Teaching graduate courses "Advanced Deep Learning" and "Distributed Algorithms". Principal Investigator on a $2.5M multi-institution NIH grant for AI diagnostic pathology.',
+            },
+            {
+              id: 'exp-en-ac-2',
+              role: 'Postdoctoral Research Associate',
+              company: 'A*STAR Institute for Infocomm Research (Singapore)',
+              duration: '2021 - 2022',
+              description: 'Developed automated biomedical named entity recognition algorithms from multi-modal EHR records in collaboration with Singapore General Hospital.',
+            },
+          ],
+        },
+      },
+      {
+        type: 'CERTIFICATION',
+        title: 'Honors & Prestigious Fellowships',
+        orderIndex: 3,
+        content: {
+          items: [
+            { id: 'aw-en-1', name: 'ACM SIGKDD Outstanding Dissertation Award Runner-Up 2022' },
+            { id: 'aw-en-2', name: 'NUS President Graduate Fellowship (Full Doctoral Fellowship) 2017 - 2021' },
+          ],
+        },
+      },
+    ],
+  },
+};
+
+// Backward-compatible default
+export const INDUSTRY_PRESETS = INDUSTRY_PRESETS_VI;
+
+export const getIndustryPreset = (
+  type: ProfessionType,
+  lang: 'vi' | 'en' = 'vi'
+): IndustryPresetData => {
+  const dictionary = lang === 'en' ? INDUSTRY_PRESETS_EN : INDUSTRY_PRESETS_VI;
+  return dictionary[type] || dictionary.TECH;
 };

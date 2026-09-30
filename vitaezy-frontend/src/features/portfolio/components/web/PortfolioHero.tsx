@@ -1,5 +1,4 @@
 import React, { useRef } from 'react';
-import { useTranslation } from 'react-i18next';
 import { 
   Terminal, 
   ArrowRight, 
@@ -9,6 +8,7 @@ import {
   Send 
 } from 'lucide-react';
 import { FormattedDescription } from '../FormattedDescription';
+import { PortfolioEditableText } from './PortfolioEditableText';
 
 export type PortfolioArchetype = 
   | 'developer-dark' 
@@ -47,7 +47,6 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
   onContactClick,
   deviceMode = 'desktop',
 }) => {
-  const { t } = useTranslation();
   const heroRef = useRef<HTMLElement>(null);
 
   const handleExplore = () => {
@@ -106,7 +105,12 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block" />
                 <span className="w-2 h-2 rounded-full bg-emerald-400 -ml-4 inline-block" />
                 <span className="text-slate-300">STATUS:</span>
-                <span className="text-emerald-400 font-semibold">Available for Technical Leadership</span>
+                <PortfolioEditableText
+                  textKey="hero_dev_status"
+                  defaultVi="Sẵn sàng cho vai trò Tech Lead / Quản lý"
+                  defaultEn="Available for Technical Leadership"
+                  className="text-emerald-400 font-semibold"
+                />
               </div>
 
               {/* Main Headline */}
@@ -125,9 +129,13 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
                 {candidateBio ? (
                   <FormattedDescription text={candidateBio} />
                 ) : (
-                  <p>
-                    Passionate about architecting high-concurrency distributed systems, clean code principles, and scalable cloud solutions that solve real-world problems.
-                  </p>
+                  <PortfolioEditableText
+                    textKey="hero_dev_bio_default"
+                    defaultVi="Đam mê kiến trúc các hệ thống phân tán chịu tải cao, áp dụng các nguyên lý Clean Code và giải pháp đám mây linh hoạt để giải quyết bài toán thực tế."
+                    defaultEn="Passionate about architecting high-concurrency distributed systems, clean code principles, and scalable cloud solutions that solve real-world problems."
+                    as="p"
+                    multiline
+                  />
                 )}
               </div>
 
@@ -140,7 +148,11 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
                   style={{ backgroundColor: primaryColor }}
                 >
                   <Code2 size={16} />
-                  <span>[Explore Projects]</span>
+                  <PortfolioEditableText
+                    textKey="hero_dev_btn_explore"
+                    defaultVi="[Khám phá Dự án]"
+                    defaultEn="[Explore Projects]"
+                  />
                 </button>
 
                 <button
@@ -149,7 +161,11 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-mono text-sm font-medium text-slate-300 bg-slate-900/80 border border-slate-800 hover:border-slate-700 hover:text-white transition-all cursor-pointer"
                 >
                   <Send size={15} />
-                  <span>$ contact --init</span>
+                  <PortfolioEditableText
+                    textKey="hero_dev_btn_contact"
+                    defaultVi="$ lien-he --khoi-tao"
+                    defaultEn="$ contact --init"
+                  />
                 </button>
               </div>
             </div>
@@ -237,7 +253,11 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
                 <div>
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-primary bg-primary/10 mb-2">
                     <Sparkles size={12} />
-                    <span>Creative Engineer & Problem Solver</span>
+                    <PortfolioEditableText
+                      textKey="hero_creative_badge"
+                      defaultVi="Kỹ sư Sáng tạo & Kiến tạo Giải pháp"
+                      defaultEn="Creative Engineer & Problem Solver"
+                    />
                   </div>
                   <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight font-heading">
                     {candidateName}
@@ -261,7 +281,11 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer"
                   style={{ backgroundColor: primaryColor }}
                 >
-                  <span>Xem dự án sáng tạo</span>
+                  <PortfolioEditableText
+                    textKey="hero_creative_explore"
+                    defaultVi="Xem dự án sáng tạo"
+                    defaultEn="Explore Creative Work"
+                  />
                   <ArrowRight size={15} />
                 </button>
                 <button
@@ -270,7 +294,11 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium border border-inherit hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
                 >
                   <Send size={14} />
-                  <span>Kết nối hợp tác</span>
+                  <PortfolioEditableText
+                    textKey="hero_creative_contact"
+                    defaultVi="Kết nối hợp tác"
+                    defaultEn="Let's Collaborate"
+                  />
                 </button>
               </div>
             </div>
@@ -282,27 +310,65 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
                 : 'bg-white border-slate-200 shadow-sm'
             }`}>
               <div>
-                <span className="text-[11px] font-mono uppercase tracking-wider text-primary font-bold block mb-3">
-                  Philosophy
-                </span>
-                <p className="text-sm sm:text-base font-medium italic opacity-90 leading-relaxed">
-                  "Blending architectural rigor with intuitive user experiences to create products that scale."
-                </p>
+                <PortfolioEditableText
+                  textKey="hero_philosophy_title"
+                  defaultVi="TRIẾT LÝ LÀM VIỆC"
+                  defaultEn="PHILOSOPHY"
+                  className="text-[11px] font-mono uppercase tracking-wider text-primary font-bold block mb-3"
+                />
+                <PortfolioEditableText
+                  textKey="hero_philosophy_quote"
+                  defaultVi='"Kết hợp kỷ luật kiến trúc hệ thống với trải nghiệm người dùng trực quan để tạo ra các sản phẩm mở rộng bền vững."'
+                  defaultEn='"Blending architectural rigor with intuitive user experiences to create products that scale."'
+                  as="p"
+                  multiline
+                  className="text-sm sm:text-base font-medium italic opacity-90 leading-relaxed block"
+                />
               </div>
 
               <div className="pt-6 border-t border-inherit mt-6 space-y-3 text-xs sm:text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="opacity-70">Focus</span>
-                  <span className="font-semibold text-primary">Web & Distributed Systems</span>
+                  <PortfolioEditableText
+                    textKey="hero_focus_label"
+                    defaultVi="Trọng tâm"
+                    defaultEn="Focus"
+                    className="opacity-70"
+                  />
+                  <PortfolioEditableText
+                    textKey="hero_focus_val"
+                    defaultVi="Hệ thống Phân tán & Web"
+                    defaultEn="Web & Distributed Systems"
+                    className="font-semibold text-primary"
+                  />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="opacity-70">Experience</span>
-                  <span className="font-semibold">Senior & Staff Level</span>
+                  <PortfolioEditableText
+                    textKey="hero_exp_label"
+                    defaultVi="Kinh nghiệm"
+                    defaultEn="Experience"
+                    className="opacity-70"
+                  />
+                  <PortfolioEditableText
+                    textKey="hero_exp_val"
+                    defaultVi="Cấp độ Senior & Staff"
+                    defaultEn="Senior & Staff Level"
+                    className="font-semibold"
+                  />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="opacity-70">Status</span>
+                  <PortfolioEditableText
+                    textKey="hero_status_label"
+                    defaultVi="Trạng thái"
+                    defaultEn="Status"
+                    className="opacity-70"
+                  />
                   <span className="text-emerald-500 font-semibold flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" /> Active
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+                    <PortfolioEditableText
+                      textKey="hero_status_val"
+                      defaultVi="Đang sẵn sàng"
+                      defaultEn="Active"
+                    />
                   </span>
                 </div>
               </div>
@@ -324,7 +390,11 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 mb-12">
             <div className="space-y-3 max-w-3xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold tracking-wider uppercase font-mono">
-                Executive Profile
+                <PortfolioEditableText
+                  textKey="hero_exec_badge"
+                  defaultVi="Hồ sơ Lãnh đạo"
+                  defaultEn="Executive Profile"
+                />
               </div>
               <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-inherit font-heading">
                 {candidateName}
@@ -355,14 +425,26 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
             isDarkMode ? 'bg-slate-900/80 border-slate-800' : 'bg-slate-50 border-slate-200'
           }`}>
             {(metrics && metrics.length > 0 ? metrics : [
-              { value: '8+ Years', label: 'Engineering & Leadership' },
-              { value: '5M+ Daily', label: 'Core System Transactions' },
-              { value: '45% Latency', label: 'Optimization & Reduction' },
-              { value: 'Production', label: 'Scale & High Availability' },
-            ]).map((m, idx) => (
+              { value: '8+ Years', label: 'Engineering & Leadership', labelVi: 'Kỹ thuật & Quản lý lãnh đạo' },
+              { value: '5M+ Daily', label: 'Core System Transactions', labelVi: 'Giao dịch lõi hàng ngày' },
+              { value: '45% Latency', label: 'Optimization & Reduction', labelVi: 'Tối ưu & Giảm thiểu độ trễ' },
+              { value: 'Production', label: 'Scale & High Availability', labelVi: 'Khả dụng & Quy mô Thực tế' },
+            ]).map((m: any, idx) => (
               <div key={idx} className="p-2">
-                <div className="text-2xl sm:text-3xl font-extrabold font-mono text-primary">{m.value}</div>
-                <div className="text-xs opacity-70 mt-1 font-medium">{m.label}</div>
+                <div className="text-2xl sm:text-3xl font-extrabold font-mono text-primary">
+                  <PortfolioEditableText
+                    textKey={`hero_metric_val_${idx}`}
+                    defaultVi={m.value}
+                    defaultEn={m.value}
+                  />
+                </div>
+                <div className="text-xs opacity-70 mt-1 font-medium">
+                  <PortfolioEditableText
+                    textKey={`hero_metric_lbl_${idx}`}
+                    defaultVi={m.labelVi || m.label}
+                    defaultEn={m.label}
+                  />
+                </div>
               </div>
             ))}
           </div>
@@ -381,7 +463,11 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
           {/* Eyebrow */}
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold tracking-wide border border-primary/20 bg-primary/5 text-primary">
             <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block" />
-            <span>Available for New Opportunities</span>
+            <PortfolioEditableText
+              textKey="hero_min_badge"
+              defaultVi="Sẵn sàng đón nhận cơ hội mới"
+              defaultEn="Available for New Opportunities"
+            />
           </div>
 
           {/* Headline (Max 2 lines per design-taste-frontend) */}
@@ -398,9 +484,13 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
             {candidateBio ? (
               <FormattedDescription text={candidateBio} />
             ) : (
-              <p>
-                Full-stack engineer crafting scalable distributed backends and refined user experiences with modern software architectures.
-              </p>
+              <PortfolioEditableText
+                textKey="hero_min_subtext_default"
+                defaultVi="Kỹ sư phần mềm Full-stack chuyên xây dựng các hệ thống phân tán chịu tải cao và kiến tạo trải nghiệm người dùng tinh tế với công nghệ hiện đại."
+                defaultEn="Full-stack engineer crafting scalable distributed backends and refined user experiences with modern software architectures."
+                as="p"
+                multiline
+              />
             )}
           </div>
 
@@ -412,7 +502,11 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer"
               style={{ backgroundColor: primaryColor }}
             >
-              <span>{t('portfolio.web.viewProjects', 'Xem các dự án')}</span>
+              <PortfolioEditableText
+                textKey="hero_min_btn_explore"
+                defaultVi="Xem các dự án"
+                defaultEn="View Projects"
+              />
               <ArrowRight size={15} />
             </button>
 
@@ -422,7 +516,11 @@ export const PortfolioHero: React.FC<PortfolioHeroProps> = ({
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium border border-inherit hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
             >
               <Send size={14} />
-              <span>{t('portfolio.web.contactMe', 'Liên hệ hợp tác')}</span>
+              <PortfolioEditableText
+                textKey="hero_min_btn_contact"
+                defaultVi="Liên hệ hợp tác"
+                defaultEn="Contact Me"
+              />
             </button>
           </div>
         </div>

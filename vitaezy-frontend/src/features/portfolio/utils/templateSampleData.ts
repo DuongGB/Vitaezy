@@ -1,5 +1,5 @@
 import { Template, Section, ThemeConfig, TemplateCategory } from '@/types';
-import { INDUSTRY_PRESETS, ProfessionType } from '@/features/cv/utils/industryPresets';
+import { getIndustryPreset, ProfessionType } from '@/features/cv/utils/industryPresets';
 
 export interface TemplateSampleResult {
   sections: Section[];
@@ -7,19 +7,24 @@ export interface TemplateSampleResult {
   userName: string;
   userAvatar: string | null;
   cvTitle: string;
+  targetPosition: string;
+  lang: 'vi' | 'en';
 }
 
 /**
  * Maps a Template into rich, realistic mock data and tailored theme styling
- * based on its archetype category and layout configurations.
+ * based on its archetype category, layout configurations, and selected language (VI or EN).
  */
-export const getTemplateSampleData = (template: Template): TemplateSampleResult => {
+export const getTemplateSampleData = (
+  template: Template,
+  lang: 'vi' | 'en' = 'vi'
+): TemplateSampleResult => {
   const categoryKey: ProfessionType = (template.category as ProfessionType) || 'TECH';
-  const preset = INDUSTRY_PRESETS[categoryKey] || INDUSTRY_PRESETS.TECH;
+  const preset = getIndustryPreset(categoryKey, lang);
 
   // Convert preset sections to Section[]
   const sections: Section[] = preset.sections.map((sec, idx) => ({
-    id: `sample-section-${idx}`,
+    id: `sample-section-${lang}-${idx}`,
     type: sec.type,
     title: sec.title,
     content: sec.content,
@@ -83,5 +88,7 @@ export const getTemplateSampleData = (template: Template): TemplateSampleResult 
     userName: preset.personalInfo.fullName,
     userAvatar: avatarMap[template.category] || avatarMap.TECH,
     cvTitle: preset.title,
+    targetPosition: preset.targetPosition,
+    lang,
   };
 };

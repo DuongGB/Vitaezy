@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Menu, X, Download, Send } from 'lucide-react';
 import { sanitizeUrl } from '../../utils/themeUtils';
+import { usePortfolioEditor } from '../../context/PortfolioEditorContext';
+import { PortfolioEditableText } from './PortfolioEditableText';
 
 export interface PortfolioNavbarProps {
   candidateName: string;
@@ -35,6 +37,7 @@ export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
   deviceMode = 'desktop',
 }) => {
   const { t } = useTranslation();
+  const { tPortfolio } = usePortfolioEditor();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const navRef = useRef<HTMLElement>(null);
@@ -68,11 +71,11 @@ export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
   };
 
   const navLinks = [
-    { id: 'about', label: t('portfolio.web.navAbout', 'Giới thiệu'), show: true },
-    { id: 'projects', label: t('portfolio.web.navProjects', 'Dự án tiêu biểu'), show: hasProjects },
-    { id: 'experience', label: t('portfolio.web.navExperience', 'Kinh nghiệm'), show: hasExperience },
-    { id: 'skills', label: t('portfolio.web.navSkills', 'Kỹ năng'), show: hasSkills },
-    { id: 'education', label: t('portfolio.web.navEducation', 'Học vấn & Bằng cấp'), show: hasEducation },
+    { id: 'about', label: tPortfolio('nav_about', 'Giới thiệu', 'About'), show: true },
+    { id: 'projects', label: tPortfolio('nav_projects', 'Dự án tiêu biểu', 'Featured Projects'), show: hasProjects },
+    { id: 'experience', label: tPortfolio('nav_experience', 'Kinh nghiệm', 'Experience'), show: hasExperience },
+    { id: 'skills', label: tPortfolio('nav_skills', 'Kỹ năng', 'Skills'), show: hasSkills },
+    { id: 'education', label: tPortfolio('nav_education', 'Học vấn & Bằng cấp', 'Education & Credentials'), show: hasEducation },
   ].filter((item) => item.show);
 
   const navBackground = isDarkMode
@@ -166,7 +169,11 @@ export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
                 }`}
               >
                 <Download size={13} />
-                <span>{t('portfolio.web.downloadCv', 'Tải CV')}</span>
+                <PortfolioEditableText
+                  textKey="nav_btn_download_cv"
+                  defaultVi="Tải CV"
+                  defaultEn="Download CV"
+                />
               </a>
             )}
 
@@ -177,7 +184,11 @@ export const PortfolioNavbar: React.FC<PortfolioNavbarProps> = ({
               style={{ backgroundColor: primaryColor }}
             >
               <Send size={12} />
-              <span>{t('portfolio.web.contactMe', 'Liên hệ')}</span>
+              <PortfolioEditableText
+                textKey="nav_btn_contact"
+                defaultVi="Liên hệ"
+                defaultEn="Contact"
+              />
             </button>
           </div>
         )}

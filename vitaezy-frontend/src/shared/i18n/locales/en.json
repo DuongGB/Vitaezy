@@ -567,7 +567,11 @@
     "empty": "No templates found in this category.",
     "yourDataPrefix": "Your CV data: ",
     "loadingUserData": "Loading your CV data into preview template...",
-    "sampleDataBadge": "Industry-standard Sample Data"
+    "sampleDataBadge": "Industry-standard Sample Data",
+    "dualLanguage": "Available in Vietnamese & English",
+    "bilingualBadge": "Dual-Language VI • EN",
+    "loadingTemplates": "Loading template designs...",
+    "emptyHint": "Please select another category or click \"All\" to browse all templates."
   },
   "portfolio": {
     "title": "My Portfolios",
@@ -996,5 +1000,22 @@
     "next": "Next",
     "cannotDisableSelf": "You cannot disable your own administrator account.",
     "cannotDemoteSelf": "You cannot demote your own administrator role."
+  },
+  "canvas": {
+    "rolePlaceholder": "New Job Title...",
+    "companyPlaceholder": "Company / Organization Name...",
+    "durationDefault": "2023 - Present",
+    "experienceDescDefault": "• Played a key role and exceeded all targets.\n• Applied optimization techniques to improve productivity by 25%.",
+    "newSkillCategory": "New Skill",
+    "skillDescDefault": "Skill details, technologies...",
+    "degreePlaceholder": "Degree / Major...",
+    "institutionPlaceholder": "University / Institute...",
+    "scorePlaceholder": "Honors / GPA: 3.6",
+    "projectTitlePlaceholder": "Featured Project Name...",
+    "projectRolePlaceholder": "Team Lead / Core Member",
+    "projectDescDefault": "Developed system architecture, integrated automation modules and optimized user experience.",
+    "newCertName": "Certification / Award Achieved",
+    "newCustomItemTitle": "New Custom Item",
+    "itemAdded": "New item added to the section!"
   }
 }

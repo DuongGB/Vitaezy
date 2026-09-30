@@ -545,6 +545,45 @@ export const PortfolioEditorPage: React.FC = () => {
 
         {/* Right: Actions */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Template Content Language Switcher */}
+          <div className="flex items-center gap-1 bg-gray-100/90 p-1 rounded-xl border border-gray-200/80 shadow-2xs">
+            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider px-1 hidden xl:inline">
+              Bản mẫu:
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                handleThemeChange({ ...localTheme, templateLang: 'vi' });
+                notify.info('Đã chuyển hiển thị sang bản Tiếng Việt');
+              }}
+              className={`px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                (localTheme.templateLang || 'vi') === 'vi'
+                  ? 'bg-white text-blue-700 shadow-2xs font-extrabold'
+                  : 'text-gray-500 hover:text-gray-900'
+              }`}
+              title="Chuyển sang bản mẫu Tiếng Việt"
+            >
+              <span>🇻🇳</span>
+              <span className="text-[11px]">VI</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                handleThemeChange({ ...localTheme, templateLang: 'en' });
+                notify.info('Switched to English Template Version');
+              }}
+              className={`px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                localTheme.templateLang === 'en'
+                  ? 'bg-white text-blue-700 shadow-2xs font-extrabold'
+                  : 'text-gray-500 hover:text-gray-900'
+              }`}
+              title="Chuyển sang bản mẫu Tiếng Anh (English)"
+            >
+              <span>🇬🇧</span>
+              <span className="text-[11px]">EN</span>
+            </button>
+          </div>
+
           {/* Public Link Pill */}
           {!isGuestMode && activeSlug && (
             <div className="hidden md:flex items-center gap-1.5 bg-gray-50 border border-gray-200/80 rounded-xl px-2.5 py-1 text-xs text-gray-600 shadow-2xs">
@@ -674,6 +713,7 @@ export const PortfolioEditorPage: React.FC = () => {
               targetPosition={candidatePosition}
               slug={activeSlug}
               onOpenLiveTab={handleOpenLiveTab}
+              onThemeChange={(updatedTheme) => handleThemeChange({ ...localTheme, ...updatedTheme })}
             />
           );
         })()}

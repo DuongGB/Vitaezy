@@ -69,6 +69,17 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
     onThemeChange({ ...themeConfig, customBio: bio });
   };
 
+  const handleEmailChange = (email: string) => {
+    onThemeChange({
+      ...themeConfig,
+      customEmail: email,
+      customTexts: {
+        ...(themeConfig.customTexts || {}),
+        contact_email: email,
+      },
+    });
+  };
+
   // 2. Section Title Update
   const handleSectionTitleChange = (sectionId: string, newTitle: string) => {
     const updated = effectiveSections.map((s) => 
@@ -342,6 +353,19 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
     themeConfig.customBio
   );
 
+  const getDisplaySectionTitle = (title: string): string => {
+    if (themeConfig.templateLang === 'en') {
+      const lower = (title || '').toLowerCase().trim();
+      if (lower.includes('dự án') || lower.includes('project')) return 'Featured Projects';
+      if (lower.includes('kinh nghiệm') || lower.includes('experience')) return 'Work Experience';
+      if (lower.includes('kỹ năng') || lower.includes('skill')) return 'Core Capabilities';
+      if (lower.includes('học vấn') || lower.includes('education') || lower.includes('bằng cấp')) return 'Education & Credentials';
+      if (lower.includes('chứng chỉ') || lower.includes('certificat')) return 'Certifications';
+      if (lower.includes('giải thưởng') || lower.includes('award')) return 'Honors & Awards';
+    }
+    return title;
+  };
+
   return (
     <div className="space-y-6 animate-fade-in text-gray-800 text-xs">
       
@@ -396,6 +420,20 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
             placeholder={t('portfolio.editor.bioPlaceholder', 'Viết một đoạn giới thiệu ấn tượng về kinh nghiệm, thế mạnh và đam mê công nghệ của bạn...')}
             rows={3}
             className="w-full text-xs rounded-xl border border-gray-300 p-2.5 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all shadow-2xs resize-y"
+          />
+        </div>
+
+        {/* Candidate Contact Email */}
+        <div className="space-y-1">
+          <label className="block text-[11px] font-medium text-gray-600">
+            {t('portfolio.editor.candidateEmail', 'Email liên hệ')}
+          </label>
+          <input
+            type="email"
+            value={themeConfig.customEmail !== undefined ? themeConfig.customEmail : (themeConfig.customTexts?.['contact_email'] || 'contact@vitaezy.io')}
+            onChange={(e) => handleEmailChange(e.target.value)}
+            placeholder="contact@vitaezy.io"
+            className="w-full text-xs rounded-xl border border-gray-300 px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all shadow-2xs font-mono"
           />
         </div>
       </div>
@@ -479,7 +517,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                       {getSectionIcon(section.type)}
                     </span>
                     <span className="font-bold text-gray-900 truncate">
-                      {section.title || `${t('portfolio.editor.sectionFallback', 'Khối')} ${secIdx + 1}`}
+                      {getDisplaySectionTitle(section.title) || `${t('portfolio.editor.sectionFallback', 'Khối')} ${secIdx + 1}`}
                     </span>
                     <span className="text-[10px] font-mono text-gray-400 shrink-0">
                       ({items.length > 0 ? t('portfolio.editor.itemCount', { count: items.length, defaultValue: `${items.length} mục` }) : t('portfolio.editor.textOnly', 'Văn bản')})
@@ -517,6 +555,7 @@ export const PortfolioContentEditor: React.FC<PortfolioContentEditorProps> = ({
                         type="text"
                         value={section.title}
                         onChange={(e) => handleSectionTitleChange(section.id, e.target.value)}
+                        placeholder={getDisplaySectionTitle(section.title)}
                         className="w-full text-xs font-semibold rounded-xl border border-gray-300 px-3 py-1.5 focus:ring-2 focus:ring-blue-500 outline-none"
                       />
                     </div>

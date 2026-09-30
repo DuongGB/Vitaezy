@@ -124,7 +124,7 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
   isSaving,
   isDirty = false,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState<'content' | 'layout' | 'theme' | 'template' | 'settings'>('content');
   const [categoryFilter, setCategoryFilter] = useState<TemplateCategory | ''>('');
   
@@ -569,7 +569,12 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-gray-900">{tpl.name}</span>
+                          <span className="font-bold text-sm text-gray-900">
+                            {!i18n.language || i18n.language.startsWith('vi') ? (tpl.nameVi || tpl.name) : tpl.name}
+                          </span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">
+                            VI • EN
+                          </span>
                           {isDark && (
                             <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-900 text-cyan-300">
                               Dark
@@ -588,7 +593,9 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
                       )}
                     </div>
 
-                    <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">{tpl.description}</p>
+                    <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">
+                      {!i18n.language || i18n.language.startsWith('vi') ? (tpl.descriptionVi || tpl.description) : tpl.description}
+                    </p>
                   </div>
                 );
               })}
@@ -621,6 +628,50 @@ export const PortfolioSettingsSidebar: React.FC<PortfolioSettingsSidebarProps> =
               <p className="text-[11px] text-gray-500">
                 {t('portfolio.editor.directLinkPrefix', 'Đường dẫn trực tiếp:')} <strong className="text-gray-800 font-mono">vitaezy.com/p/{slug || '...'}</strong>
               </p>
+            </div>
+
+            {/* Template Content Language Selector */}
+            <div className="border-t border-gray-100 pt-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                  Ngôn ngữ hiển thị Portfolio
+                </h4>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold border border-blue-200">
+                  {themeConfig.templateLang === 'en' ? '🇬🇧 ENGLISH' : '🇻🇳 TIẾNG VIỆT'}
+                </span>
+              </div>
+
+              <p className="text-[11px] text-gray-500 leading-relaxed">
+                Ngôn ngữ nội dung bản Portfolio này độc lập với ngôn ngữ giao diện web của bạn.
+              </p>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => onThemeChange({ ...themeConfig, templateLang: 'vi' })}
+                  className={`py-2 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-all ${
+                    (themeConfig.templateLang || 'vi') === 'vi'
+                      ? 'bg-blue-50/80 border-blue-400 text-blue-700 font-bold shadow-2xs'
+                      : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <span>🇻🇳</span>
+                  <span>Bản Tiếng Việt</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onThemeChange({ ...themeConfig, templateLang: 'en' })}
+                  className={`py-2 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-all ${
+                    themeConfig.templateLang === 'en'
+                      ? 'bg-blue-50/80 border-blue-400 text-blue-700 font-bold shadow-2xs'
+                      : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  <span>🇬🇧</span>
+                  <span>English Version</span>
+                </button>
+              </div>
             </div>
 
             {/* Publishing Status Toggle */}

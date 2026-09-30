@@ -1,8 +1,8 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { Section } from '@/types';
-import { Cpu, CheckCircle } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import { PortfolioArchetype } from './PortfolioHero';
+import { PortfolioEditableText } from './PortfolioEditableText';
 
 export interface PortfolioSkillsProps {
   section?: Section;
@@ -25,8 +25,6 @@ export const PortfolioSkills: React.FC<PortfolioSkillsProps> = ({
   isDarkMode = false,
   deviceMode = 'desktop',
 }) => {
-  const { t } = useTranslation();
-
   const rawItems = (section?.content?.items as any[]) || [];
   if (rawItems.length === 0) return null;
 
@@ -78,25 +76,24 @@ export const PortfolioSkills: React.FC<PortfolioSkillsProps> = ({
     <section id="skills" className="py-16 sm:py-24 border-b border-inherit">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="mb-12 space-y-3">
-          <div
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider font-mono"
-            style={{
-              backgroundColor: isDarkMode ? 'rgba(56, 189, 248, 0.1)' : 'rgba(37, 99, 235, 0.08)',
-              color: primaryColor,
-            }}
-          >
-            <Cpu size={13} />
-            <span>{section?.title || t('portfolio.web.skills', 'Kỹ năng chuyên môn')}</span>
-          </div>
-
+        <div className="mb-10 space-y-2">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-heading">
-            {t('portfolio.web.skillsHeading', 'Hệ sinh thái Năng lực & Công nghệ')}
+            <PortfolioEditableText
+              textKey="sec_skills_heading"
+              defaultVi={section?.title || "Kỹ năng chuyên môn"}
+              defaultEn={(!section?.title || /kỹ năng|chuyên môn|skill/i.test(section.title)) ? "Core Capabilities" : section.title}
+            />
           </h2>
 
-          <p className="text-base sm:text-lg opacity-75 max-w-2xl">
-            {t('portfolio.web.skillsSubheading', 'Các ngôn ngữ, frameworks, công cụ điều phối và cơ sở hạ tầng đám mây chuyên sâu.')}
-          </p>
+          <div className="text-base sm:text-lg opacity-75 max-w-2xl">
+            <PortfolioEditableText
+              textKey="sec_skills_subheading"
+              defaultVi="Các ngôn ngữ, frameworks, công cụ điều phối và cơ sở hạ tầng đám mây chuyên sâu."
+              defaultEn="Programming languages, frameworks, cloud orchestration tools, and distributed architecture practices."
+              as="p"
+              multiline
+            />
+          </div>
         </div>
 
         {/* Skills Bento Matrix */}

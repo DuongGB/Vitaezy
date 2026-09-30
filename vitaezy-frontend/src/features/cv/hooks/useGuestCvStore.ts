@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { SectionType } from '../../../types';
-import { ProfessionType, INDUSTRY_PRESETS, PresetSection } from '../utils/industryPresets';
+import { ProfessionType, PresetSection, getIndustryPreset } from '../utils/industryPresets';
 import { translateCvData } from '../utils/cvContentTranslator';
 
 // Safe localStorage wrapper to prevent QuotaExceededError and private browsing crashes in Production
@@ -82,8 +82,11 @@ export interface GuestCvState {
   headerBorderStyle: WordBorderStyle;
   headerBorderColor: string;
 
+  // Tracks the language of the current CV content (separate from UI language)
+  contentLang: 'vi' | 'en';
+
   // Actions
-  setProfession: (profession: ProfessionType) => void;
+  setProfession: (profession: ProfessionType, lang?: 'vi' | 'en') => void;
   updateTitle: (title: string) => void;
   updateTargetPosition: (target: string) => void;
   updatePersonalInfo: (info: Partial<PersonalInfo>) => void;
@@ -98,7 +101,7 @@ export interface GuestCvState {
   importDraftSections: (drafts: any[], replace?: boolean) => void;
   updateThemeConfig: (config: Partial<ThemeConfig>) => void;
   setActiveView: (view: 'preview' | 'edit') => void;
-  resetToPreset: (profession?: ProfessionType) => void;
+  resetToPreset: (profession?: ProfessionType, lang?: 'vi' | 'en') => void;
   translateCvToLanguage: (targetLang: 'vi' | 'en') => void;
 
   // Word Formatter Actions
@@ -121,8 +124,8 @@ export interface GuestCvState {
   setHeaderBorderColor: (color: string) => void;
 }
 
-const getDefaultPreset = (type: ProfessionType = 'TECH') => {
-  const preset = INDUSTRY_PRESETS[type];
+const getDefaultPreset = (type: ProfessionType = 'TECH', lang: 'vi' | 'en' = 'vi') => {
+  const preset = getIndustryPreset(type, lang);
   const themeMap: Record<ProfessionType, ThemeConfig> = {
     TECH: { fontFamily: 'font-sans', primaryColor: '#111111', layoutStyle: 'modern' },
     CREATIVE: { fontFamily: 'font-serif', primaryColor: '#111111', layoutStyle: 'minimal' },
@@ -160,16 +163,18 @@ const getDefaultPreset = (type: ProfessionType = 'TECH') => {
     hiddenSections: {},
     headerBorderStyle: 'solid' as WordBorderStyle,
     headerBorderColor: '#111111',
+    contentLang: lang,
   };
 };
 
 export const useGuestCvStore = create<GuestCvState>()(
   persist(
     (set, get) => ({
-      ...getDefaultPreset('TECH'),
+      ...getDefaultPreset('TECH', 'vi'),
 
-      setProfession: (profession: ProfessionType) => {
-        const defaultData = getDefaultPreset(profession);
+      setProfession: (profession: ProfessionType, lang?: 'vi' | 'en') => {
+        const targetLang = lang || (localStorage.getItem('vitaezy_lang') === 'en' ? 'en' : 'vi');
+        const defaultData = getDefaultPreset(profession, targetLang);
         set({
           profession,
           title: defaultData.title,
@@ -346,18 +351,23 @@ export const useGuestCvStore = create<GuestCvState>()(
 
       setActiveView: (activeView: 'preview' | 'edit') => set({ activeView }),
 
-      resetToPreset: (profession?: ProfessionType) => {
+      resetToPreset: (profession?: ProfessionType, lang?: 'vi' | 'en') => {
         const targetProf = profession || get().profession;
-        set(getDefaultPreset(targetProf));
+        const targetLang = lang || (localStorage.getItem('vitaezy_lang') === 'en' ? 'en' : 'vi');
+        set(getDefaultPreset(targetProf, targetLang));
       },
 
       translateCvToLanguage: (targetLang: 'vi' | 'en') => {
-        const { targetPosition, personalInfo, sections } = get();
+        const state = get();
+        // Skip translation if content is already in the target language
+        if (state.contentLang === targetLang) return;
+        const { targetPosition, personalInfo, sections } = state;
         const translated = translateCvData(targetPosition, personalInfo, sections, targetLang);
         set({
           targetPosition: translated.targetPosition,
           personalInfo: translated.personalInfo,
           sections: translated.sections,
+          contentLang: targetLang,
         });
       },
 

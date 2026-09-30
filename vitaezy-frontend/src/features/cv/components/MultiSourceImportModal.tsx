@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGuestCvStore } from '../hooks/useGuestCvStore';
 import { apiClient } from '../../../shared/api/apiClient';
-import { ProfessionType, PROFESSIONS } from '../utils/industryPresets';
+import { ProfessionType, getProfessions } from '../utils/industryPresets';
 import { 
   UploadCloud, 
   FileText, 
@@ -24,7 +24,7 @@ interface MultiSourceImportModalProps {
 type TabType = 'file' | 'github' | 'linkedin' | 'presets';
 
 export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ isOpen, onClose }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabType>('file');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -34,6 +34,15 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
   const [githubUsername, setGithubUsername] = useState('');
   const [linkedinText, setLinkedinText] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  // Preset language state (VI or EN)
+  const [presetLang, setPresetLang] = useState<'vi' | 'en'>(
+    (i18n.language?.startsWith('en') ? 'en' : 'vi') as 'vi' | 'en'
+  );
+
+  useEffect(() => {
+    setPresetLang(i18n.language?.startsWith('en') ? 'en' : 'vi');
+  }, [i18n.language]);
 
   const { importDraftSections, setProfession, resetToPreset, updatePersonalInfo } = useGuestCvStore();
 
@@ -342,9 +351,11 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
   };
 
   const handleSelectPreset = (prof: ProfessionType) => {
-    setProfession(prof);
-    resetToPreset(prof);
-    const successText = t('importModal.successMessage', 'Đã nạp thành công bộ mẫu!');
+    setProfession(prof, presetLang);
+    resetToPreset(prof, presetLang);
+    const successText = presetLang === 'en'
+      ? 'Đã nạp thành công bộ mẫu tiếng Anh chuẩn ATS!'
+      : t('importModal.successMessage', 'Đã nạp thành công bộ mẫu!');
     setSuccessMsg(successText);
     notify.success(successText);
     setTimeout(() => {
@@ -555,31 +566,83 @@ export const MultiSourceImportModal: React.FC<MultiSourceImportModalProps> = ({ 
 
           {/* TAB 4: Presets */}
           {activeTab === 'presets' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {(Object.keys(PROFESSIONS) as ProfessionType[]).map((pKey) => {
-                const prof = PROFESSIONS[pKey];
-                return (
-                  <div
-                    key={pKey}
-                    onClick={() => handleSelectPreset(pKey)}
-                    className="border border-[#EAEAEA] rounded-xl p-4 hover:border-[#111111] hover:bg-[#F7F6F3] cursor-pointer transition-all space-y-2 flex flex-col justify-between"
+            <div className="space-y-4">
+              {/* Language Version Selector */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F7F6F3] p-3 rounded-xl border border-[#EAEAEA]">
+                <div className="space-y-0.5">
+                  <h4 className="text-xs font-semibold text-[#111111]">
+                    {presetLang === 'vi' ? 'Phiên bản ngôn ngữ của mẫu' : 'Preset Language Edition'}
+                  </h4>
+                  <p className="text-[11px] text-[#787774]">
+                    {presetLang === 'vi' 
+                      ? 'Chọn mẫu định dạng tiếng Việt hoặc tiếng Anh chuẩn ATS quốc tế'
+                      : 'Choose between localized Vietnamese or international ATS-optimized English'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 bg-white p-1 rounded-lg border border-[#EAEAEA] shrink-0 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => setPresetLang('vi')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-mono transition-all flex items-center gap-1 ${
+                      presetLang === 'vi'
+                        ? 'bg-[#111111] text-white font-bold shadow-xs'
+                        : 'text-[#787774] hover:text-[#111111]'
+                    }`}
                   >
-                    <div>
-                      <div className="inline-block px-2 py-0.5 rounded text-[9px] font-mono uppercase border border-[#EAEAEA] bg-white mb-2">
-                        {prof.badge}
-                      </div>
-                      <h4 className="font-semibold text-sm text-[#111111]">{prof.title}</h4>
-                      <p className="text-xs text-[#787774] line-clamp-2 mt-1">{prof.description}</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="text-xs font-medium text-[#111111] hover:underline pt-2 text-left"
+                    <span>🇻🇳</span>
+                    <span>Tiếng Việt</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPresetLang('en')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-mono transition-all flex items-center gap-1 ${
+                      presetLang === 'en'
+                        ? 'bg-[#111111] text-white font-bold shadow-xs'
+                        : 'text-[#787774] hover:text-[#111111]'
+                    }`}
+                  >
+                    <span>🇬🇧</span>
+                    <span>English</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Cards Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {(Object.keys(getProfessions(presetLang)) as ProfessionType[]).map((pKey) => {
+                  const prof = getProfessions(presetLang)[pKey];
+                  return (
+                    <div
+                      key={pKey}
+                      onClick={() => handleSelectPreset(pKey)}
+                      className="border border-[#EAEAEA] rounded-xl p-4 hover:border-[#111111] hover:bg-[#F7F6F3] cursor-pointer transition-all space-y-2 flex flex-col justify-between group"
                     >
-                      {t('importModal.btnApplyPreset', 'Áp dụng mẫu này')} →
-                    </button>
-                  </div>
-                );
-              })}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="inline-block px-2 py-0.5 rounded text-[9px] font-mono uppercase border border-[#EAEAEA] bg-white">
+                            {prof.badge}
+                          </div>
+                          <span className="text-[10px] font-mono font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">
+                            {presetLang === 'vi' ? 'Bản Tiếng Việt' : 'English Edition'}
+                          </span>
+                        </div>
+                        <h4 className="font-semibold text-sm text-[#111111] group-hover:text-blue-600 transition-colors">
+                          {prof.title}
+                        </h4>
+                        <p className="text-[11px] text-[#787774] font-medium mt-0.5 line-clamp-1">{prof.subtitle}</p>
+                        <p className="text-xs text-[#787774] line-clamp-2 mt-1.5">{prof.description}</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="text-xs font-semibold text-[#111111] group-hover:text-blue-600 pt-2 text-left flex items-center gap-1"
+                      >
+                        <span>{presetLang === 'vi' ? t('importModal.btnApplyPreset', 'Áp dụng mẫu này') : 'Apply English Preset'}</span>
+                        <span>→</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
