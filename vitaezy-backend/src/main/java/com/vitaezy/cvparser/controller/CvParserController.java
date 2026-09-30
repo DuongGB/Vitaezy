@@ -21,7 +21,7 @@ import java.util.List;
  * Controller for parsing CVs using AI.
  */
 @RestController
-@RequestMapping("/api/v1/cv-parser")
+@RequestMapping({"/api/v1/cv-parser", "/api/cv-parser"})
 @RequiredArgsConstructor
 public class CvParserController {
 

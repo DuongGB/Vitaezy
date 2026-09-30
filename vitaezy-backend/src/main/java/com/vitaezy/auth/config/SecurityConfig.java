@@ -76,7 +76,8 @@ public class SecurityConfig {
                                 "/api/v1/ai/bullet-points",
                                 "/api/v1/ai/suggest-skills",
                                 "/api/v1/ai/jd-match-raw",
-                                "/api/v1/cv-parser/**"
+                                "/api/v1/cv-parser/**",
+                                "/api/cv-parser/**"
                         ).permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()

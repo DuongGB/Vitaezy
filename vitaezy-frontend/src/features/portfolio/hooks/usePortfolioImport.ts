@@ -30,7 +30,7 @@ export const usePortfolioImport = () => {
 
     const toastId = notify.loading('AI đang phân tích và bóc tách CV của bạn...');
     try {
-      const response = await apiClient.post<any>('/cv-parser/parse-file', formData, {
+      const response = await apiClient.post<any>('/v1/cv-parser/parse-file', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
